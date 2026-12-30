@@ -125,9 +125,10 @@ fn threads(pixels: f64, fps: f64, speed: f64, h264: bool) -> &'static str {
     }
 }
 
-pub fn tune_decoder(m: &Mpv) {
+pub fn tune_decoder(m: &Mpv) -> f64 {
     // Reuse the demuxer's metadata rather than opening the file twice.
-    let choice = m.video_hint().map_or("0", |video| {
+    let video = m.video_hint();
+    let choice = video.as_ref().map_or("0", |video| {
         threads(
             video.width * video.height,
             video.fps,
@@ -136,6 +137,49 @@ pub fn tune_decoder(m: &Mpv) {
         )
     });
     let _ = m.cmd(&["set", "vd-lavc-threads", choice]);
+    video.map_or(0., |v| v.width * v.height)
+}
+
+// Measure exact positioning separately from keyboard repeat and UI timing.
+// The player is paused, so time-pos is stable at each playback restart.
+pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
+    use crate::mpv::Event;
+    use std::time::{Duration, Instant};
+    let duration = m.number("duration");
+    if !duration.is_finite() || duration <= 0. || !m.yes("seekable") || m.number("width") <= 0. {
+        return Err("需要可定位且时长已知的视频".into());
+    }
+    for fraction in [0.7, 0.2, 0.6] {
+        let target = duration * fraction;
+        let start = Instant::now();
+        m.seek_exact(target)?;
+        loop {
+            let remaining = Duration::from_secs(60)
+                .checked_sub(start.elapsed())
+                .ok_or("定位超时")?;
+            match m.wait(remaining.as_secs_f64()) {
+                Event::Restart => {
+                    let elapsed = start.elapsed().as_secs_f64() * 1000.;
+                    let landed = m.time_pos();
+                    let error = (landed - target).abs() * 1000.;
+                    println!(
+                        "target_s={target:.6} landed_s={landed:.6} error_ms={error:.2} seek_ms={elapsed:.2} decoder={}",
+                        m.get("hwdec-current")
+                    );
+                    break;
+                }
+                Event::Shutdown | Event::Unload(_) => return Err("定位测试中止".into()),
+                Event::Failed(error) => return Err(error),
+                Event::Action(key) if key == "quit" => return Err("定位测试中止".into()),
+                _ => (),
+            }
+        }
+    }
+    #[cfg(windows)]
+    if let Some((cpu, peak)) = crate::platform::Sample::totals() {
+        println!("seek_cpu_total_s={cpu:.3} peak_working_set_mib={peak:.1}");
+    }
+    Ok(())
 }
 
 #[cfg(test)]

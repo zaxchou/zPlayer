@@ -203,6 +203,7 @@ pub struct Mpv {
     init: unsafe extern "C" fn(Handle) -> c_int,
     command: unsafe extern "C" fn(Handle, *const Str) -> c_int,
     get: unsafe extern "C" fn(Handle, Str) -> *mut c_char,
+    set_property: unsafe extern "C" fn(Handle, Str, c_int, Handle) -> c_int,
     get_property: unsafe extern "C" fn(Handle, Str, c_int, Handle) -> c_int,
     free_node: unsafe extern "C" fn(*mut Node),
     free: unsafe extern "C" fn(Handle),
@@ -265,6 +266,7 @@ impl Mpv {
                 init: symbol!("initialize"),
                 command: symbol!("command"),
                 get: symbol!("get_property_string"),
+                set_property: symbol!("set_property"),
                 get_property: symbol!("get_property"),
                 free_node: symbol!("free_node_contents"),
                 free: symbol!("free"),
@@ -441,6 +443,23 @@ impl Mpv {
         let key = CString::new(key).unwrap();
         self.read_number(&key)
     }
+    // The time-pos setter queues an absolute seek without mpv's command
+    // repeat delay. Setup enables high-resolution absolute seeks explicitly.
+    pub fn seek_exact(&self, mut seconds: f64) -> Result<(), String> {
+        if !seconds.is_finite() || seconds < 0. {
+            return Err("无效的播放位置".into());
+        }
+        // SAFETY: MPV_FORMAT_DOUBLE is a synchronous pointer to one double.
+        self.check(unsafe {
+            (self.set_property)(
+                self.ctx,
+                c"time-pos".as_ptr(),
+                DOUBLE,
+                ptr::addr_of_mut!(seconds).cast(),
+            )
+        })
+    }
+
     pub fn time_pos(&self) -> f64 {
         self.read_number(c"time-pos")
     }

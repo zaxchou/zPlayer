@@ -28,6 +28,7 @@ struct Options {
     low_latency: bool,
     auto_hwdec: bool,
     measure: bool,
+    measure_seek: bool,
     probe: bool,
     headless: bool,
 }
@@ -51,7 +52,11 @@ impl Options {
                 }
                 "--low-latency" => o.low_latency = true,
                 "--auto-hwdec" => o.auto_hwdec = true,
-                "--measure" => o.measure = true,
+                "--measure" if !o.measure_seek => o.measure = true,
+                "--measure-seek" if !o.measure => {
+                    o.measure = true;
+                    o.measure_seek = true;
+                }
                 "--probe" => o.probe = true,
                 "--headless" => o.headless = true,
                 "--sub" => o.sub = Some(args.next().ok_or("缺少字幕路径")?),
@@ -98,6 +103,7 @@ fn setup(o: &Options) -> Result<Mpv, String> {
         ("title", "${?filename:${filename}  ·  }zPlayer"),
         ("autofit", "85%x85%"),
         ("cache", "auto"),
+        ("hr-seek", "absolute"),
         ("audio-pitch-correction", "yes"),
         ("volume-max", "100"),
         ("sub-auto", "fuzzy"),
@@ -138,6 +144,9 @@ fn setup(o: &Options) -> Result<Mpv, String> {
         let font = ui::font();
         m.option("osd-font", font)?;
         m.option("sub-font", font.trim_end_matches(" UI"))?;
+    }
+    if o.measure_seek {
+        m.option("pause", "yes")?;
     }
     if o.measure {
         m.option("ao", "null")?;
@@ -213,8 +222,13 @@ impl Ui {
                 ])?;
             }
             Action::Seek(percent) => {
-                let replay = m.yes("eof-reached");
-                m.cmd(&["seek", &percent.to_string(), "absolute-percent+exact"])?;
+                let replay = m.controls.ended;
+                let duration = m.controls.duration;
+                if duration.is_finite() && duration > 0. {
+                    m.seek_exact(duration * percent / 100.)?;
+                } else {
+                    m.cmd(&["seek", &percent.to_string(), "absolute-percent+exact"])?;
+                }
                 if replay {
                     m.cmd(&["set", "pause", "no"])?
                 }
@@ -673,6 +687,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         let files = std::mem::take(&mut initial_queue);
         playlist::load(m, files.get(1..).unwrap_or_default(), true)
     };
+    let mut video_pixels = 0.;
     let mut current_video = None;
     let mut loaded = false;
 
@@ -698,13 +713,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
         }
-        if opts.probe && now >= deadline {
+        if (opts.probe || opts.measure_seek) && now >= deadline {
             return Err("等待播放超时".into());
-        }
-        if ui.seeks.due.is_some_and(|at| now >= at) {
-            if let Err(e) = ui.seeks.flush(&m) {
-                toast(&m, &e);
-            }
         }
         if ui.visible && !ui.dragging && now >= hide && ui.menu == Menu::Closed {
             ui.visible = false;
@@ -739,7 +749,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             refresh = now + Duration::from_millis(if ui.visible { 250 } else { 1000 });
         }
         // No fixed frame loop. Hidden, paused and idle windows block in mpv.
-        let mut wake = if opts.probe {
+        let mut wake = if opts.probe || opts.measure_seek {
             Some(deadline)
         } else if running {
             Some(refresh)
@@ -847,7 +857,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     }
                 }
                 // Always unblock the core, including when stream hints are missing.
-                playback::tune_decoder(&m);
+                video_pixels = playback::tune_decoder(&m);
                 m.resume(id)?;
                 // The decoder can now produce frames while the rest of the
                 // command-line playlist is handed to mpv.
@@ -923,7 +933,12 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                             m.get("options/swapchain-depth"),
                             m.get("video-dec-params/pixelformat")
                         );
+                        if opts.measure_seek {
+                            return playback::measure_seeks(&mut m);
+                        }
                     }
+                    ui.seeks
+                        .configure(video_pixels, || m.get("hwdec-current") == "no");
                     // After opening directly, retain a visible window for subsequent loads.
                     if starting_file {
                         if m.get("current-vo").is_empty() {
@@ -979,7 +994,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     if let Err(e) = ui.seeks.flush(&m) {
                         toast(&m, &e);
                     }
-                    ui.seeks = Default::default();
+                    ui.seeks.clear();
                 }
                 let was_visible = ui.visible || ui.list.open;
                 if let Err(e) = ui.input(&m, &key) {
@@ -998,6 +1013,13 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 hide = Instant::now() + Duration::from_millis(2300);
                 dirty = true;
+            }
+            // Drain queued input before committing the final position. A slow
+            // preview can otherwise make the timer fire between queued keys.
+            Event::Idle if ui.seeks.due.is_some_and(|t| now >= t) => {
+                if let Err(e) = ui.seeks.flush(&m) {
+                    toast(&m, &e);
+                }
             }
             Event::Idle | Event::Other => (),
         }
@@ -1021,7 +1043,7 @@ fn main() {
     let mut probe = false;
     let args = args
         .by_ref()
-        .inspect(|arg| probe |= arg == "--probe" || arg == "--measure");
+        .inspect(|arg| probe |= matches!(arg.as_str(), "--probe" | "--measure" | "--measure-seek"));
     if let Err(e) = Options::parse(args).and_then(|o| run(o, start)) {
         if probe {
             eprintln!("{e}")
@@ -1075,6 +1097,10 @@ mod tests {
             "--headless",
             "--probe",
             "--measure",
+            "--measure-seek",
+            "--measure-seek --measure a.mp4",
+            "--measure --measure-seek a.mp4",
+            "--measure-seek --probe a.mp4",
             "--probe --measure a.mp4",
             "--measure --headless a.mp4",
             "--probe a.mp4 b.mp4",

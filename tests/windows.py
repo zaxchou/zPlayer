@@ -27,16 +27,29 @@ def check(exe, directory):
             modes.append(['--low-latency'])
         for flags in (modes if index % 2 == 0 else reversed(modes)):
             measure(exe, video, flags)
+    for video in clips:
+        if video.stem in ('avc-3840x2160', 'avc-7680x4320'):
+            for flags in ([], ['--zero-copy']):
+                measure(exe, video, flags, seek=True)
 
 
-def measure(exe, video, flags):
+def measure(exe, video, flags, seek=False):
+    mode = "--measure-seek" if seek else "--measure"
     try:
-        result = subprocess.run([exe, '--measure', *flags, video], capture_output=True,
+        result = subprocess.run([exe, mode, *flags, video], capture_output=True,
                                 text=True, timeout=60)
-        print(video.stem, *flags, result.stdout.strip(), flush=True)
-        if result.returncode or 'play_s=' not in result.stdout:
+        print(video.stem, mode, *flags, result.stdout.strip(), flush=True)
+        if result.returncode or 'restart_ms=' not in result.stdout:
             print('::warning::Windowed playback unavailable', result.stderr[:200])
-        elif '--low-latency' in flags and 'swapchain_depth=1 ' not in result.stdout:
+            return
+        if seek:
+            rows = [line for line in result.stdout.splitlines() if line.startswith("target_s=")]
+            if len(rows) != 3 or any(float(dict(kv.split('=', 1) for kv in row.split())['error_ms']) > 40
+                                     for row in rows):
+                raise RuntimeError(f'Inaccurate seek in {video.name}')
+        elif 'play_s=' not in result.stdout:
+            raise RuntimeError('Playback did not finish')
+        if '--low-latency' in flags and 'swapchain_depth=1 ' not in result.stdout:
             raise RuntimeError('Low latency presentation queue was not configured')
         elif f'zero_copy_requested={str("--zero-copy" in flags).lower()} ' not in result.stdout:
             raise RuntimeError('D3D11 mapper configuration mismatch')

@@ -31,9 +31,17 @@ foreach ($file in $videos) {
 - 将 `play_s` 与 `duration` 对照。即使丢帧数为零，若实际耗时显著长于片长，也未达到实时播放。`frames` 为估算总帧数，`vo_drop` 与 `decoder_drop` 分别为视频输出、解码器报告的丢帧。
 - Windows 版在结束前通过系统 API 读取进程累计 `cpu_s` 和峰值工作集 `peak_working_set_mib`。前者为所有线程在用户态和内核态所用 CPU 秒数之和。取多次结果中位数，首次运行单列，并记录 CPU、GPU、驱动及操作系统版本。
 
+## 精确定位和零拷贝
+
+在上方 PowerShell 示例中将 `--measure` 替换为 `--measure-seek`，对同一段可定位的本地视频做对比。程序暂停播放后依次定位到时长的 70%、20%、60%。`seek_ms` 从提交时间点开始，计至 mpv 播放重启事件。用 `target_s`、`landed_s` 和 `error_ms` 核对落点，允许视频帧间隔造成的量化误差。`decoder` 记录每次落点的解码路径。Windows 的 `seek_cpu_total_s` 和峰值工作集包含进程启动。对长关键帧间隔视频，解码器仍需从可用参考帧开始解码。
+
+两种测量模式都忽略已保存的零拷贝偏好。检查 `zero_copy_requested=true`、`surface=d3d11` 及 `hwdec=d3d11va`。第一个值只说明发出了请求，后两项确认当时的输出表面和硬解路径。若出现 `hwdec=no`，请将该次数据归入软件解码组。确认驱动有无内部拷贝还需要 GPU 跟踪，并应另行检查画面边缘、字幕和色彩。
+
 ## Linux 复现
 
 环境为 Debian 13，Xeon Platinum 8573C，容器 CPU 配额相当于 4 核，libmpv.so.2.5.0，无可用 GPU。输出为 1366 × 768 独立 Xvfb 上的 X11 窗口。4K 和 8K 表示输入码流的完整分辨率，显示前缩小。数据不代表原生 Windows 硬解或全分辨率显示的性能。
+
+使用下方 `tests/fixtures.sh` 默认的 6 秒样片，运行 `xvfb-run -a -s "-screen 0 1366x768x24" python3 tests/seek.py clips ./old ./new --rounds 4`。可加 `--codec hevc`。脚本在独立显示器中交替启动两个程序，暂停后按 3 秒步长连续前进、后退。`first_restart_ms` 从首次按键消息到第一次播放重启，可能是预览。`settle_ms` 从按键工具退出到日志出现目标位置，轮询间隔约 10 毫秒。`cpu_s` 包含落点后 200 毫秒的观察期。
 
 需要 FFmpeg（libx264 和 10 位 libx265）、Xvfb、xauth、xdotool、libX11 和 Python psutil。首帧脚本会查找测试窗口并发送退出键，仅在独立空白虚拟屏幕中运行。
 

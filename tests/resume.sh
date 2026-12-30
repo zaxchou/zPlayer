@@ -72,7 +72,6 @@ wait_for 'absolute-percent.*keyframes'
 xdotool mousemove --window "$win" "$((WIDTH * 3 / 4))" "$y"
 sleep 0.1
 xdotool mouseup 1
-wait_for 'absolute-percent.*exact'
 wait_for 'playback restart complete @ 4\.[456789]'
 close_file
 
@@ -87,3 +86,10 @@ wait_for 'playback restart complete @ 36\.'
 xdotool key --delay 30 Left Left Left Left Left Left Left Left
 wait_for 'playback restart complete @ 12\.'
 close_file
+
+# Direct, paused absolute seeks exercise the same time-pos setter on a long GOP.
+report=$("$bin" --measure-seek "$tmp/resume.mp4")
+echo "$report"
+for target in 42 12 36; do
+    grep -q "target_s=$target\.000000 landed_s=$target\.000000" <<< "$report"
+done

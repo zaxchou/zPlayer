@@ -20,15 +20,24 @@ def check(exe, directory):
         return
     # The hosted VM may have no usable graphics adapter. Report separately
     # from the required decode tests. Never interpret a null VO as hardware.
-    for video in clips:
-        try:
-            result = subprocess.run([exe, '--measure', video], capture_output=True,
-                                    text=True, timeout=60)
-            print(video.stem, result.stdout.strip(), flush=True)
-            if result.returncode or 'play_s=' not in result.stdout:
-                print('::warning::Windowed playback unavailable', result.stderr[:200])
-        except subprocess.TimeoutExpired:
-            print(f'::warning::Windowed playback timed out for {video.name}')
+    # Compare both queue depths with the same display and driver.
+    for index, video in enumerate(clips):
+        modes = [[], ['--low-latency']]
+        for flags in (modes if index % 2 == 0 else reversed(modes)):
+            measure(exe, video, flags)
+
+
+def measure(exe, video, flags):
+    try:
+        result = subprocess.run([exe, '--measure', *flags, video], capture_output=True,
+                                text=True, timeout=60)
+        print(video.stem, *flags, result.stdout.strip(), flush=True)
+        if result.returncode or 'play_s=' not in result.stdout:
+            print('::warning::Windowed playback unavailable', result.stderr[:200])
+        elif flags and 'swapchain_depth=1 ' not in result.stdout:
+            raise RuntimeError('Low latency presentation queue was not configured')
+    except subprocess.TimeoutExpired:
+        print(f'::warning::Windowed playback timed out for {video.name}')
 
 
 if __name__ == '__main__':

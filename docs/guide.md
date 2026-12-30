@@ -99,6 +99,10 @@ folder=#047866
 
 移动后在新位置重新注册。删除前先在系统中选择其他默认应用，再按 F2 选「否」并确认。命令行可用 `--register`、`--defaults` 和 `--unregister`。程序不写入 UserChoice。
 
+## 连续定位
+
+左右键单击立即精确跳转。快速连按时按设定步长累计目标位置，每隔至少 120 毫秒预览一次关键帧。最后一次按键后约 65 毫秒发出精确定位请求。实际到达时间取决于关键帧间隔、编码和硬件。没有时长信息时保留逐次相对跳转。
+
 ## 硬件解码
 
 原生 Windows 默认使用 D3D11 输出及 D3D11VA 硬解，解码器和渲染器共享同一设备，尽量避免视频帧回传系统内存。若硬解不支持当前文件，则交由软件解码。按 I 查看路径、输出丢帧及资源占用。打开面板时每秒读取一次当前进程的 CPU 和工作集，关闭后停止采样。
@@ -111,6 +115,7 @@ folder=#047866
 | `zPlayer.exe --quality "movie.mp4"` | 使用播放库原有的高质量缩放。Windows 默认走双线性缩放，减少中间纹理和渲染步骤。大幅缩小画面时可能损失细节或产生锯齿 |
 | `zPlayer.exe --auto-hwdec "movie.mp4"` | 使用 mpv 自动选择兼容的解码路径 |
 | `zPlayer.exe --software "movie.mp4"` | 关闭硬解，Windows 改用 OpenGL 输出。Wine 默认使用此路径 |
+| `zPlayer.exe --low-latency "movie.mp4"` | Windows D3D11 将呈现队列深度限制为 1。若高负载下出现卡顿，去掉参数即可恢复默认值 2。可与 `--zero-copy` 组合，不能与 `--software` 或 `--auto-hwdec` 同用 |
 | `zPlayer.exe --zero-copy "movie.mp4"` | 实验性直接采样 D3D11 解码表面，部分驱动可能出现花屏或边缘错误 |
 
 ### 资源控制

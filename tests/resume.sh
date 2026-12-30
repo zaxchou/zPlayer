@@ -75,3 +75,15 @@ xdotool mouseup 1
 wait_for 'absolute-percent.*exact'
 wait_for 'playback restart complete @ 4\.[456789]'
 close_file
+
+# Pause on a long GOP. Repeated 3s taps must add up from the original
+# position, even when intermediate previews fall on other keyframes.
+ffmpeg -loglevel error -f lavfi -i color=s=640x360:r=24 -t 60 -c:v libx264 -g 240 -preset ultrafast -y "$tmp/resume.mp4"
+open_file burst
+xdotool key space
+sleep 0.25
+xdotool key --delay 30 Right Right Right Right Right Right Right Right Right Right Right Right
+wait_for 'playback restart complete @ 36\.'
+xdotool key --delay 30 Left Left Left Left Left Left Left Left
+wait_for 'playback restart complete @ 12\.'
+close_file

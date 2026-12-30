@@ -10,7 +10,7 @@
 $videos = @('D:\Video\4K HEVC.mp4', 'D:\Video\8K.mp4')
 foreach ($file in $videos) {
     $video = (Resolve-Path -LiteralPath $file -ErrorAction Stop).Path
-    foreach ($mode in @('', '--software', '--zero-copy')) {
+    foreach ($mode in @('', '--software', '--zero-copy', '--low-latency')) {
         $log = New-TemporaryFile
         try {
             Write-Output "$video  $mode"
@@ -25,7 +25,7 @@ foreach ($file in $videos) {
 }
 ```
 
-- 第一组为默认路径。第二组同时切换到软件解码和 OpenGL 输出。第三组尝试从解码表面直接采样，驱动不兼容时请跳过。三组都要核对实际 `hwdec` 值。支持情况取决于 GPU 型号、编码、位深、色度采样和分辨率。
+- 第一组为默认路径。第二组同时切换到软件解码和 OpenGL 输出。第三组尝试从解码表面直接采样，驱动不兼容时请跳过。第四组将 D3D11 呈现队列深度限制为 1。核对起始和结束时的 `hwdec`、`hwdec_end`，以及解码像素格式 `pixel_format`。两次采样无法覆盖中途所有变化。`swapchain_depth` 是配置上限，实际显示延迟需要单独测量。支持情况取决于 GPU 型号、编码、位深、色度采样和分辨率。
 - `--measure` 使用有时钟的空音频输出，保留视频窗口、界面与音频解码。请勿手动暂停、跳转或切换文件。用正常播放另行检查真实声卡、字幕同步和倍速。
 - `restart_ms` 为从 Rust 主函数开始到首次收到 mpv 播放重启事件的毫秒数。它不含创建进程前的开销，也无法判断显示器何时亮起首帧。`--probe` 在该事件后退出并省略交互控件。`--probe --headless` 的视频输出与音频输出均为空，仅验证文件可解码。
 - 将 `play_s` 与 `duration` 对照。即使丢帧数为零，若实际耗时显著长于片长，也未达到实时播放。`frames` 为估算总帧数，`vo_drop` 与 `decoder_drop` 分别为视频输出、解码器报告的丢帧。

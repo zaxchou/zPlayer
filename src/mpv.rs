@@ -32,6 +32,8 @@ struct EndFile {
 
 #[repr(C)]
 union Value {
+    string: Str,
+    flag: c_int,
     int64: i64,
     list: *const NodeList,
     double: f64,
@@ -48,10 +50,16 @@ struct NodeList {
     keys: *const Str,
 }
 
+const STRING: c_int = 1;
+const FLAG: c_int = 3;
+const INT: c_int = 4;
+const DOUBLE: c_int = 5;
+const NODE: c_int = 6;
+const ARRAY: c_int = 7;
+const MAP: c_int = 8;
+
 // libmpv supplies an initial value and then only sends changes. Never
 // subscribe to time-pos: continuous updates would wake a hidden window.
-const FLAG: c_int = 3;
-const DOUBLE: c_int = 5;
 const WATCHED: &[(&str, c_int)] = &[
     ("osd-width", DOUBLE),
     ("osd-height", DOUBLE),
@@ -65,6 +73,50 @@ const WATCHED: &[(&str, c_int)] = &[
     ("aid", 0),
     ("sub-visibility", 0),
 ];
+
+#[derive(Default)]
+pub struct VideoHint {
+    pub width: f64,
+    pub height: f64,
+    pub fps: f64,
+    pub h264: bool,
+}
+
+impl Node {
+    fn fields(&self, mut visit: impl FnMut(&[u8], &Node)) {
+        if self.format != MAP {
+            return;
+        }
+        // SAFETY: maps from mpv have parallel arrays of count keys and values.
+        // They are valid until with_node releases the parent property.
+        unsafe {
+            let list = &*self.value.list;
+            for i in 0..list.count {
+                let key = CStr::from_ptr(*list.keys.add(i as usize));
+                visit(key.to_bytes(), &*list.values.add(i as usize));
+            }
+        }
+    }
+
+    fn video(&self) -> Option<VideoHint> {
+        let mut hint = VideoHint::default();
+        let (mut video, mut cover) = (false, false);
+        // SAFETY: each access checks the mpv format before reading its union field.
+        self.fields(|key, node| unsafe {
+            let value = &node.value;
+            match (key, node.format) {
+                (b"type", STRING) => video = CStr::from_ptr(value.string) == c"video",
+                (b"albumart", FLAG) => cover = value.flag != 0,
+                (b"codec", STRING) => hint.h264 = CStr::from_ptr(value.string) == c"h264",
+                (b"demux-w", INT) => hint.width = value.int64 as f64,
+                (b"demux-h", INT) => hint.height = value.int64 as f64,
+                (b"demux-fps", DOUBLE) => hint.fps = value.double,
+                _ => (),
+            }
+        });
+        (video && !cover).then_some(hint)
+    }
+}
 
 #[repr(C)]
 struct Property {
@@ -322,33 +374,56 @@ impl Mpv {
             value
         }
     }
-    pub fn pointer(&self) -> (f64, f64) {
-        let mut point = (-1., -1.);
+    // The temporary property tree belongs to this call. The result cannot
+    // borrow a node, and even an empty or unexpected tree must be released.
+    fn with_node<T>(&self, key: &CStr, read: impl FnOnce(&Node) -> T) -> Option<T> {
         let mut node = std::mem::MaybeUninit::<Node>::uninit();
-        // mouse-pos is a node map. Some 2.x clients do not expose its keys
-        // as strings. Read only tagged integers and release the complete map.
+        // SAFETY: MPV_FORMAT_NODE returns an owned tree on success only.
         unsafe {
-            if (self.get_property)(self.ctx, c"mouse-pos".as_ptr(), 6, node.as_mut_ptr().cast()) < 0
-            {
-                return point;
+            if (self.get_property)(self.ctx, key.as_ptr(), NODE, node.as_mut_ptr().cast()) < 0 {
+                return None;
             }
             let mut node = node.assume_init();
-            if node.format == 8 {
-                let list = &*node.value.list;
-                for i in 0..list.count as usize {
-                    let value = &*list.values.add(i);
-                    if value.format == 4 {
-                        match CStr::from_ptr(*list.keys.add(i)).to_bytes() {
-                            b"x" => point.0 = value.value.int64 as f64,
-                            b"y" => point.1 = value.value.int64 as f64,
-                            _ => (),
-                        }
+            let result = read(&node);
+            (self.free_node)(&mut node);
+            Some(result)
+        }
+    }
+
+    pub fn pointer(&self) -> (f64, f64) {
+        self.with_node(c"mouse-pos", |node| {
+            let mut point = (-1., -1.);
+            node.fields(|name, value| {
+                if value.format == INT {
+                    // SAFETY: the tag above selects the int64 union member.
+                    let px = unsafe { value.value.int64 } as f64;
+                    match name {
+                        b"x" => point.0 = px,
+                        b"y" => point.1 = px,
+                        _ => (),
                     }
                 }
+            });
+            point
+        })
+        .unwrap_or((-1., -1.))
+    }
+
+    // Read the metadata in one core round trip while on_preloaded is blocked.
+    pub fn video_hint(&self) -> Option<VideoHint> {
+        self.with_node(c"track-list", |tracks| {
+            if tracks.format != ARRAY {
+                return None;
             }
-            (self.free_node)(&mut node);
-        }
-        point
+            // SAFETY: mpv supplies count live nodes for an array. Avoid
+            // constructing a slice from a possibly null empty array.
+            let list = unsafe { &*tracks.value.list };
+            (0..list.count).find_map(|i| {
+                let track = unsafe { &*list.values.add(i as usize) };
+                track.video()
+            })
+        })
+        .flatten()
     }
     pub fn number(&self, key: &str) -> f64 {
         // Ask for MPV_FORMAT_DOUBLE directly, avoiding string formatting and parsing.
@@ -361,7 +436,12 @@ impl Mpv {
     fn read_number(&self, key: &CStr) -> f64 {
         let mut value = 0_f64;
         let rc = unsafe {
-            (self.get_property)(self.ctx, key.as_ptr(), 5, ptr::addr_of_mut!(value).cast())
+            (self.get_property)(
+                self.ctx,
+                key.as_ptr(),
+                DOUBLE,
+                ptr::addr_of_mut!(value).cast(),
+            )
         };
         if rc < 0 { 0. } else { value }
     }
@@ -369,7 +449,7 @@ impl Mpv {
         let key = CString::new(key).unwrap();
         let mut flag: c_int = 0;
         let rc = unsafe {
-            (self.get_property)(self.ctx, key.as_ptr(), 3, ptr::addr_of_mut!(flag).cast())
+            (self.get_property)(self.ctx, key.as_ptr(), FLAG, ptr::addr_of_mut!(flag).cast())
         };
         rc >= 0 && flag != 0
     }

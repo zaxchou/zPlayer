@@ -24,7 +24,7 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
     {
         // WineD3D can accept a D3D11 swap chain but corrupt the actual video.
         // Explicit backend choices still win under Wine.
-        let wine = !o.zero_copy && !o.auto_hwdec && crate::platform::is_wine();
+        let wine = !o.zero_copy && !o.low_latency && !o.auto_hwdec && crate::platform::is_wine();
         m.option("vo", "gpu,direct3d")?;
         // Use linear texture filtering to reduce intermediate scaling passes.
         // The default high-quality scaler can allocate several full-size surfaces.
@@ -46,6 +46,11 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
             m.option("gpu-api", "d3d11")?;
             m.option("d3d11-flip", "yes")?;
             m.option("hwdec", "d3d11va")?;
+            if o.low_latency {
+                // Limit queued presents only. Keep the decoder's reference
+                // surfaces and its driver-dependent allocation policy intact.
+                m.option("swapchain-depth", "1")?;
+            }
             if o.zero_copy {
                 // Sampling decoder surfaces directly is driver dependent.
                 m.option("d3d11va-zero-copy", "yes")?;
@@ -101,20 +106,14 @@ fn threads(pixels: f64, fps: f64, speed: f64, h264: bool) -> &'static str {
 
 pub fn tune_decoder(m: &Mpv) {
     // Reuse the demuxer's metadata rather than opening the file twice.
-    let mut choice = "0";
-    for i in 0..(m.number("track-list/count") as usize).min(32) {
-        let key = format!("track-list/{i}");
-        if m.get(&format!("{key}/type")) == "video" && !m.yes(&format!("{key}/albumart")) {
-            let num = |name: &str| m.number(&format!("{key}/{name}"));
-            choice = threads(
-                num("demux-w") * num("demux-h"),
-                num("demux-fps"),
-                m.number("speed"),
-                m.get(&format!("{key}/codec")) == "h264",
-            );
-            break;
-        }
-    }
+    let choice = m.video_hint().map_or("0", |video| {
+        threads(
+            video.width * video.height,
+            video.fps,
+            m.number("speed"),
+            video.h264,
+        )
+    });
     let _ = m.cmd(&["set", "vd-lavc-threads", choice]);
 }
 

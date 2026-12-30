@@ -4,6 +4,7 @@ mod mpv;
 mod platform;
 mod playback;
 mod playlist;
+mod seek;
 mod settings;
 mod ui;
 #[cfg(windows)]
@@ -24,6 +25,7 @@ struct Options {
     #[cfg(windows)]
     quality: bool,
     zero_copy: bool,
+    low_latency: bool,
     auto_hwdec: bool,
     measure: bool,
     probe: bool,
@@ -41,6 +43,7 @@ impl Options {
                 "--new-window" => o.new_window = true,
                 "--software" => o.software = true,
                 "--zero-copy" => o.zero_copy = true,
+                "--low-latency" => o.low_latency = true,
                 "--auto-hwdec" => o.auto_hwdec = true,
                 "--measure" => o.measure = true,
                 "--probe" => o.probe = true,
@@ -59,8 +62,10 @@ impl Options {
                 _ => return Err(format!("无法识别的参数 {arg}")),
             }
         }
-        if o.zero_copy && (!cfg!(windows) || o.software || o.auto_hwdec || o.headless) {
-            return Err("--zero-copy 仅支持 Windows D3D11 播放".into());
+        if (o.zero_copy || o.low_latency)
+            && (!cfg!(windows) || o.software || o.auto_hwdec || o.headless)
+        {
+            return Err("--zero-copy 和 --low-latency 仅支持 Windows D3D11 播放".into());
         }
         if ((o.measure || o.probe || o.sub.is_some()) && o.file.is_none())
             || (o.headless && !o.probe)
@@ -417,16 +422,11 @@ impl Ui {
                     m.cmd(&["set", "mute", "no"])?;
                     m.cmd(&["add", "volume", if key == "louder" { "5" } else { "-5" }])?;
                 }
-                "back" | "forward" => m.cmd(&[
-                    "seek",
-                    &(if key == "forward" {
-                        i32::from(self.prefs.jump)
-                    } else {
-                        -i32::from(self.prefs.jump)
-                    })
-                    .to_string(),
-                    "relative+exact",
-                ])?,
+                "back" | "forward" => {
+                    let step = i32::from(self.prefs.jump);
+                    self.seeks
+                        .step(m, if key == "forward" { step } else { -step })?;
+                }
                 "toggle-sub" => m.cmd(&["cycle", "sub-visibility"])?,
                 "nextsub" | "nextaudio" => {
                     let sub = key == "nextsub";
@@ -596,6 +596,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         || opts.software
         || opts.auto_hwdec
         || opts.zero_copy
+        || opts.low_latency
         || opts.speed.is_some()
         || opts.sub.is_some());
     #[cfg(windows)]
@@ -656,6 +657,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         if opts.probe && now >= deadline {
             return Err("等待播放超时".into());
         }
+        if ui.seeks.due.is_some_and(|at| now >= at) {
+            if let Err(e) = ui.seeks.flush(&m) {
+                toast(&m, &e);
+            }
+        }
         if ui.visible && !ui.dragging && now >= hide && ui.menu == Menu::Closed {
             ui.visible = false;
             dirty = true;
@@ -696,6 +702,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         } else {
             None
         };
+        if let Some(at) = ui.seeks.due {
+            wake = Some(wake.unwrap_or(at).min(at));
+        }
         if !entering && (dirty || motion) && !opts.probe {
             wake = Some(wake.unwrap_or(frame_due).min(frame_due))
         }
@@ -740,6 +749,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             #[cfg(windows)]
             Event::Open(path) => {
                 if std::path::Path::new(&path).is_file() {
+                    ui.seeks = Default::default();
                     if let Err(e) = playlist::load(&m, std::slice::from_ref(&path), false) {
                         toast(&m, &e)
                     }
@@ -756,6 +766,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::Start => {
+                ui.seeks = Default::default();
                 motion = false;
                 ui.list.changed = true;
                 entering = true;
@@ -769,6 +780,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 dirty = true
             }
             Event::Unload(id) => {
+                ui.seeks = Default::default();
                 remember(&m, &mut ui.prefs, &mut current_video, loaded);
                 loaded = false;
                 m.resume(id)?;
@@ -819,11 +831,12 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 if opts.measure && !entering && started.is_some() && m.controls.ended {
                     let played = started.unwrap_or(now).elapsed().as_secs_f64();
                     println!(
-                        "play_s={played:.3} duration={} vo_drop={} decoder_drop={} frames={}",
+                        "play_s={played:.3} duration={} vo_drop={} decoder_drop={} frames={} hwdec_end={}",
                         m.get("duration"),
                         m.get("frame-drop-count"),
                         m.get("decoder-frame-drop-count"),
-                        m.get("estimated-frame-count")
+                        m.get("estimated-frame-count"),
+                        m.get("hwdec-current")
                     );
                     #[cfg(windows)]
                     if let Some((cpu, peak)) = platform::Sample::totals() {
@@ -836,11 +849,13 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         started = Some(Instant::now());
                         let ms = start.elapsed().as_secs_f64() * 1000.;
                         println!(
-                            "restart_ms={ms:.2} width={} height={} vo={} hwdec={}",
+                            "restart_ms={ms:.2} width={} height={} vo={} hwdec={} swapchain_depth={} pixel_format={}",
                             m.get("width"),
                             m.get("height"),
                             m.get("current-vo"),
-                            m.get("hwdec-current")
+                            m.get("hwdec-current"),
+                            m.get("options/swapchain-depth"),
+                            m.get("video-dec-params/pixelformat")
                         );
                     }
                     // After opening directly, retain a visible window for subsequent loads.
@@ -861,6 +876,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::Failed(e) => {
+                ui.seeks = Default::default();
                 if opts.probe || opts.measure {
                     return Err(e);
                 }
@@ -892,6 +908,13 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 // Clicks sample their own exact position. A queued motion must
                 // never re-open a toolbar hidden by a subsequent keyboard seek.
                 motion = false;
+                // Preserve ordering with pause, pointer seeks and track changes.
+                if !matches!(key.as_str(), "forward" | "back" | "leave") {
+                    if let Err(e) = ui.seeks.flush(&m) {
+                        toast(&m, &e);
+                    }
+                    ui.seeks = Default::default();
+                }
                 let was_visible = ui.visible || ui.list.open;
                 if let Err(e) = ui.input(&m, &key) {
                     toast(&m, &e)
@@ -968,6 +991,9 @@ mod tests {
     #[test]
     fn cli_validates_speed_and_arguments() {
         for arg in [
+            "--low-latency --software a.mp4",
+            "--low-latency --auto-hwdec a.mp4",
+            "--low-latency --probe --headless a.mp4",
             "--speed NaN",
             "--speed 4.01",
             "--speed 0",
@@ -982,6 +1008,10 @@ mod tests {
         ] {
             assert!(parse(arg).is_err(), "{arg}");
         }
+        assert_eq!(
+            parse("--low-latency --zero-copy a.mp4").is_ok(),
+            cfg!(windows)
+        );
         let list = parse("one.mp4 two.mp4 --speed 1.25 three.mkv").unwrap();
         assert_eq!(list.rest, ["two.mp4", "three.mkv"]);
         let o = parse("视频.mp4 --sub 电影.srt --speed 1.35 --probe --headless").unwrap();

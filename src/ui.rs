@@ -134,6 +134,7 @@ pub struct Ui {
     pub menu: Menu,
     pub visible: bool,
     pub dragging: bool,
+    pub seeks: crate::seek::Seeks,
     pub preview_at: Option<std::time::Instant>,
     skin: OnceCell<skin::Skin>,
     pub prefs: crate::settings::Settings,

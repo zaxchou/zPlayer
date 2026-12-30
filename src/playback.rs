@@ -75,7 +75,7 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
     m.option("hwdec", if o.software { "no" } else { "auto-safe" })
 }
 
-fn threads(pixels: f64, fps: f64, speed: f64) -> &'static str {
+fn threads(pixels: f64, fps: f64, speed: f64, h264: bool) -> &'static str {
     if pixels <= 0. || fps <= 0. || fps * speed > 60. {
         "0"
     } else if pixels > 1920. * 1088. {
@@ -90,8 +90,11 @@ fn threads(pixels: f64, fps: f64, speed: f64) -> &'static str {
         }
     } else if fps * speed > 32. {
         "4"
-    } else {
+    } else if h264 && fps * speed <= 30. {
+        // Avoid retaining an extra decoded frame for SD and HD AVC.
         "1"
+    } else {
+        "2"
     }
 }
 
@@ -106,6 +109,7 @@ pub fn tune_decoder(m: &Mpv) {
                 num("demux-w") * num("demux-h"),
                 num("demux-fps"),
                 m.number("speed"),
+                m.get(&format!("{key}/codec")) == "h264",
             );
             break;
         }
@@ -119,11 +123,12 @@ mod tests {
     #[test]
     fn scale_threads_with_decode_work() {
         let hd = 1920. * 1080.;
-        assert_eq!(threads(hd, 30., 1.), "1");
-        assert_eq!(threads(hd, 30., 2.), "4");
-        assert_eq!(threads(hd, 60., 2.), "0");
-        assert!(matches!(threads(hd * 4., 24., 1.), "3" | "0"));
-        assert_eq!(threads(0., 24., 1.), "0");
-        assert_eq!(threads(hd, 0., 1.), "0");
+        assert_eq!(threads(hd, 30., 1., true), "1");
+        assert_eq!(threads(hd, 30., 1., false), "2");
+        assert_eq!(threads(hd, 30., 2., true), "4");
+        assert_eq!(threads(hd, 60., 2., true), "0");
+        assert!(matches!(threads(hd * 4., 24., 1., true), "3" | "0"));
+        assert_eq!(threads(0., 24., 1., true), "0");
+        assert_eq!(threads(hd, 0., 1., true), "0");
     }
 }

@@ -390,29 +390,28 @@ mod tests {
     fn cached_controls_handle_unavailable_and_mismatched_properties() {
         let mut state = Controls::default();
         let mut v = 1.5_f64;
-        let mut property = Property {
-            name: c"speed".as_ptr(),
-            format: DOUBLE,
-            data: ptr::addr_of_mut!(v).cast(),
-        };
-        let event = RawEvent {
-            id: 22,
-            error: 0,
-            userdata: WATCHED
-                .iter()
-                .position(|(name, _)| *name == "speed")
-                .unwrap() as u64,
-            data: ptr::addr_of_mut!(property).cast(),
-        };
-        unsafe { state.receive(&event) };
-        assert_eq!(state.speed, 1.5);
-        property.format = FLAG;
-        unsafe { state.receive(&event) };
-        assert_eq!(state.speed, 1.);
-        property.format = 0;
-        property.data = ptr::null_mut();
-        unsafe { state.receive(&event) };
-        assert_eq!(state.speed, 1.);
+        for (format, data, expected) in [
+            (DOUBLE, ptr::addr_of_mut!(v).cast(), 1.5),
+            (FLAG, ptr::addr_of_mut!(v).cast(), 1.),
+            (0, ptr::null_mut(), 1.),
+        ] {
+            let mut property = Property {
+                name: c"speed".as_ptr(),
+                format,
+                data,
+            };
+            let event = RawEvent {
+                id: 22,
+                error: 0,
+                userdata: WATCHED
+                    .iter()
+                    .position(|(name, _)| *name == "speed")
+                    .unwrap() as u64,
+                data: ptr::addr_of_mut!(property).cast(),
+            };
+            unsafe { state.receive(&event) };
+            assert_eq!(state.speed, expected);
+        }
         assert!(WATCHED.iter().all(|(key, _)| *key != "time-pos"));
     }
 }

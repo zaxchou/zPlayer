@@ -56,7 +56,8 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
     #[cfg(not(windows))]
     if cpu_only_x11() && !o.auto_hwdec {
         // Don't initialize Vulkan, LLVM and VA-API just to discard them.
-        m.option("vo", "xv,x11")?;
+        // Avoid opening a second X connection to probe an unavailable XVideo adaptor.
+        m.option("vo", "x11")?;
         m.option("hwdec", "no")?;
         m.option("sws-scaler", "bilinear")?;
         m.option("sws-fast", "yes")?;

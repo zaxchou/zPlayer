@@ -5,6 +5,8 @@ mod platform;
 mod playback;
 mod settings;
 mod ui;
+#[cfg(windows)]
+mod update;
 
 use mpv::{Event, Mpv};
 use std::time::{Duration, Instant};
@@ -142,8 +144,19 @@ fn setup(o: &Options) -> Result<Mpv, String> {
     if let Some(speed) = o.speed {
         m.option("speed", &speed.to_string())?
     }
+    // Keep the title bar draggable and reserve video mouse events for scrubbing.
+    let _ = m.option("window-dragging", "no");
+    let _ = m.option("drag-and-drop", "replace");
     m.initialize()?;
     m.before_decode()?;
+    if !o.probe && !o.measure {
+        m.before_unload()?;
+    }
+    // Demux in parallel with input setup and preference loading. The preloaded
+    // hook holds the decoder until file-local options have been applied.
+    if let Some(path) = &o.file {
+        m.cmd(&["loadfile", path, "replace"])?;
+    }
     if !o.probe {
         m.cmd(&[
             "define-section",
@@ -214,6 +227,21 @@ impl Ui {
                         } else {
                             load(m, &file)?
                         }
+                    }
+                }
+                #[cfg(windows)]
+                "auto-update" => {
+                    self.prefs.auto_update = !self.prefs.auto_update;
+                    self.updater.arm(self.prefs.auto_update);
+                    self.save(m);
+                }
+                #[cfg(windows)]
+                "update" => {
+                    self.updater.request(self.prefs.lang)?;
+                    if !self.updater.ready() {
+                        self.settings = true;
+                        self.help = false;
+                        self.visible = false;
                     }
                 }
                 "settings" => {
@@ -359,16 +387,48 @@ impl Ui {
         match key {
             "leave" | "help" | "settings" | "keyboard-toolbar" => false,
             _ if self.help || self.settings => false,
-            "move" | "click" | "double" | "speed" | "wheel-up" | "wheel-down" => true,
+            "press" | "move" | "click" | "double" | "speed" | "wheel-up" | "wheel-down" => true,
             _ => self.prefs.keyboard_toolbar,
         }
     }
 
     fn input(&mut self, m: &Mpv, key: &str) -> Result<(), String> {
+        if self.dragging {
+            match key {
+                "move" => {
+                    self.pointer(m);
+                    let now = Instant::now();
+                    if self.preview_at.is_none_or(|at| now >= at) {
+                        self.preview_at = Some(now + Duration::from_millis(90));
+                        let _ = m.cmd(&[
+                            "seek",
+                            &self.seek_percent().to_string(),
+                            "absolute-percent+keyframes",
+                        ]);
+                    }
+                    return Ok(());
+                }
+                "click" => {
+                    self.pointer(m);
+                    self.dragging = false;
+                    return self.action(m, Action::Seek(self.seek_percent()));
+                }
+                "leave" => return Ok(()),
+                _ => self.dragging = false,
+            }
+        }
         self.visible = self.show_toolbar_for(key);
         match key {
             "wheel-up" => self.action(m, Action::Key("louder"))?,
             "wheel-down" => self.action(m, Action::Key("quieter"))?,
+            "press" => {
+                self.pointer(m);
+                if matches!(self.hit(), Some(Action::Seek(_))) && m.controls.duration > 0. {
+                    self.dragging = true;
+                    self.preview_at = None;
+                }
+            }
+            "cancel-button" => (),
             "move" => self.pointer(m),
             "leave" => {
                 self.visible = false;
@@ -409,6 +469,9 @@ fn remember(
     current_video: &mut Option<u64>,
     loaded: bool,
 ) {
+    if loaded && prefs.resume && current_video.is_none() {
+        *current_video = settings::video_id(&m.get("path"));
+    }
     if let Some(file) = current_video.take().filter(|_| loaded && prefs.resume) {
         let pos = if m.yes("eof-reached") {
             0.
@@ -461,7 +524,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let interactive = !opts.probe && !opts.measure;
     if interactive {
         ui.prefs = settings::Settings::load();
-        m.before_unload()?;
+        #[cfg(windows)]
+        ui.updater.arm(ui.prefs.auto_update);
         if ui.prefs.remember_volume && ui.prefs.volume != 100 {
             m.cmd(&["set", "volume", &ui.prefs.volume.to_string()])?;
         }
@@ -471,9 +535,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     }
     let mut current_video = None;
     let mut loaded = false;
-    if let Some(path) = &opts.file {
-        load(&m, path)?;
-    }
+
     let mut started: Option<Instant> = None;
     let mut hide = Instant::now();
     let mut refresh = hide;
@@ -486,10 +548,19 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let deadline = start + Duration::from_secs(20);
     loop {
         let now = Instant::now();
+        #[cfg(windows)]
+        if interactive {
+            if let Some(notice) = ui.updater.tick(now) {
+                dirty = true;
+                if !notice.is_empty() {
+                    toast(&m, ui.prefs.lang.tr(notice));
+                }
+            }
+        }
         if opts.probe && now >= deadline {
             return Err("等待播放超时".into());
         }
-        if ui.visible && now >= hide && ui.menu == Menu::Closed {
+        if ui.visible && !ui.dragging && now >= hide && ui.menu == Menu::Closed {
             ui.visible = false;
             dirty = true;
         }
@@ -502,7 +573,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         {
             ui.draw(&m)?;
             dirty = false;
-            frame_due = now + Duration::from_millis(33);
+            frame_due = now + Duration::from_millis(if ui.dragging { 16 } else { 33 });
             refresh = now + Duration::from_millis(if ui.visible { 250 } else { 1000 });
         }
         // No fixed frame loop. Hidden, paused and idle windows block in mpv.
@@ -516,7 +587,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         if !entering && dirty && !opts.probe {
             wake = Some(wake.unwrap_or(frame_due).min(frame_due))
         }
-        if ui.visible && ui.menu == Menu::Closed {
+        if ui.visible && !ui.dragging && ui.menu == Menu::Closed {
             wake = Some(wake.unwrap_or(hide).min(hide))
         }
         #[cfg(windows)]
@@ -537,6 +608,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         } else {
             sample = None;
             ui.resources = None;
+        }
+        #[cfg(windows)]
+        if let Some(at) = ui.updater.deadline(now) {
+            wake = Some(wake.unwrap_or(at).min(at));
         }
         let timeout = wake
             .map(|t| t.saturating_duration_since(Instant::now()).as_secs_f64())
@@ -564,6 +639,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             Event::Shutdown => return Ok(()),
             Event::Start => {
                 entering = true;
+                ui.dragging = false;
                 ui.visible = false;
                 ui.idle = false;
                 ui.menu = Menu::Closed;
@@ -578,12 +654,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 m.resume(id)?;
             }
             Event::Preloaded(id) => {
-                if interactive {
+                if interactive && ui.prefs.resume {
                     current_video = settings::video_id(&m.get("path"));
-                    if ui.prefs.resume {
-                        if let Some(pos) = current_video.and_then(settings::lookup) {
-                            let _ = m.cmd(&["set", "file-local-options/start", &pos.to_string()]);
-                        }
+                    if let Some(pos) = current_video.and_then(settings::lookup) {
+                        let _ = m.cmd(&["set", "file-local-options/start", &pos.to_string()]);
                     }
                 }
                 // Always unblock the core, including when stream hints are missing.
@@ -658,8 +732,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         starting_file = false;
                     }
                     entering = false;
-                    ui.visible = true;
-                    hide = Instant::now() + Duration::from_millis(1800);
+                    // Keep startup free of toolbar font loading, subtitle movement
+                    // and redraws until the user actually points at the video.
+                    ui.visible = false;
                 }
                 if !opts.probe {
                     dirty = true
@@ -688,6 +763,12 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 let was_visible = ui.visible;
                 if let Err(e) = ui.input(&m, &key) {
                     toast(&m, &e)
+                }
+                #[cfg(windows)]
+                if ui.updater.installing {
+                    remember(&m, &mut ui.prefs, &mut current_video, loaded);
+                    m.cmd(&["quit"])?;
+                    ui.updater.installing = false;
                 }
                 if was_visible && !ui.visible {
                     // Clear the old overlay before the next seek restart, even when

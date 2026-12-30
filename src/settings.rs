@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn directory() -> io::Result<PathBuf> {
+pub fn directory() -> io::Result<PathBuf> {
     let base = if cfg!(windows) {
         std::env::var_os("APPDATA").map(PathBuf::from)
     } else {
@@ -40,6 +40,7 @@ pub struct Settings {
     pub keyboard_toolbar: bool,
     pub resume: bool,
     pub repeat: bool,
+    pub auto_update: bool,
     pub remember_volume: bool,
     pub volume: u8,
     pub jump: u8,
@@ -52,6 +53,7 @@ impl Default for Settings {
             keyboard_toolbar: false,
             resume: true,
             repeat: false,
+            auto_update: true,
             remember_volume: true,
             volume: 100,
             jump: 5,
@@ -68,6 +70,7 @@ impl Settings {
                 ("theme", "light") => s.light = true,
                 ("keyboard_toolbar", "true") => s.keyboard_toolbar = true,
                 ("resume", "false") => s.resume = false,
+                ("auto_update", "false") => s.auto_update = false,
                 ("repeat", "true") => s.repeat = true,
                 ("remember_volume", "false") => s.remember_volume = false,
                 ("volume", n) => s.volume = n.parse::<u8>().unwrap_or(100).min(100),
@@ -96,7 +99,7 @@ impl Settings {
             Language::English => "en",
         };
         format!(
-            "language={}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nremember_volume={}\nvolume={}\njump={}\n",
+            "language={}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\n",
             lang,
             if self.light { "light" } else { "dark" },
             self.keyboard_toolbar,
@@ -104,7 +107,8 @@ impl Settings {
             self.repeat,
             self.remember_volume,
             self.volume,
-            self.jump
+            self.jump,
+            self.auto_update
         )
     }
     pub fn save(&self) -> io::Result<()> {
@@ -202,6 +206,7 @@ mod tests {
             volume: 42,
             jump: 10,
             repeat: true,
+            auto_update: false,
             keyboard_toolbar: true,
             remember_volume: false,
         };

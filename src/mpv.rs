@@ -360,7 +360,19 @@ impl Mpv {
                 8 => Event::Loaded,
                 16 => {
                     let msg = &*ev.data.cast::<Message>();
-                    if msg.count == 1 {
+                    if msg.count >= 3
+                        && CStr::from_ptr(*msg.args) == c"key-binding"
+                        && CStr::from_ptr(*msg.args.add(1)) == c"zplayer-button"
+                    {
+                        let state = CStr::from_ptr(*msg.args.add(2)).to_bytes();
+                        let action = match state {
+                            [_, _, b'c', ..] => "cancel-button",
+                            [b'd', ..] => "press",
+                            [b'u' | b'p', ..] => "click",
+                            _ => return Event::Other,
+                        };
+                        Event::Action(action.into())
+                    } else if msg.count == 1 {
                         Event::Action(CStr::from_ptr(*msg.args).to_string_lossy().into_owned())
                     } else {
                         Event::Other

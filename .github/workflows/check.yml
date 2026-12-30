@@ -63,6 +63,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Expand-Archive -Path (Get-Item dist/*.zip).FullName -DestinationPath portable
           7z t (Get-Item dist/*.7z).FullName
+      - name: Verify portable upgrades and rollback
+        shell: powershell
+        run: ./tests/update.ps1
       - name: Test packaged Windows binary
         run: python tests/windows.py portable/zPlayer/zPlayer.exe clips
       - uses: actions/upload-artifact@v6

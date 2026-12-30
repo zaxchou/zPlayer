@@ -1,0 +1,139 @@
+# Embedded in zPlayer.exe. Runs with the current user's permissions on Windows 10+.
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$repo = 'zaxchou/zPlayer'
+$gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'
+
+function Get-StableRelease {
+    $api = 'https://api.github.com/repos/' + $repo + '/releases/latest'
+    try {
+        return Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'zPlayer-Updater' } -TimeoutSec 20
+    } catch {
+        # A private repository is invisible to anonymous GitHub clients.
+        if (!(Test-Path -LiteralPath $gh)) { throw }
+        $result = & $gh api --hostname github.com ('repos/' + $repo + '/releases/latest')
+        if ($LASTEXITCODE) { throw 'GitHub sign-in required' }
+        $script:privateRepo = $true
+        return ($result | ConvertFrom-Json)
+    }
+}
+
+function Select-Update($release, [version]$current) {
+    if ($release.draft -or $release.prerelease) { return }
+    if ($release.tag_name -cnotmatch '^v([0-9]+\.[0-9]+\.[0-9]+)$') { throw 'Unexpected tag' }
+    $version = $Matches[1]
+    if ([version]$version -le $current) { return }
+    $name = 'zPlayer-' + $version + '-Windows-x64.zip'
+    $items = @($release.assets | Where-Object { $_.name -ceq $name })
+    if ($items.Count -ne 1 -or $items[0].digest -cnotmatch '^sha256:([a-f0-9]{64})$') {
+        throw 'Expected one Windows archive with a GitHub digest'
+    }
+    $hash = $Matches[1]
+    $url = 'https://github.com/' + $repo + '/releases/download/v' + $version + '/' + $name
+    if ($items[0].browser_download_url -cne $url) { throw 'Unexpected release URL' }
+    return [pscustomobject]@{ Version=$version; Name=$name; Hash=$hash; Url=$url }
+}
+
+function Receive-Update($item, $destination) {
+    if ($script:privateRepo) {
+        & $gh release download ('v' + $item.Version) --repo ('github.com/' + $repo) --pattern $item.Name --output $destination
+        if ($LASTEXITCODE) { throw 'GitHub download failed' }
+    } else {
+        Invoke-WebRequest -UseBasicParsing -Uri $item.Url -OutFile $destination -TimeoutSec 300
+    }
+}
+
+function Save-Update($item, $cache) {
+    [void][IO.Directory]::CreateDirectory($cache)
+    $dest = Join-Path $cache ($item.Hash + '.zip')
+    if ((Test-Path -LiteralPath $dest) -and (Get-FileHash -LiteralPath $dest).Hash -eq $item.Hash) { return }
+    $tmp = Join-Path $cache ([IO.Path]::GetRandomFileName())
+    try {
+        Receive-Update $item $tmp
+        if ((Get-FileHash -LiteralPath $tmp).Hash -ne $item.Hash) { throw 'Incorrect SHA-256' }
+        Move-Item -LiteralPath $tmp -Destination $dest -Force
+    } finally {
+        if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) }
+    }
+}
+
+function Install-Archive($archive, $hash, $base, $version) {
+    # Keep the verified file read-locked through extraction. Move old files on
+    # the same volume so a locked DLL or write failure can be rolled back.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $stage = Join-Path $base ('.zplayer-' + [guid]::NewGuid().ToString('N'))
+    $backup = Join-Path $stage 'previous'
+    $undo = [Collections.Stack]::new()
+    $keep = $false
+    try {
+        $stream = [IO.File]::OpenRead($archive)
+        try {
+            if ((Get-FileHash -InputStream $stream).Hash -ne $hash) { throw 'SHA-256 mismatch' }
+            [IO.Compression.ZipFile]::ExtractToDirectory($archive, $stage)
+        } finally { $stream.Dispose() }
+        $root = Join-Path $stage 'zPlayer'
+        foreach ($file in @('zPlayer.exe','libmpv-2.dll','ui-fonts\zplayerUI.otf','sub-fonts\zplayerText.otf')) {
+            if (![IO.File]::Exists((Join-Path $root $file))) { throw 'Incomplete archive' }
+        }
+        $exe = Join-Path $root 'zPlayer.exe'
+        if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion -ne $version) { throw 'Wrong executable version' }
+        $mini = ![IO.File]::Exists((Join-Path $base 'sub-fonts\zplayerText.otf'))
+        foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File -Force) {
+            $relative = $file.FullName.Substring($root.Length + 1)
+            if ($mini -and $relative.StartsWith('sub-fonts\')) { continue }
+            $dest = Join-Path $base $relative
+            $saved = Join-Path $backup $relative
+            $dir = [IO.Path]::GetDirectoryName($dest)
+            for ($check = $dir; $check.Length -gt $base.Length; $check = [IO.Path]::GetDirectoryName($check)) {
+                if ([IO.Directory]::Exists($check) -and ([IO.File]::GetAttributes($check) -band [IO.FileAttributes]::ReparsePoint)) {
+                    throw 'Refusing to write through a directory link'
+                }
+            }
+            [void][IO.Directory]::CreateDirectory($dir)
+            if ([IO.File]::Exists($dest)) {
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($saved))
+                [IO.File]::Move($dest,$saved)
+            }
+            $undo.Push(@($dest,$saved))
+            [IO.File]::Move($file.FullName,$dest)
+        }
+    } catch {
+        while ($undo.Count) {
+            $pair = $undo.Pop()
+            try {
+                [IO.File]::Delete($pair[0])
+                if ([IO.File]::Exists($pair[1])) { [IO.File]::Move($pair[1],$pair[0]) }
+            } catch { $keep = $true }
+        }
+        throw
+    } finally {
+        if (!$keep -and [IO.Directory]::Exists($stage)) { Remove-Item -LiteralPath $stage -Force -Recurse -ErrorAction SilentlyContinue }
+    }
+}
+
+function Invoke-ZPlayerUpdate {
+    $cache = Join-Path $env:LOCALAPPDATA 'zPlayer\updates'
+    $script:privateRepo = $false
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    if ($env:ZP_MODE -eq 'fetch') {
+        $item = Select-Update (Get-StableRelease) $env:ZP_CURRENT
+        if ($item) {
+            Save-Update $item $cache
+            [Console]::WriteLine($item.Version + ' ' + $item.Hash)
+        }
+        return
+    }
+    if ($env:ZP_MODE -ne 'install') { throw 'Invalid mode' }
+    try {
+        $parent = Get-Process -Id ([int]$env:ZP_PARENT) -ErrorAction SilentlyContinue
+        if ($parent -and !$parent.WaitForExit(20000)) { throw 'The player is still open' }
+        $archive = Join-Path $cache ($env:ZP_HASH + '.zip')
+        Install-Archive $archive $env:ZP_HASH $env:ZP_HOME $env:ZP_VERSION
+        Start-Process -FilePath (Join-Path $env:ZP_HOME 'zPlayer.exe') -WorkingDirectory $env:ZP_HOME
+        Remove-Item -LiteralPath $archive -ErrorAction SilentlyContinue
+    } catch {
+        Add-Type -AssemblyName System.Windows.Forms
+        [void][System.Windows.Forms.MessageBox]::Show(($env:ZP_ERROR + [Environment]::NewLine + $_.Exception.Message),'zPlayer')
+        throw
+    }
+}

@@ -44,8 +44,15 @@ impl Rect {
 }
 
 // libass colors are BBGGRR.
-const INK: &str = "232120";
-const PANEL: &str = "2C2927";
+const SCREEN: &str = "m 0 0 l 24 0 24 19 0 19 m 2 2 l 2 17 22 17 22 2 m 9 5 l 17 10 9 14";
+const KEYS: &str = "m 0 1 l 24 1 24 19 0 19 m 2 3 l 2 17 22 17 22 3 m 5 6 l 8 6 8 9 5 9 m 11 6 l 14 6 14 9 11 9 m 17 6 l 20 6 20 9 17 9 m 6 12 l 18 12 18 14 6 14";
+const SLIDERS: &str = "m 0 4 l 5 4 5 1 12 1 12 4 24 4 24 6 12 6 12 9 5 9 5 6 0 6 m 7 3 l 7 7 10 7 10 3 m 0 14 l 13 14 13 11 20 11 20 14 24 14 24 16 20 16 20 19 13 19 13 16 0 16 m 15 13 l 15 17 18 17 18 13";
+const EDGE: &str = "484037";
+const SELECTED: &str = "493B2C";
+const PURPLE: &str = "FFA995";
+const GREEN: &str = "ACC963";
+const INK: &str = "211B18";
+const PANEL: &str = "2D2622";
 const BLUE: &str = "FFC945";
 const WHITE: &str = "FCF8F6";
 const MUTED: &str = "BFB4AC";
@@ -109,8 +116,12 @@ impl Layout {
 pub struct Ui {
     pub menu: Menu,
     pub visible: bool,
+    pub dragging: bool,
+    pub preview_at: Option<std::time::Instant>,
     pub prefs: crate::settings::Settings,
     pub settings: bool,
+    #[cfg(windows)]
+    pub updater: crate::update::Updater,
     pub idle: bool,
     pub failure: bool,
     pub help: bool,
@@ -163,6 +174,10 @@ impl Ui {
                 }
             })
     }
+    pub fn seek_percent(&self) -> f64 {
+        let bar = Layout::new(self.size).bar;
+        (100. * f64::from(self.mouse.0 - bar.0) / f64::from(bar.2.max(1))).clamp(0., 100.)
+    }
     pub fn pointer(&mut self, m: &Mpv) {
         let (w, h) = self.pixels;
         if w == 0. || h == 0. {
@@ -179,12 +194,16 @@ impl Ui {
             return c;
         }
         match c {
-            INK => "FCF9F6",
-            PANEL => "FFFFFF",
+            INK => "FBF5F4",
+            PANEL => "FFFCFC",
+            EDGE => "EAE1DE",
+            SELECTED => "F5E6E3",
+            PURPLE => "DF4F77",
+            GREEN => "65830F",
             WHITE => "2D2118",
             MUTED => "735F50",
             HOVER => "F3EAE3",
-            BLUE => "B96A00",
+            BLUE => "BB5026",
             "543D25" => "FFEAD5",
             "696058" => "D9CFC6",
             "88A9FF" => "3B38A5",
@@ -240,99 +259,228 @@ impl Ui {
             text,
         );
     }
+    fn surface(&mut self, r: Rect, radius: i32) {
+        self.panel(r, radius, EDGE, 0);
+        self.panel(
+            Rect(r.0 + 1, r.1 + 1, r.2 - 2, r.3 - 2),
+            radius - 1,
+            PANEL,
+            0,
+        );
+    }
+    fn wide_home(&self) -> bool {
+        self.idle && self.size.0 >= 870 && self.size.1 >= 444
+    }
+    fn page_center(&self) -> i32 {
+        (self.size.0 + if self.wide_home() { 196 } else { 0 }) / 2
+    }
     fn home(&mut self) {
         let (w, h) = self.size;
-        let (x, y) = (w / 2, h / 2);
+        let wide = self.wide_home();
+        let rail = if wide { 196 } else { 0 };
+        let x = self.page_center();
         self.panel(Rect(0, 0, w, h), 0, INK, 0);
-        self.panel(Rect(0, 0, w, 62), 0, PANEL, 0);
-        self.panel(Rect(0, 62, w, 1), 0, HOVER, 0);
+        // Subtle tint across the navigation, only painted on the idle screen.
+        if wide {
+            for i in 0..32 {
+                let a = i * h / 32;
+                self.panel(
+                    Rect(0, a, rail, (i + 1) * h / 32 - a),
+                    0,
+                    if self.prefs.light { "E5DAFC" } else { "553E35" },
+                    (130 + i * 4) as u8,
+                );
+            }
+            self.panel(Rect(rail, 0, 1, h), 0, EDGE, 0);
+        }
         self.path(
-            25,
-            16,
+            23,
+            20,
             BLUE,
             0,
             "m 2 0 l 27 0 13 21 5 21 15 6 2 6 m 4 24 l 27 24 27 30 0 30",
         );
-        self.path(47, 26, WHITE, 0, "m 0 0 l 12 6 0 12");
-        self.left(71, 30, 30, WHITE, "{\\b1}zPlayer");
-        for (x, name, active, action) in [
-            (205, "播放", !self.help && !self.settings, "home"),
-            (301, "快捷键", self.help, "help"),
-            (397, "设置", self.settings, "settings"),
-        ] {
-            let r = Rect(x - 48, 4, 96, 56);
-            if active {
-                self.panel(Rect(x - 29, 59, 58, 3), 1, BLUE, 0);
+        self.path(45, 30, WHITE, 0, "m 0 0 l 12 6 0 12");
+        self.left(68, 34, 30, WHITE, "{\\b1}zPlayer");
+        for (i, (name, key, active, icon)) in [
+            ("播放", "home", !self.help && !self.settings, SCREEN),
+            ("快捷键", "help", self.help, KEYS),
+            ("设置", "settings", self.settings, SLIDERS),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let r = if wide {
+                Rect(10, 85 + i as i32 * 55, 176, 48)
+            } else {
+                Rect(164 + i as i32 * 86, 13, 84, 42)
+            };
+            if active || r.has(self.mouse) {
+                self.panel(r, 8, if active { SELECTED } else { HOVER }, 0);
+            }
+            let c = if active || r.has(self.mouse) {
+                WHITE
+            } else {
+                MUTED
+            };
+            if wide {
+                if active {
+                    self.panel(Rect(r.0, r.1 + 12, 4, 24), 2, BLUE, 0);
+                }
+                self.path(29, r.1 + 14, if active { BLUE } else { c }, 0, icon);
+                self.left(69, r.1 + 24, 23, c, name);
+            } else {
+                self.label(r.0 + 42, 34, 21, if active { BLUE } else { c }, name);
+            }
+            self.targets
+                .push((r, Action::Key(if active { "close" } else { key })));
+        }
+        if wide {
+            self.left(
+                221,
+                41,
+                34,
+                WHITE,
+                if self.help {
+                    "快捷键"
+                } else if self.settings {
+                    "设置"
+                } else {
+                    "播放"
+                },
+            );
+            let theme = Rect(w - 132, 20, 110, 40);
+            self.surface(theme, 8);
+            let light = self.prefs.light;
+            self.circle(w - 109, 40, 9, BLUE);
+            if light {
+                self.circle(w - 105, 36, 7, PANEL)
+            } else {
+                self.circle(w - 109, 40, 6, PANEL)
             }
             self.label(
-                x,
-                31,
-                22,
-                if active {
-                    BLUE
-                } else if r.has(self.mouse) {
-                    WHITE
-                } else {
-                    MUTED
-                },
-                name,
+                w - 66,
+                40,
+                21,
+                if theme.has(self.mouse) { BLUE } else { WHITE },
+                if light { "深色" } else { "浅色" },
             );
             self.targets
-                .push((r, Action::Key(if active { "close" } else { action })));
+                .push((theme, Action::Key(if light { "dark" } else { "light" })));
         }
         if cfg!(windows) {
-            self.button(
-                Rect(w - 211, 10, 194, 42),
-                "默认播放器   F2",
-                Action::Key("defaults"),
-                false,
-            );
+            let r = if wide {
+                Rect(w - 323, 20, 181, 40)
+            } else {
+                Rect(w - 194, 13, 178, 42)
+            };
+            self.surface(r, 8);
+            self.button(r, "默认播放器   F2", Action::Key("defaults"), false);
         }
         if !self.help && !self.settings {
+            let cards = wide && h >= 520;
+            let bottom = if cards { h - 153 } else { h - 46 };
+            let left = rail + 22;
+            let width = w - left - 22;
+            let top = if wide { 80 } else { 66 };
+            let mid = (top + bottom) / 2;
+            self.surface(Rect(left, top, width, bottom - top), 16);
+            let large = bottom - top >= 280;
+            let fy = mid - if large { 107 } else { 87 };
+            let tint = if self.prefs.light { "F7E2CE" } else { "59402C" };
+            self.circle(x, fy + 47, if large { 64 } else { 49 }, SELECTED);
             self.path(
-                x - 39,
-                y - 105,
+                x - 49,
+                fy + 12,
                 BLUE,
                 0,
-                "m 4 0 l 66 0 32 53 12 53 35 16 4 16 m 10 59 l 67 59 67 75 0 75",
+                "m 0 9 b 0 3 3 0 9 0 l 37 0 48 10 89 10 b 95 10 98 13 98 19 l 98 64 0 64",
             );
-            self.path(x + 17, y - 80, WHITE, 0, "m 0 0 l 28 16 0 32");
-            let open = Rect(x - 126, y + 8, 252, 56);
+            self.panel(Rect(x - 38, fy + 30, 76, 40), 6, tint, 0);
+            self.panel(Rect(x - 31, fy + 36, 63, 36), 5, WHITE, 0);
+            self.path(x-53,fy+42,if self.prefs.light{"E97832"}else{"CD8D33"},0,"m 1 6 b 0 2 2 0 6 0 l 100 0 b 104 0 106 2 105 6 l 99 38 b 98 42 96 44 91 44 l 15 44 b 10 44 8 42 7 38");
+            self.path(x - 6, fy + 53, "FFFFFF", 0, "m 0 0 l 19 11 0 22");
+            let cy = mid + if large { 49 } else { 39 };
+            let open = Rect(x - 120, cy - 25, 240, 50);
             self.targets.push((open, Action::Key("open")));
             self.panel(open, 10, if open.has(self.mouse) { WHITE } else { BLUE }, 0);
-            self.path(x - 100, y + 26, INK, 0, FOLDER);
-            self.left(x - 62, y + 36, 26, INK, "{\\b1}打开视频");
-            self.panel(Rect(x + 33, y + 20, 80, 32), 6, INK, 222);
-            self.label(x + 73, y + 36, 19, INK, "Ctrl + O");
+            self.path(x - 99, cy - 10, INK, 0, FOLDER);
+            self.label(x - 24, cy, 25, INK, "{\\b1}打开视频");
+            self.panel(Rect(x + 36, cy - 14, 72, 28), 6, INK, 218);
+            self.label(x + 72, cy, 18, INK, "Ctrl + O");
             if self.failure {
                 self.label(
                     x,
-                    y + 96,
+                    cy + 44,
                     21,
                     "88A9FF",
                     "无法播放此文件，请检查文件或尝试其他视频",
                 );
             } else {
-                self.label(x, y + 96, 21, MUTED, "或将视频拖到此处");
+                self.label(x, cy + 44, 21, MUTED, "或将视频拖到此处");
+            }
+            if cards {
+                let enabled = |b| if b { "开启" } else { "关闭" };
+                let step = format!("{} s", self.prefs.jump);
+                let entries = [
+                    ("跳转步长", step.as_str(), BLUE, "settings"),
+                    ("记住播放位置", enabled(self.prefs.resume), PURPLE, "resume"),
+                    (
+                        "键盘隐藏工具栏",
+                        enabled(!self.prefs.keyboard_toolbar),
+                        GREEN,
+                        "keyboard-toolbar",
+                    ),
+                ];
+                let top = bottom + 14;
+                self.surface(Rect(left, top, width, 94), 13);
+                for (i, (title, val, color, key)) in entries.into_iter().enumerate() {
+                    let l = left + width * i as i32 / 3;
+                    let r = Rect(l + 4, top + 4, width / 3 - 8, 86);
+                    self.targets.push((r, Action::Key(key)));
+                    if r.has(self.mouse) {
+                        self.panel(r, 8, HOVER, 0)
+                    }
+                    if i > 0 {
+                        self.panel(Rect(l, top + 13, 1, 68), 0, EDGE, 0)
+                    }
+                    self.circle(l + 24, top + 26, 5, color);
+                    self.left(l + 38, top + 26, 19, MUTED, title);
+                    self.left(l + 19, top + 61, 29, WHITE, val);
+                    self.path(
+                        l + width / 3 - 33,
+                        top + 54,
+                        MUTED,
+                        0,
+                        "m 0 2 l 2 0 9 7 2 14 0 12 5 7",
+                    );
+                }
             }
         }
-        self.panel(Rect(0, h - 40, w, 40), 0, PANEL, 0);
-        self.circle(30, h - 20, 5, "ACC963");
-        self.left(45, h - 20, 18, MUTED, "就绪");
+        #[cfg(windows)]
+        if self.updater.ready() {
+            self.button(
+                Rect(w - 330, h - 41, 210, 36),
+                self.updater.button(),
+                Action::Key("update"),
+                true,
+            );
+        }
+        self.circle(28, h - 22, 5, GREEN);
+        self.left(43, h - 22, 19, MUTED, "就绪");
         self.left(
-            w - 98,
-            h - 20,
+            w - 92,
+            h - 22,
             18,
             MUTED,
             concat!("v", env!("CARGO_PKG_VERSION")),
         );
     }
-
     fn shortcuts(&mut self) {
-        let x = self.size.0 / 2;
+        let x = self.page_center();
         let y = self.size.1 / 2 + if self.idle { 11 } else { 0 } - 20;
         let panel = Rect(x - 308, y - 122, 616, 284);
-        self.panel(panel, 12, PANEL, 0);
+        self.surface(panel, 12);
         self.targets.push((panel, Action::Key("close")));
         self.left(x - 282, y - 94, 24, WHITE, "{\\b1}快捷键与设置");
         self.button(
@@ -360,6 +508,7 @@ impl Ui {
             let x = x - 282 + (i as i32 / 5) * 296;
             let y = y - 48 + (i as i32 % 5) * 35;
             self.left(x, y, 21, MUTED, name);
+            self.surface(Rect(x + 164, y - 14, 86, 28), 6);
             self.label(x + 207, y, 20, BLUE, key);
         }
         let row = Rect(x - 293, y + 113, 586, 42);
@@ -382,10 +531,12 @@ impl Ui {
 
     fn preferences(&mut self) {
         use crate::settings::Language::*;
-        let x = self.size.0 / 2;
+        let x = self.page_center();
         let y = self.size.1 / 2 + if self.idle { 11 } else { 0 };
-        let panel = Rect(x - 308, y - 138, 616, 276);
-        self.panel(panel, 12, PANEL, 0);
+        let extra = if cfg!(windows) { 52 } else { 0 };
+        let y = y - extra / 2;
+        let panel = Rect(x - 308, y - 138, 616, 276 + extra);
+        self.surface(panel, 12);
         self.targets.push((panel, Action::Key("close")));
         self.left(x - 282, y - 112, 25, WHITE, "设置");
         self.button(
@@ -394,7 +545,10 @@ impl Ui {
             Action::Key("settings"),
             false,
         );
-        self.panel(Rect(x - 282, y - 91, 564, 1), 0, HOVER, 0);
+        self.panel(Rect(x - 282, y - 91, 564, 1), 0, EDGE, 0);
+        for offset in [-86, -43, 0] {
+            self.panel(Rect(x - 91, y + offset, 374, 38), 8, INK, 0);
+        }
         for (i, label) in ["界面语言", "主题", "跳转步长"].into_iter().enumerate() {
             self.left(x - 282, y - 67 + i as i32 * 43, 21, MUTED, label);
         }
@@ -445,6 +599,8 @@ impl Ui {
                 !self.prefs.keyboard_toolbar,
             ),
             ("单片循环", "repeat", self.prefs.repeat),
+            #[cfg(windows)]
+            ("自动下载更新", "auto-update", self.prefs.auto_update),
         ]
         .into_iter()
         .enumerate()
@@ -464,6 +620,16 @@ impl Ui {
                 0,
             );
             self.circle(left + if on { 253 } else { 233 }, row, 8, INK);
+        }
+        #[cfg(windows)]
+        {
+            self.panel(Rect(x - 282, y + 132, 564, 1), 0, EDGE, 0);
+            let b = Rect(x + 15, y + 139, 270, 42);
+            self.surface(b, 8);
+            self.button(b, self.updater.button(), Action::Key("update"), false);
+            if !self.updater.status.is_empty() {
+                self.label(x + 42, y - 112, 18, BLUE, self.updater.status);
+            }
         }
     }
 
@@ -531,11 +697,15 @@ impl Ui {
             ..
         } = layout;
         let (w, h) = self.size;
-        let pos = m.number("time-pos");
         let duration = m.controls.duration;
+        let pos = if self.dragging {
+            duration * self.seek_percent() / 100.
+        } else {
+            m.number("time-pos")
+        };
         let speed = m.controls.speed;
         let paused = m.controls.paused || m.controls.ended;
-        self.panel(Rect(16, h - 116, w - 32, 100), 12, INK, 6);
+        self.surface(Rect(16, h - 116, w - 32, 100), 16);
         self.targets.push((bar, Action::Seek(0.)));
         let played = if duration > 0. {
             (bar.2 as f64 * (pos / duration).clamp(0., 1.)) as i32
@@ -543,7 +713,11 @@ impl Ui {
             0
         };
         let track_y = bar.1 + bar.3 / 2;
-        let thick = if bar.has(self.mouse) { 6 } else { 4 };
+        let thick = if self.dragging || bar.has(self.mouse) {
+            6
+        } else {
+            4
+        };
         self.panel(
             Rect(bar.0, track_y - thick / 2, bar.2, thick),
             thick / 2,
@@ -558,17 +732,22 @@ impl Ui {
                 0,
             )
         }
-        let radius = if bar.has(self.mouse) { 8 } else { 6 };
+        let radius = if self.dragging || bar.has(self.mouse) {
+            9
+        } else {
+            7
+        };
+        self.circle(bar.0 + played, track_y, radius + 2, PANEL);
         self.circle(bar.0 + played, track_y, radius, BLUE);
-        if bar.has(self.mouse) && self.menu == Menu::Closed {
+        if (self.dragging || bar.has(self.mouse)) && self.menu == Menu::Closed {
             let x = self.mouse.0.clamp(76, w - 76);
-            self.panel(Rect(x - 58, h - 224, 116, 38), 10, INK, 0);
+            self.panel(Rect(x - 58, h - 162, 116, 38), 10, INK, 0);
             self.label(
                 x,
-                h - 205,
+                h - 143,
                 22,
                 WHITE,
-                &clock(duration * (self.mouse.0 - bar.0) as f64 / bar.2 as f64),
+                &clock(duration * self.seek_percent() / 100.),
             );
         }
         self.targets.push((play, Action::Key("play")));
@@ -635,7 +814,11 @@ impl Ui {
                 } else {
                     PANEL
                 };
-                self.panel(r, 8, fill, 0)
+                if key == "speed" && fill == PANEL {
+                    self.surface(r, 8);
+                } else {
+                    self.panel(r, 8, fill, 0)
+                }
             }
             let color = if selected || key == "speed" {
                 BLUE
@@ -770,7 +953,10 @@ impl Ui {
         }
         self.pixels = (w, h);
         self.menu_top = None;
-        let scale = (w / 1100.).clamp(0.75, 2.).min(w / 660.).min(h / 360.);
+        let scale = (w / 1100.)
+            .clamp(0.75, 2.)
+            .min(w / 660.)
+            .min(h / if self.idle { 464. } else { 360. });
         let size = ((w / scale).round() as i32, (h / scale).round() as i32);
         let resized = self.size != size;
         self.size = size;

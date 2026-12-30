@@ -1,0 +1,246 @@
+//! Windows portable updates. No network, helper or polling on the startup path.
+use crate::settings::{self, Language};
+use std::{
+    io,
+    os::windows::process::CommandExt,
+    process::{Child, Command, Stdio},
+    time::{Duration, Instant},
+};
+const DAY: Duration = Duration::from_secs(86400);
+const RETRY: Duration = Duration::from_secs(21600);
+
+fn helper(mode: &str) -> io::Result<Command> {
+    let system = std::path::PathBuf::from(
+        std::env::var_os("SystemRoot")
+            .ok_or_else(|| io::Error::other("Missing Windows directory"))?,
+    )
+    .join("System32");
+    let mut cmd = Command::new(system.join(r"WindowsPowerShell\v1.0\powershell.exe"));
+    cmd.current_dir(system)
+        .args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command"])
+        .arg(concat!(
+            "$ErrorActionPreference='Stop'\n",
+            include_str!("../tools/update.ps1"),
+            "\nInvoke-ZPlayerUpdate"
+        ))
+        .env("ZP_CURRENT", env!("CARGO_PKG_VERSION"))
+        .env("ZP_MODE", mode)
+        .creation_flags(0x08000000) // CREATE_NO_WINDOW
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    Ok(cmd)
+}
+
+fn receipt(bytes: &[u8]) -> Option<(String, String)> {
+    let (version, hash) = std::str::from_utf8(bytes).ok()?.trim().split_once(' ')?;
+    if version.split('.').count() != 3
+        || !version.split('.').all(|n| n.parse::<u32>().is_ok())
+        || hash.len() != 64
+        || !hash.bytes().all(|c| c.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    Some((version.into(), hash.into()))
+}
+
+#[derive(Default)]
+pub struct Updater {
+    fetch: Option<Child>,
+    ready: Option<(String, String)>,
+    next: Option<Instant>,
+    started: Option<Instant>,
+    pub status: &'static str,
+    pub installing: bool,
+    manual: bool,
+}
+impl Updater {
+    pub fn arm(&mut self, enabled: bool) {
+        self.next = enabled.then(|| Instant::now() + Duration::from_secs(60));
+    }
+    pub fn button(&self) -> &'static str {
+        if self.ready.is_some() {
+            "安装新版  F5"
+        } else if self.fetch.is_some() {
+            "正在检查或下载"
+        } else {
+            "检查更新  F5"
+        }
+    }
+    pub fn ready(&self) -> bool {
+        self.ready.is_some()
+    }
+    fn start(&mut self, manual: bool) {
+        if self.fetch.is_some() {
+            self.manual |= manual;
+            return;
+        }
+        self.manual = manual;
+        self.status = "";
+        match helper("fetch").and_then(|mut c| c.stdout(Stdio::piped()).spawn()) {
+            Ok(child) => {
+                self.fetch = Some(child);
+                self.started = Some(Instant::now());
+            }
+            Err(_) => {
+                self.status = "更新失败";
+                if self.next.is_some() {
+                    self.next = Some(Instant::now() + RETRY);
+                }
+            }
+        }
+    }
+    pub fn request(&mut self, lang: Language) -> Result<(), String> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::*;
+        let Some((version, hash)) = &self.ready else {
+            self.start(true);
+            return Ok(());
+        };
+        let question = format!("zPlayer {version}\n\n{}", lang.tr("现在退出并安装更新吗？"));
+        let wide = |t: &str| t.encode_utf16().chain([0]).collect::<Vec<_>>();
+        // Both message buffers remain alive for the synchronous dialog.
+        if unsafe {
+            MessageBoxW(
+                std::ptr::null_mut(),
+                wide(&question).as_ptr(),
+                wide("zPlayer").as_ptr(),
+                MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION | MB_SETFOREGROUND,
+            )
+        } != IDYES
+        {
+            return Ok(());
+        }
+        let fail = lang.tr("更新失败");
+        let exe = std::env::current_exe().map_err(|_| fail)?;
+        helper("install")
+            .and_then(|mut c| {
+                c.env("ZP_HOME", exe.parent().unwrap())
+                    .env("ZP_VERSION", version)
+                    .env("ZP_HASH", hash)
+                    .env("ZP_PARENT", std::process::id().to_string())
+                    .env("ZP_ERROR", fail)
+                    .spawn()
+            })
+            .map_err(|_| fail)?;
+        self.installing = true;
+        Ok(())
+    }
+    pub fn deadline(&self, now: Instant) -> Option<Instant> {
+        if self.fetch.is_some() {
+            Some(now + Duration::from_secs(1))
+        } else if self.ready.is_some() {
+            None
+        } else {
+            self.next
+        }
+    }
+    // Wake only at the configured check time, or while the helper is active.
+    pub fn tick(&mut self, now: Instant) -> Option<&'static str> {
+        if let Some(child) = self.fetch.as_mut() {
+            let elapsed = now.saturating_duration_since(self.started?);
+            if elapsed < Duration::from_secs(1) {
+                return None;
+            }
+            self.started = Some(now);
+            match child.try_wait() {
+                Ok(None) => return None,
+                Ok(Some(_)) => (),
+                Err(_) => {
+                    let _ = child.kill();
+                }
+            }
+            let output = self
+                .fetch
+                .take()?
+                .wait_with_output()
+                .ok()
+                .filter(|o| o.status.success());
+            self.status = match output {
+                Some(o) if o.stdout.is_empty() => "已是最新版",
+                Some(o) if receipt(&o.stdout).is_some() => {
+                    self.ready = receipt(&o.stdout);
+                    "新版已下载，按 F5 安装"
+                }
+                _ => "更新失败",
+            };
+            let delay = if self.status == "更新失败" {
+                RETRY
+            } else {
+                DAY
+            };
+            if self.next.is_some() {
+                self.next = Some(now + delay);
+            }
+            if let Ok(root) = settings::directory() {
+                let _ = std::fs::create_dir_all(&root);
+                if self.ready.is_some() {
+                    let _ = std::fs::remove_file(root.join("last-update"));
+                } else {
+                    let _ = std::fs::write(root.join("last-update"), delay.as_secs().to_string());
+                }
+            }
+            return Some(if self.manual || self.ready.is_some() {
+                self.status
+            } else {
+                ""
+            });
+        }
+        if self.ready.is_some() || self.next.is_none_or(|t| t > now) {
+            return None;
+        }
+        if let Ok(root) = settings::directory() {
+            let stamp = root.join("last-update");
+            if let Ok(modified) = stamp.metadata().and_then(|m| m.modified()) {
+                let delay = if std::fs::read_to_string(stamp).is_ok_and(|v| v == "86400") {
+                    DAY
+                } else {
+                    RETRY
+                };
+                if let Ok(age) = modified.elapsed() {
+                    if age < delay {
+                        self.next = Some(now + (delay - age));
+                        return None;
+                    }
+                }
+            }
+        }
+        self.start(false);
+        Some("")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_accept_a_version_and_sha256() {
+        let hash = "f".repeat(64);
+        assert!(receipt(format!("0.7.0 {hash}\r\n").as_bytes()).is_some());
+        assert!(receipt(format!("../1.2.3 {hash}").as_bytes()).is_none());
+        assert!(receipt(b"0.6.0 bad").is_none());
+    }
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "Release verification on a signed-in Windows runner"]
+fn fetch_published_release() {
+    let output = helper("fetch")
+        .unwrap()
+        .env("ZP_CURRENT", "0.5.0")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let (version, hash) = receipt(&output.stdout).expect("GitHub release digest");
+    assert_eq!(version, env!("CARGO_PKG_VERSION"));
+    let path = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap())
+        .join("zPlayer/updates")
+        .join(format!("{hash}.zip"));
+    assert!(path.metadata().unwrap().len() > 1_000_000);
+}

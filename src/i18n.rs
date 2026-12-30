@@ -5,6 +5,21 @@ impl Language {
             return text;
         }
         let (tw, en) = match text {
+            "自动下载更新" => ("自動下載更新", "Auto-download updates"),
+            "安装新版  F5" => ("安裝新版  F5", "Install update  F5"),
+            "检查更新  F5" => ("檢查更新  F5", "Check for updates  F5"),
+            "正在检查或下载" => ("正在檢查或下載", "Checking / downloading"),
+            "更新失败" => ("更新失敗", "Update failed"),
+            "已是最新版" => ("已是最新版", "Up to date"),
+            "新版已下载，按 F5 安装" => (
+                "新版已下載，按 F5 安裝",
+                "Update ready. Press F5 to install",
+            ),
+            "现在退出并安装更新吗？" => {
+                ("現在退出並安裝更新嗎？", "Quit and install the update now?")
+            }
+            "开启" => ("開啟", "On"),
+            "关闭" => ("關閉", "Off"),
             "播放" => ("播放", "Play"),
             "快捷键" => ("快捷鍵", "Keys"),
             "设置" => ("設定", "Settings"),

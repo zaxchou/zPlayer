@@ -85,3 +85,16 @@ jobs:
           else
             gh release create "v$VERSION" --target "$REV" --notes-file notes.md --title "zPlayer $VERSION" "${args[@]}" *.zip *.7z SHA256SUMS.txt
           fi
+  updater:
+    if: inputs.version != '0.4.0' && inputs.version != '0.5.0'
+    needs: publish
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Exercise the embedded updater against the published GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PROMPT_DISABLED: 1
+        run: cargo test --locked fetch_published_release -- --ignored

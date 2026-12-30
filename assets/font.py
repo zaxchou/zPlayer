@@ -1,4 +1,5 @@
 """Rebuild the portable fonts with fonttools and Debian fonts-noto-cjk."""
+import sys
 from pathlib import Path
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -23,6 +24,9 @@ def make(family, chars):
     font.save(base/(compact+'.otf'))
 
 make('zplayer UI', controls)
+if "--ui-only" in sys.argv:
+    sys.exit(0)
+
 cjk = ''.join(bytes([a,b]).decode(enc,errors='ignore')
               for enc in ('gb2312','big5') for a in range(0xa1,0xff) for b in range(0x40,0xff))
 make('zplayer Text', controls+cjk)

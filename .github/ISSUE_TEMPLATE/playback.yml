@@ -1,0 +1,29 @@
+name: 视频播放与性能问题
+description: 报告打不开、掉帧、硬解失败、字幕异常或资源占用过高
+title: "[播放] "
+body:
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 如何复现
+      description: 写明从双击、拖放或菜单打开，以及第一次出现异常的时间点。
+      placeholder: 例如，播放到 00:42 时切至 1.5×，画面开始落后于声音。恢复原速后仍不同步。
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: 版本与环境
+      placeholder: zPlayer 版本、Windows 版本、CPU、GPU、显卡驱动
+    validations:
+      required: true
+  - type: input
+    id: media
+    attributes:
+      label: 视频与字幕
+      placeholder: MKV / HEVC Main 10 / 3840×2160 / 60 fps / ASS
+  - type: textarea
+    id: info
+    attributes:
+      label: 按 I 看到的信息
+      description: 记录解码方式、输出丢帧、CPU 和工作集。能对比时附上普通启动和 --software 的差异。请先移除用户名、完整路径及私人视频内容。

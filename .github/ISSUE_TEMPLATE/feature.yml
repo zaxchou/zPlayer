@@ -1,0 +1,16 @@
+name: 功能建议
+description: 描述希望改进的播放体验
+title: "[建议] "
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: 你想完成什么操作
+      description: 说明现有操作的困难和希望获得的结果。
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: 兼容性和资源预算
+      description: 可选。涉及哪些设备、输入方式或视频类型？是否会影响启动、内存或画质？

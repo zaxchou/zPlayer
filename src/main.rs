@@ -207,6 +207,22 @@ impl Ui {
                         }
                     }
                 }
+                "keyboard-toolbar" => {
+                    self.keyboard_toolbar = !self.keyboard_toolbar;
+                    self.visible = false;
+                    if platform::save_keyboard_toolbar(self.keyboard_toolbar).is_err() {
+                        toast(m, "无法保存设置，仅本次生效");
+                    } else if !self.help {
+                        toast(
+                            m,
+                            if self.keyboard_toolbar {
+                                "键盘操作时显示工具栏"
+                            } else {
+                                "键盘操作时隐藏工具栏"
+                            },
+                        );
+                    }
+                }
                 "help" => self.help = !self.help,
                 "escape" if self.help => self.help = false,
                 "escape" if self.info && menu == Menu::Closed => self.info = false,
@@ -276,8 +292,20 @@ impl Ui {
         }
         Ok(())
     }
-    fn input(&mut self, m: &Mpv, key: &str) -> Result<(), String> {
+    fn show_toolbar_for(&self, key: &str) -> bool {
         match key {
+            "leave" | "help" | "keyboard-toolbar" => false,
+            _ if self.help => false,
+            "move" | "click" | "double" | "speed" | "wheel-up" | "wheel-down" => true,
+            _ => self.keyboard_toolbar,
+        }
+    }
+
+    fn input(&mut self, m: &Mpv, key: &str) -> Result<(), String> {
+        self.visible = self.show_toolbar_for(key);
+        match key {
+            "wheel-up" => self.action(m, Action::Key("louder"))?,
+            "wheel-down" => self.action(m, Action::Key("quieter"))?,
             "move" => self.pointer(m),
             "leave" => {
                 self.visible = false;
@@ -342,6 +370,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     ui.idle = opts.file.is_none();
     if let Some(path) = &opts.file {
         load(&m, path)?
+    }
+    if !opts.probe && !opts.measure {
+        ui.keyboard_toolbar = platform::keyboard_toolbar();
     }
     let mut started: Option<Instant> = None;
     let mut hide = Instant::now();
@@ -533,9 +564,14 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 dirty = true;
             }
             Event::Action(key) => {
-                ui.visible = true;
+                let was_visible = ui.visible;
                 if let Err(e) = ui.input(&m, &key) {
                     toast(&m, &e)
+                }
+                if was_visible && !ui.visible {
+                    // Clear the old overlay before the next seek restart, even when
+                    // the UI was just painted and would otherwise be rate-limited.
+                    frame_due = Instant::now();
                 }
                 hide = Instant::now() + Duration::from_millis(2300);
                 dirty = true;
@@ -574,6 +610,25 @@ mod tests {
     use super::*;
     fn parse(args: &str) -> Result<Options, String> {
         Options::parse(args.split_whitespace().map(String::from))
+    }
+
+    #[test]
+    fn playback_keys_and_pointer_have_independent_toolbar_behavior() {
+        let mut ui = Ui::default();
+        for key in [
+            "forward", "back", "play", "louder", "quieter", "mute", "faster", "full", "nextsub",
+            "info",
+        ] {
+            assert!(!ui.show_toolbar_for(key), "{key}");
+        }
+        for key in ["move", "click", "double", "speed", "wheel-up", "wheel-down"] {
+            assert!(ui.show_toolbar_for(key), "{key}");
+        }
+        ui.keyboard_toolbar = true;
+        assert!(ui.show_toolbar_for("forward"));
+        assert!(!ui.show_toolbar_for("leave"));
+        ui.help = true;
+        assert!(!ui.show_toolbar_for("move"));
     }
 
     #[test]

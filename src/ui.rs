@@ -109,6 +109,7 @@ impl Layout {
 pub struct Ui {
     pub menu: Menu,
     pub visible: bool,
+    pub keyboard_toolbar: bool,
     pub idle: bool,
     pub failure: bool,
     pub help: bool,
@@ -302,11 +303,11 @@ impl Ui {
 
     fn shortcuts(&mut self) {
         let x = self.size.0 / 2;
-        let y = self.size.1 / 2 + if self.idle { 11 } else { 0 };
-        let panel = Rect(x - 308, y - 122, 616, 244);
+        let y = self.size.1 / 2 + if self.idle { 11 } else { 0 } - 20;
+        let panel = Rect(x - 308, y - 122, 616, 284);
         self.panel(panel, 12, PANEL, 0);
         self.targets.push((panel, Action::Key("close")));
-        self.left(x - 282, y - 94, 24, WHITE, "{\\b1}快捷键");
+        self.left(x - 282, y - 94, 24, WHITE, "{\\b1}快捷键与设置");
         self.button(
             Rect(x + 174, y - 115, 120, 42),
             "关闭  F1",
@@ -334,6 +335,22 @@ impl Ui {
             self.left(x, y, 21, MUTED, name);
             self.label(x + 207, y, 20, BLUE, key);
         }
+        let row = Rect(x - 293, y + 113, 586, 42);
+        self.targets.push((row, Action::Key("keyboard-toolbar")));
+        self.panel(Rect(x - 282, y + 111, 564, 1), 0, HOVER, 0);
+        if row.has(self.mouse) {
+            self.panel(row, 8, HOVER, 0);
+        }
+        self.left(x - 282, y + 134, 21, WHITE, "键盘操作时隐藏工具栏");
+        self.left(x + 183, y + 134, 20, MUTED, "F3");
+        let on = !self.keyboard_toolbar;
+        self.panel(
+            Rect(x + 236, y + 122, 46, 24),
+            12,
+            if on { BLUE } else { MUTED },
+            0,
+        );
+        self.circle(x + if on { 270 } else { 248 }, y + 134, 9, INK);
     }
 
     fn metrics(&mut self, m: &Mpv) {

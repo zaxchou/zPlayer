@@ -45,13 +45,13 @@ xvfb-run -a -s "-screen 0 1366x768x24" python3 tests/resolutions.py /tmp/zplayer
 xvfb-run -a -s "-screen 0 1366x768x24" python3 tests/first_frame.py
 ```
 
-### 整段播放
+### 0.2 与 0.3 整段播放
 
 [逐项原始数据](../tests/resolutions.csv)使用 6 秒动态测试图，含 AAC 静音轨。H.264 为 8 位 30 fps，HEVC 为 10 位 24 fps，每个版本每个样片测一次，先运行旧版，后运行新版。文件缓存和虚拟机调度会影响结果。每 25 毫秒读取进程 RSS 和 CPU 时间，短峰值可能遗漏。CPU 秒数包含启动。丢帧较多的记录不适合比较每帧成本。
 
 要复测时，可在独立目录检出 0.2.0（本地提交 `c698e6c`），应用 [测量补丁](../tests/baseline.patch) 后构建。补丁仅加入相同的整段计时、空音频输出和 EOF 退出。将旧版和新版二进制路径依次追加到 `resolutions.py` 的样片目录之后。
 
-### 屏幕首帧
+### 0.2 与 0.3 屏幕首帧
 
 [首帧原始数据](../tests/first_frame.txt)使用未打补丁的旧版。两版各启动 6 个新进程，每轮交换先后顺序。样片为 12 秒 1080p30 H.264 MP4，带静音 AAC、外挂中文 SRT 和虚拟 ALSA 设备。从启动进程前开始约每 4 ms 读取测试图特定位置的颜色，以首次检测到红色色带的时间为准。首帧出现 2.6 秒后采集 RSS，再测 3 秒 CPU，单核满载为 100%。未清空文件系统缓存。脚本末尾可依次传入两个二进制路径进行交替测试。
 
@@ -62,3 +62,12 @@ xvfb-run -a -s "-screen 0 1366x768x24" python3 tests/first_frame.py
 先用原有缩放设置测试，再用双线性缩放测试，后者启用了调试日志。两次均为 Win64 程序、Xvfb、软件渲染、6 秒样片，每项单次。原缩放的 8K H.264 测试在约 40 秒时手动中止。1080p 输出丢帧由 147 降至 33。4K H.264 峰值工作集由 526 MiB 降至 402 MiB，输出丢帧由 126 增至 140。此环境不适合评估原生 Windows 的播放流畅度。
 
 Windows 的 `--quality` 可恢复库默认缩放。比较画质时请使用同一场景，检查细线、远景、暗部以及移动时的锯齿。字幕由独立图层绘制。
+
+## 0.4.0 预览版记录
+
+在加入 F3 偏好设置前，对提交 `9e36958` 和 0.3.0 进行对照。使用上方相同的 Linux 环境。首帧记录中 v030 为旧版，target/release/zplayer 为新版。
+
+- [六轮带资源采样的交替测试](benchmarks/first-frame-04.txt)中首帧中位数 303 → 345 ms，RSS 119.25 → 109.10 MiB。另一个较早的[线程策略试验](benchmarks/first-frame-04-trial.txt)也出现首帧回退。
+- [各 20 次仅测首帧](benchmarks/startup-20.txt)沿用相同像素采样和交替顺序，检测到图案后直接退出，省略 RSS、CPU 采样。中位数 254 → 275 ms。
+- [Linux 整段播放](benchmarks/resolutions-04.csv)使用五段 6 秒短片，每段一次。未附带字幕。丢帧结果会受系统负载影响。
+- [Windows Server 2025 原始结果](benchmarks/windows-server-2025.txt)来自 [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52734285359)。每段短片为 2 秒，先无窗口检查分辨率和音轨，再运行有窗口测试。所有样片均为软件解码。虚拟机没有验证实际 D3D11VA 加速，8K 两段视频分别需要 10.25 和 11.35 秒才能播完。

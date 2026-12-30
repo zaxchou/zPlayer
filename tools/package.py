@@ -45,11 +45,19 @@ def build(exe, archive, dest, seven_zip):
             shutil.copyfile(notice, licenses / f'{name}.txt')
 
         # Include the buildable Rust source alongside the binary, without duplicating fonts.
-        for name in ['Cargo.toml', 'Cargo.lock', 'build.rs', 'LICENSE', 'README.md']:
+        for name in ['Cargo.toml', 'Cargo.lock', 'build.rs', 'LICENSE']:
             shutil.copyfile(ROOT / name, stage / name)
-        for folder in ['src', 'tools', 'assets', 'tests', 'docs']:
+        for folder in ['src', 'tools', 'assets', 'tests']:
             shutil.copytree(ROOT / folder, stage / folder,
                             ignore=shutil.ignore_patterns('*.otf', '__pycache__', '*.pyc'))
+        # Keep the offline guide and dependency notices, without the gallery.
+        guide = (ROOT / 'docs/guide.md').read_text(encoding='utf-8')
+        guide = guide.replace('[快捷键面板](keys.png)', '快捷键面板')
+        homepage = (ROOT / 'README.md').read_text(encoding='utf-8')
+        notes = homepage[homepage.index('## 参考与许可'):]
+        (stage / 'README.md').write_text(
+            guide + '\n[完整文档](https://github.com/zaxchou/zPlayer)\n\n' + notes,
+            encoding='utf-8')
         (stage / 'ui-fonts').mkdir()
         shutil.copyfile(ROOT / 'assets/zplayerUI.otf', stage / 'ui-fonts/zplayerUI.otf')
         subprocess.run([seven_zip, 'a', '-t7z', '-mx=9', '-mmt=2', str(mini), 'zPlayer'],

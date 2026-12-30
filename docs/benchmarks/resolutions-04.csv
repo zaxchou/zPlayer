@@ -1,0 +1,6 @@
+player,clip,width,height,restart_ms,play_s,frames,vo_drop,decoder_drop,peak_rss_mib,cpu_s,vo,hwdec
+zplayer,avc-1920x1080,1920,1080,207.51,5.944,180,0,0,77.7,2.14,x11,no
+zplayer,avc-3840x2160,3840,2160,357.52,6.015,180,4,0,182.5,6.7,x11,no
+zplayer,avc-7680x4320,7680,4320,1770.02,8.115,180,122,0,619.9,29.8,x11,no
+zplayer,hevc-3840x2160,3840,2160,486.19,5.998,144,1,0,340.2,12.8,x11,no
+zplayer,hevc-7680x4320,7680,4320,3072.09,17.238,144,35,0,1284.3,57.34,x11,no

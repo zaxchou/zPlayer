@@ -161,3 +161,34 @@ impl Sample {
         ))
     }
 }
+
+// A missing preference means keyboard playback keeps the picture clear.
+// No directory is created unless the user explicitly changes the setting.
+fn preference_file() -> Option<std::path::PathBuf> {
+    use std::path::PathBuf;
+    let base = if cfg!(windows) {
+        std::env::var_os("APPDATA").map(PathBuf::from)
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+    }?;
+    base.is_absolute()
+        .then(|| base.join("zPlayer").join("keyboard-toolbar"))
+}
+
+pub fn keyboard_toolbar() -> bool {
+    use std::io::Read;
+    let mut value = [0; 1];
+    preference_file()
+        .and_then(|p| std::fs::File::open(p).ok())
+        .is_some_and(|mut f| f.read_exact(&mut value).is_ok() && value == *b"1")
+}
+
+pub fn save_keyboard_toolbar(show: bool) -> std::io::Result<()> {
+    let path =
+        preference_file().ok_or_else(|| std::io::Error::other("missing config directory"))?;
+    std::fs::create_dir_all(path.parent().unwrap())?;
+    std::fs::write(path, if show { b"1" } else { b"0" })
+}

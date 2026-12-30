@@ -2,11 +2,6 @@
 use super::*;
 use crate::playlist::Edit;
 
-pub(super) const LIST: &str =
-    "m 0 1 l 24 1 24 3 0 3 m 0 9 l 13 9 13 11 0 11 m 0 17 l 13 17 13 19 0 19 m 16 7 l 26 14 16 21";
-const UP: &str = "m 0 7 l 7 0 14 7 12 9 7 4 2 9";
-const DOWN: &str = "m 0 2 l 2 0 7 5 12 0 14 2 7 9";
-const REMOVE: &str = "m 0 2 l 2 0 7 5 12 0 14 2 9 7 14 12 12 14 7 9 2 14 0 12 5 7";
 const PLAYING: &str = "m 0 7 l 3 7 3 18 0 18 m 6 1 l 9 1 9 18 6 18 m 12 5 l 15 5 15 18 12 18";
 
 impl Ui {
@@ -27,7 +22,7 @@ impl Ui {
         self.list.refresh(m, page as usize);
         let n = self.list.count;
         let current = self.list.current;
-        self.path(x + 22, y + 22, BLUE, 0, LIST);
+        self.icon(x + 34, y + 32, BLUE, icons::TEXT_BULLET_LIST_LTR);
         self.left(x + 60, y + 32, 25, WHITE, "播放列表");
         let label = if let Some(i) = current {
             format!("{} / {n}", i + 1)
@@ -46,13 +41,7 @@ impl Ui {
         let add = Rect(x + 411, y + 12, 96, 40);
         self.targets.push((add, Action::Key("append")));
         self.panel(add, 8, if add.has(self.mouse) { WHITE } else { BLUE }, 0);
-        self.path(
-            x + 426,
-            y + 25,
-            INK,
-            0,
-            "m 0 6 l 6 6 6 0 8 0 8 6 14 6 14 8 8 8 8 14 6 14 6 8 0 8",
-        );
+        self.icon(x + 434, y + 32, INK, icons::ADD);
         self.label(x + 472, y + 32, 22, INK, "添加");
         self.button(
             Rect(x + 514, y + 12, 94, 40),
@@ -98,9 +87,9 @@ impl Ui {
             self.targets
                 .push((Rect(x + 12, top, 466, 43), Action::Item(i, Edit::Play)));
             for (j, (op, icon, visible)) in [
-                (Edit::Earlier, UP, i > 0),
-                (Edit::Later, DOWN, i + 1 < n),
-                (Edit::Remove, REMOVE, !playing),
+                (Edit::Earlier, icons::CHEVRON_UP, i > 0),
+                (Edit::Later, icons::CHEVRON_DOWN, i + 1 < n),
+                (Edit::Remove, icons::DISMISS, !playing),
             ]
             .into_iter()
             .enumerate()
@@ -117,13 +106,7 @@ impl Ui {
                 if over {
                     self.panel(r, 7, PANEL, 0);
                 }
-                self.path(
-                    r.0 + 11,
-                    top + if j == 2 { 14 } else { 17 },
-                    if over { BLUE } else { MUTED },
-                    0,
-                    icon,
-                );
+                self.icon(r.0 + 18, top + 21, if over { BLUE } else { MUTED }, icon);
             }
         }
         self.list.names = names;

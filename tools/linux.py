@@ -29,6 +29,7 @@ def package(exe, dest, arch):
         share = tree / 'usr/share'
         doc = share / 'doc/zplayer'
         notices(doc / 'licenses', False)
+        shutil.copyfile(ROOT / 'assets/Fluent-LICENSE.txt', doc / 'licenses/Fluent-System-Icons.txt')
         shutil.copyfile(ROOT / 'LICENSE', doc / 'copyright')
         shutil.copyfile(ROOT / 'docs/guide.md', doc / 'README.md')
         binary = tree / 'usr/bin/zplayer'

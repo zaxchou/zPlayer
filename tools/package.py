@@ -77,6 +77,7 @@ def build(exe, archive, dest, arch, seven_zip, makensis, legacy):
         shutil.move(tmp / 'BUILDINFO.txt', licenses / 'BUILDINFO.txt')
         notices(licenses / 'rust', True)
         shutil.copyfile(ROOT / 'LICENSE', licenses / 'zPlayer.txt')
+        shutil.copyfile(ROOT / 'assets/Fluent-LICENSE.txt', licenses / 'Fluent-System-Icons.txt')
         pack_tree(stage / 'licenses.zip', licenses, licenses.rglob('*'))
         files = [ROOT / name for name in ('Cargo.toml', 'Cargo.lock', 'build.rs', 'LICENSE', 'README.md', 'docs/guide.md')]
         for name in ['src', 'tools', 'assets', 'tests']:

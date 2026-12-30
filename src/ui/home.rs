@@ -29,8 +29,24 @@ impl Ui {
         }
     }
 
+    // Keep the header flush with the current sheet, including at odd widths
+    // and when an ultrawide window reaches the sheet width limit.
+    fn header_bounds(&self) -> (i32, i32) {
+        if self.help || self.settings || self.list.open {
+            let width = self.page_width();
+            let left = self.page_center() - width / 2;
+            (left, left + width)
+        } else {
+            (
+                if self.wide_home() { RAIL } else { 0 } + INSET,
+                self.size.0 - INSET,
+            )
+        }
+    }
+
     fn navigation(&mut self) {
-        let (w, h) = self.size;
+        let h = self.size.1;
+        let (left, right) = self.header_bounds();
         let wide = self.wide_home();
         if wide {
             self.panel(Rect(0, 0, RAIL, h), 0, self.blend(Canvas, Tint, 28), 0);
@@ -94,7 +110,7 @@ impl Ui {
                 if active {
                     self.panel(Rect(r.0, cy - 12, 4, 24), 2, Accent, 0);
                     let title = self.prefs.lang.tr(name);
-                    self.left(RAIL + INSET, 34, 31, Text, &format!("{{\\b1}}{title}"));
+                    self.left(left, 34, 31, Text, &format!("{{\\b1}}{title}"));
                 }
                 self.left(68, cy, 23, color, name);
                 if !shortcut.is_empty() {
@@ -111,7 +127,7 @@ impl Ui {
         self.left(55, h - 23, 19, Muted, status);
         let light = self.prefs.light;
         let theme = Rect(
-            w - INSET - if wide { 106 } else { 44 },
+            right - if wide { 106 } else { 44 },
             14,
             if wide { 106 } else { 44 },
             40,
@@ -352,5 +368,39 @@ impl Ui {
             Muted,
             concat!("v", env!("CARGO_PKG_VERSION")),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn header_tracks_both_edges_of_every_sheet() {
+        for w in [660, 869, 870, 871, 1100, 1437, 1920, 2560] {
+            let mut ui = Ui {
+                idle: true,
+                size: (w, 620),
+                ..Default::default()
+            };
+            for action in ["settings", "help", "playlist"] {
+                ui.settings = action == "settings";
+                ui.help = action == "help";
+                ui.list.open = action == "playlist";
+                ui.targets.clear();
+                ui.navigation();
+                let (left, right) = ui.header_bounds();
+                assert_eq!(right - left, ui.page_width());
+                assert_eq!(left + (right - left) / 2, ui.page_center());
+                let theme = ui
+                    .targets
+                    .iter()
+                    .find(|(_, a)| matches!(a, Action::Key("light" | "dark")))
+                    .unwrap()
+                    .0;
+                assert_eq!(theme.0 + theme.2, right);
+                assert!(left >= INSET && right <= w - INSET);
+            }
+        }
     }
 }

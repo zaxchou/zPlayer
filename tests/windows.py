@@ -54,6 +54,12 @@ def measure(exe, video, flags, seek=False):
             normalized = float(fields['play_cpu_pct'])
             if cores < 1 or one_core < 0 or abs(one_core / cores - normalized) > .011:
                 raise RuntimeError('Inconsistent CPU units')
+        for line in result.stdout.splitlines():
+            fields = dict(kv.split('=', 1) for kv in line.split() if '=' in kv)
+            for decoder, surface in [('decoder', 'seek_surface'), ('hwdec_end', 'surface_end')]:
+                if decoder in fields and (fields.get(surface) not in ('other', 'd3d11') or
+                                          fields[surface] == 'd3d11' and fields[decoder] != 'd3d11va'):
+                    raise RuntimeError(f'Incorrect surface for {decoder}')
         # All five generated samples are 24 or 30 fps. This checks the actual
         # configured option even on runners without a hardware decoder.
         workers = 1 if '--low-latency' in flags else 4 if '--speed' in flags else 2

@@ -124,7 +124,9 @@ impl Seeks {
             // For a short software burst we have not submitted anything yet.
             // A preview would only block the definitive seek. Longer holds
             // still receive feedback, including when the first GOP is slow.
-            let sustained = !self.defer_first || self.last.is_some_and(|at| now >= at + QUIET);
+            let sustained = !self.defer_first
+                || self.held
+                || self.last.is_some_and(|at| now >= at + UHD_PREVIEW);
             ready
                 && sustained
                 && ((first_repeat && self.awaiting)
@@ -201,6 +203,27 @@ impl Seeks {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fallback_keeps_the_pending_target_and_changes_preview_cost() {
+        let mut seeks = Seeks::default();
+        let t = Instant::now();
+        let pixels = 7680. * 4320.;
+        seeks.configure(pixels, || false);
+        assert_eq!(seeks.drag_interval(), PREVIEW);
+        assert_eq!(seeks.push(t, 3, 120., || 30.), Some(Mode::Exact));
+        seeks.key(true, t + PREVIEW);
+        seeks.push(t + PREVIEW, 3, 120., || panic!());
+        seeks.configure(pixels, || true);
+        assert!(seeks.defer_first);
+        assert_eq!(seeks.drag_interval(), UHD_PREVIEW);
+        assert!(seeks.finish(t + UHD_PREVIEW));
+        assert_eq!(seeks.target, 36.);
+        seeks.configure(pixels, || false);
+        assert!(!seeks.defer_first);
+        assert_eq!(seeks.drag_interval(), PREVIEW);
+        seeks.configure(1920. * 1080., || panic!());
+    }
 
     #[test]
     fn key_release_finalizes_a_hold_even_with_stalled_repeat_delivery() {
@@ -346,11 +369,11 @@ mod tests {
         assert_eq!(s.push(t, 3, 60., || 0.), Some(Mode::Exact));
         s.configure(7680. * 4320., || true);
         s.clear();
-        for i in 0..4 {
+        for i in 0..10 {
             let mode = s.push(t + Duration::from_millis(i * 30), 3, 60., || 0.);
-            assert_eq!(mode, (i == 2).then_some(Mode::Preview));
+            assert_eq!(mode, (i == 8).then_some(Mode::Preview));
         }
-        assert_eq!(s.target, 12.);
+        assert_eq!(s.target, 30.);
     }
 
     #[test]

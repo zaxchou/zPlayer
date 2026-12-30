@@ -15,7 +15,8 @@ def measure(exe, video, flags, hardware):
     if len(seeks) != 3 or any(not 0 <= float(s['error_ms']) <= 40 for s in seeks):
         raise RuntimeError(f'Missing or inaccurate seek in {video.name}: {output}')
     if hardware and (fields['surface'] != 'd3d11' or fields['hwdec'] != 'd3d11va'
-                     or any(s['decoder'] != 'd3d11va' for s in seeks)):
+                     or any(s['decoder'] != 'd3d11va' or s.get('seek_surface', 'd3d11') != 'd3d11'
+                            for s in seeks)):
         raise RuntimeError(f'Expected native D3D11VA throughout: {output}')
     if fields['zero_copy_requested'] != str('--zero-copy' in flags).lower():
         raise RuntimeError(f'Incorrect mapper configuration: {output}')

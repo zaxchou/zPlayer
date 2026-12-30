@@ -132,6 +132,17 @@ jobs:
       - name: Verify native arrow-key repeat and release
         if: matrix.arch == 'x64'
         run: python tests/hold.py portable/zPlayer/zPlayer.exe clips/held.mkv
+      - name: Verify GPU comparison tool on a seekable clip
+        if: matrix.arch == 'x64'
+        shell: powershell
+        run: |
+          $rows = @(./tools/Measure-Gpu.ps1 -Player portable/zPlayer/zPlayer.exe -Video clips/avc-1920x1080.mp4 -Rounds 1)
+          $rows | Format-Table
+          if ($rows.Count -ne 4) { throw 'Missing profiles' }
+          foreach ($row in $rows) {
+            if ($row.MaxErrorMs -gt 40 -or $row.PeakMiB -le 0) { throw 'Invalid seek results' }
+            if ($row.InitialDecoder -eq 'no' -and $row.NativeAtAllSamples) { throw 'Wrong decoder classification' }
+          }
       - name: Test packaged Windows binary
         if: matrix.arch == 'x64'
         run: python tests/windows.py portable/zPlayer/zPlayer.exe clips

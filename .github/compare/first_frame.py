@@ -32,7 +32,7 @@ players = {
 
 if os.getenv("ZPLAYER_AB") == "1":
     players = {
-        "0.8.3": ["baseline/zPlayer/zPlayer.exe"],
+        "0.8.4": ["baseline/zPlayer/zPlayer.exe"],
         "candidate": ["candidate/zPlayer.exe"],
     }
 

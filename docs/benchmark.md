@@ -4,6 +4,33 @@
 
 [0.8.0 与 0.6.1 对照实测](benchmarks/0.8.0.md)
 
+<a id="gpu-check"></a>
+## 0.9.0 · 在自己的 Windows 电脑上比较四种显卡设置
+
+下载 [Measure-Gpu.ps1](../tools/Measure-Gpu.ps1)。在 Windows PowerShell 5.1 或更高版本运行，替换程序和本地视频路径。每一轮都会分别启动默认、零拷贝、低延迟和两者组合四次，下一轮反转顺序。测试不会修改播放器设置，也不会上传结果。报告不含文件名。
+
+```powershell
+.\Measure-Gpu.ps1 -Player 'C:\Apps\zPlayer\zPlayer.exe' -Video 'D:\clips\movie.mp4' -Rounds 3 |
+    Export-Csv -NoTypeInformation -Encoding UTF8 .\gpu.csv
+```
+
+- `NativeAtAllSamples` 为 True 表示在首次播放重启和随后三个落点都观测到 D3D11VA 及 D3D11 输出表面。加 `-RequireD3D11` 可在任一采样点不符合时终止。驱动是否发生内部复制还需要专门的 GPU 跟踪。
+- `RestartMs` 计至首次播放重启事件，和人眼看到画面的时间有差异。三个方向列依次测量跳到 70%、20%、60% 的等待时间。对照 `MaxErrorMs` 与帧间隔，24 fps 一帧约 41.7 ms。
+- `CpuSeconds` 和 `PeakMiB` 是整个测试进程的 CPU 时间和峰值工作集，包含启动和三次定位。不要把软件回退和硬解数据合在一起。每种设置用同一文件多测几轮，检查画面边缘、色彩和字幕后再决定是否启用。
+
+### 8K 连续按键测试
+
+[原始记录](benchmarks/keys-090.csv) · [按键脚本](../tests/seek.py)。在 Linux x64、Xvfb 和软件解码下，用同一段 H.264 视频交替运行 0.8.6（v086）与 0.9.0 候选（tune2）。每版四轮，每轮先连按右键五次，再连按左键两次，间隔 30 ms。以下中位数合并前进和后退各四次。CPU 时间是进程各线程累计时间。
+
+| 8K 软解 | 0.8.6 | 0.9.0 候选 |
+| --- | ---: | ---: |
+| 最后一次按键后等待 | 3054 ms | 2964 ms |
+| 每组按键消耗 CPU 时间 | 7.69 s | 7.13 s |
+| 八组按键共发起精确定位 | 10 | 8 |
+| 最大落点偏差 | 12 ms | 12 ms |
+
+两版单次等待都曾超过 4 秒，样本少、波动大。短时间连按减少了多余的定位请求，仍然需要解码长关键帧间隔内的参考帧。这组测试无法推断 Windows 显卡加速的收益。
+
 ## 0.8.4 · 启动、快进快退和硬解验证
 
 [首轮对照](https://github.com/zaxchou/zPlayer/actions/runs/52850644933) · [线程数实验](https://github.com/zaxchou/zPlayer/actions/runs/52851406350) · [最终对照](https://github.com/zaxchou/zPlayer/actions/runs/52852248552) · [Windows 脚本](../tests/compare_seek.py)

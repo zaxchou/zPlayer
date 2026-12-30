@@ -242,6 +242,7 @@ pub enum Event {
     Restart,
     Change,
     QueueChange,
+    DecoderChange(bool),
     Motion,
     Action(std::borrow::Cow<'static, str>, bool),
     ArrowUp,
@@ -406,6 +407,11 @@ impl Mpv {
             let k = CString::new(key).unwrap();
             self.check(unsafe { (self.observe)(self.ctx, i as u64, k.as_ptr(), format) })?;
         }
+        // No polling while playing. A driver may reject a later sequence
+        // after successfully decoding the first GOP.
+        self.check(unsafe {
+            (self.observe)(self.ctx, u64::MAX - 1, c"hwdec-current".as_ptr(), STRING)
+        })?;
         // MPV_FORMAT_NONE sends a change notification without materializing a list.
         self.check(unsafe { (self.observe)(self.ctx, u64::MAX, c"playlist".as_ptr(), 0) })
     }
@@ -648,6 +654,22 @@ impl Mpv {
                     }
                 }
                 22 if ev.userdata == u64::MAX => Event::QueueChange,
+                22 if ev.userdata == u64::MAX - 1 => {
+                    // STRING change events carry a pointer to the value (char **).
+                    // Unavailable between tracks, when there is no decoder.
+                    if ev.data.is_null() {
+                        return Event::Other;
+                    }
+                    let prop = &*ev.data.cast::<Property>();
+                    if prop.format != STRING || prop.data.is_null() {
+                        return Event::Other;
+                    }
+                    let decoder = *prop.data.cast::<Str>();
+                    if decoder.is_null() {
+                        return Event::Other;
+                    }
+                    Event::DecoderChange(CStr::from_ptr(decoder) == c"no")
+                }
                 22 => {
                     self.controls.receive(ev);
                     Event::Change

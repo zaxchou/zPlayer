@@ -730,7 +730,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         .file
         .as_deref()
         .filter(|_| interactive && ui.prefs.resume)
-        .map(|path| (path, settings::resume_point(path)));
+        .map(|path| {
+            let data = settings::history();
+            let point = settings::resume_point(path, &data);
+            (path, data, point)
+        });
     let mut initial_queue = std::mem::take(&mut opts.rest);
     let mut append_tail = |m: &Mpv| {
         let files = std::mem::take(&mut initial_queue);
@@ -791,6 +795,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             if !dirty {
                 frame_due = now + Duration::from_millis(33);
             }
+        }
+        // Continue processing keyboard and decoder events, but don't schedule
+        // a second timer to repaint an already empty overlay.
+        if dirty && !ui.needs_paint() {
+            dirty = false;
         }
         let running = !entering
             && ((ui.visible && !ui.dragging) || (ui.info && !cfg!(windows)))
@@ -873,6 +882,14 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
             Event::Shutdown if opts.probe || opts.measure => return Err("播放已中止".into()),
             Event::Shutdown => return Ok(()),
+            Event::DecoderChange(software) => {
+                // The initial restart handles negotiation. On subsequent
+                // changes retain the exact seek target and pending release.
+                if loaded && !entering {
+                    ui.seeks.configure(video_pixels, || software);
+                    dirty |= ui.info;
+                }
+            }
             Event::QueueChange => {
                 if ui.list.open {
                     ui.list.changed = true;
@@ -906,11 +923,25 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
             Event::Preloaded(id) => {
                 if interactive && ui.prefs.resume {
-                    let path = m.get("path");
-                    let (id, position) = initial_resume
-                        .take()
-                        .filter(|(input, _)| **input == path)
-                        .map_or_else(|| settings::resume_point(&path), |(_, point)| point);
+                    let (id, position) = match initial_resume.take() {
+                        Some((_, data, _)) if data.is_empty() => (None, None),
+                        Some((input, data, point)) => {
+                            let path = m.get("path");
+                            if path == *input {
+                                point
+                            } else {
+                                settings::resume_point(&path, &data)
+                            }
+                        }
+                        None => {
+                            let data = settings::history();
+                            if data.is_empty() {
+                                (None, None)
+                            } else {
+                                settings::resume_point(&m.get("path"), &data)
+                            }
+                        }
+                    };
                     current_video = id;
                     if let Some(pos) = position {
                         let _ = m.cmd(&["set", "file-local-options/start", &pos.to_string()]);
@@ -976,13 +1007,16 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                             "play_cpu_one_core_pct={one_core:.2} play_cpu_pct={normalized:.2} logical_cpus={cpus} "
                         );
                     }
+                    let decoder = m.get("hwdec-current");
+                    #[cfg(windows)]
+                    print!("surface_end={} ", playback::surface(&m, &decoder));
                     println!(
                         "play_s={played:.3} duration={} vo_drop={} decoder_drop={} frames={} hwdec_end={}",
                         m.get("duration"),
                         m.get("frame-drop-count"),
                         m.get("decoder-frame-drop-count"),
                         m.get("estimated-frame-count"),
-                        m.get("hwdec-current")
+                        decoder
                     );
                     #[cfg(windows)]
                     if let Some((cpu, peak)) = platform::Sample::totals() {
@@ -998,11 +1032,12 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                             play_sample = platform::Sample::start();
                         }
                         let ms = start.elapsed().as_secs_f64() * 1000.;
+                        let decoder = m.get("hwdec-current");
                         #[cfg(windows)]
                         print!(
                             "zero_copy_requested={} surface={} hwdec_threads={} ",
                             m.yes("options/d3d11va-zero-copy"),
-                            playback::surface(&m),
+                            playback::surface(&m, &decoder),
                             m.get("options/hwdec-threads")
                         );
                         println!(
@@ -1010,7 +1045,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                             m.get("width"),
                             m.get("height"),
                             m.get("current-vo"),
-                            m.get("hwdec-current"),
+                            decoder,
                             m.get("options/swapchain-depth"),
                             m.get("video-dec-params/pixelformat")
                         );
@@ -1068,6 +1103,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 if interactive {
                     save_session(&m, &ui);
                     remember(&m, &mut ui.prefs, &mut current_video, loaded);
+                    loaded = false;
                 }
                 m.cmd(&["quit"])?;
             }
@@ -1095,6 +1131,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 if ui.updater.installing {
                     save_session(&m, &ui);
                     remember(&m, &mut ui.prefs, &mut current_video, loaded);
+                    loaded = false;
                     m.cmd(&["quit"])?;
                     ui.updater.installing = false;
                 }

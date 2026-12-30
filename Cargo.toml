@@ -1,6 +1,6 @@
 [package]
 name = "zplayer"
-version = "0.8.6"
+version = "0.9.0"
 description = "zPlayer — lightweight desktop video player built with Rust and libmpv"
 repository = "https://github.com/zaxchou/zPlayer"
 edition = "2024"

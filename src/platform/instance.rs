@@ -105,6 +105,12 @@ unsafe extern "system" fn receive(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
 }
 
 pub fn forward(path: &str) -> bool {
+    // A cold launch has no receiver. Skip path normalization and process
+    // inspection until a player is actually waiting for a file.
+    let hwnd = unsafe { FindWindowExW(HWND_MESSAGE, null_mut(), wide(CLASS).as_ptr(), null()) };
+    if hwnd.is_null() {
+        return false;
+    }
     let Ok(absolute) = std::path::absolute(path) else {
         return false;
     };
@@ -115,10 +121,6 @@ pub fn forward(path: &str) -> bool {
         return false;
     };
     unsafe {
-        let hwnd = FindWindowExW(HWND_MESSAGE, null_mut(), wide(CLASS).as_ptr(), null());
-        if hwnd.is_null() {
-            return false;
-        }
         let mut pid = 0;
         GetWindowThreadProcessId(hwnd, &mut pid);
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);

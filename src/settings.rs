@@ -192,16 +192,21 @@ fn records(data: &str) -> impl Iterator<Item = (u64, f64)> + '_ {
         })
         .take(128)
 }
-pub fn resume_point(path: &str) -> (Option<u64>, Option<f64>) {
-    let id = video_id(path);
-    (id, id.and_then(lookup))
+pub fn history() -> String {
+    directory()
+        .and_then(|dir| fs::read_to_string(dir.join("positions")))
+        .unwrap_or_default()
 }
 
-fn lookup(id: u64) -> Option<f64> {
-    // Most-recent first: don't allocate a table or parse older entries once
-    // the video has been found. This runs while the decoder waits to start.
-    let data = fs::read_to_string(directory().ok()?.join("positions")).ok()?;
-    records(&data).find(|r| r.0 == id).map(|r| r.1)
+pub fn resume_point(path: &str, data: &str) -> (Option<u64>, Option<f64>) {
+    // When history is empty, defer file identity until unload. This avoids a
+    // second file open during startup, particularly on a sleeping network drive.
+    if data.is_empty() {
+        return (None, None);
+    }
+    let id = video_id(path);
+    let pos = id.and_then(|key| records(data).find(|r| r.0 == key).map(|r| r.1));
+    (id, pos)
 }
 fn resumable(pos: f64, duration: f64) -> bool {
     pos.is_finite()
@@ -211,7 +216,8 @@ fn resumable(pos: f64, duration: f64) -> bool {
 }
 pub fn remember(id: u64, pos: f64, duration: f64) -> io::Result<()> {
     let path = directory()?.join("positions");
-    let mut entries: Vec<_> = records(&fs::read_to_string(&path).unwrap_or_default()).collect();
+    let data = fs::read_to_string(&path).unwrap_or_default();
+    let mut entries: Vec<_> = records(&data).collect();
     let before = entries.len();
     entries.retain(|r| r.0 != id);
     if resumable(pos, duration) {
@@ -223,6 +229,9 @@ pub fn remember(id: u64, pos: f64, duration: f64) -> io::Result<()> {
     for (key, time) in entries.into_iter().take(128) {
         use std::fmt::Write;
         let _ = writeln!(text, "{key:016x} {time:.3}");
+    }
+    if data == text {
+        return Ok(());
     }
     write(&path, &text)
 }
@@ -248,6 +257,16 @@ mod tests {
         fs::remove_dir(dir).unwrap();
     }
 
+    #[test]
+    fn empty_history_defers_identity_until_unload() {
+        let path = file!();
+        assert_eq!(resume_point(path, ""), (None, None));
+        let id = video_id(path).unwrap();
+        assert_eq!(
+            resume_point(path, &format!("{id:016x} 25.5\n")),
+            (Some(id), Some(25.5))
+        );
+    }
     #[test]
     fn history_lookup_skips_bad_records_and_stops_at_limit() {
         let data = format!(

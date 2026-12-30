@@ -23,8 +23,8 @@ jobs:
           cargo build --locked --release
       - name: Prepare matched x64 builds with the same libmpv
         run: |
-          curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v0.8.3/zPlayer-0.8.3-Windows-x64-portable.zip
-          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne 'db161fa565b577cb6a683de77b064a9a5278e1387925ba82c070c4bb45f2eff3') { throw 'Invalid baseline' }
+          curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v0.8.4/zPlayer-0.8.4-Windows-x64-portable.zip
+          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne '88f18d1e1a438c4c357782c3fbc5f1296d9f82bfa45a70788f6633bfcb761aa3') { throw 'Invalid baseline' }
           Expand-Archive baseline.zip baseline
           New-Item -Type Directory candidate
           Copy-Item baseline/zPlayer/libmpv-2.dll candidate

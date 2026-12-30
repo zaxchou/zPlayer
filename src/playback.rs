@@ -89,8 +89,8 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
 // A configured option alone proves neither hardware decoding nor a direct
 // path to the VO. Report the observed hardware surface, not a GPU copy count.
 #[cfg(windows)]
-pub fn surface(m: &Mpv) -> &'static str {
-    if m.get("hwdec-current") == "d3d11va"
+pub fn surface(m: &Mpv, decoder: &str) -> &'static str {
+    if decoder == "d3d11va"
         && m.get("current-vo") == "gpu"
         && m.get("video-out-params/pixelformat") == "d3d11"
     {
@@ -196,10 +196,13 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
                     let elapsed = start.elapsed().as_secs_f64() * 1000.;
                     let landed = m.time_pos();
                     let error = (landed - target).abs() * 1000.;
-                    println!(
-                        "target_s={target:.6} landed_s={landed:.6} error_ms={error:.2} seek_ms={elapsed:.2} decoder={}",
-                        m.get("hwdec-current")
+                    let decoder = m.get("hwdec-current");
+                    print!(
+                        "target_s={target:.6} landed_s={landed:.6} error_ms={error:.2} seek_ms={elapsed:.2} decoder={decoder}"
                     );
+                    #[cfg(windows)]
+                    print!(" seek_surface={}", surface(m, &decoder));
+                    println!();
                     break;
                 }
                 Event::Shutdown | Event::Unload(_) => return Err("定位测试中止".into()),

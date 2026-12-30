@@ -1,0 +1,77 @@
+# Windows PowerShell 5.1+. Local only. No filenames in the result objects.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string] $Player,
+    [Parameter(Mandatory)][string] $Video,
+    [ValidateRange(1, 10)][int] $Rounds = 3,
+    [switch] $RequireD3D11
+)
+$ErrorActionPreference = 'Stop'
+$exe = (Get-Item -LiteralPath $Player -ErrorAction Stop).FullName
+$clip = (Get-Item -LiteralPath $Video -ErrorAction Stop).FullName
+if (![IO.File]::Exists($exe) -or ![IO.File]::Exists($clip)) { throw 'Expected local files' }
+$culture = [Globalization.CultureInfo]::InvariantCulture
+function Read-Metric([string]$line, [string]$key) {
+    if ($line -notmatch "(?:^|\s)$key=(\d+(?:\.\d+)?)(?:\s|$)") { throw "Missing metric $key" }
+    return [double]::Parse($Matches[1], $culture)
+}
+function Measure-Profile([string]$name, [string]$flags, [int]$round) {
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $exe
+    $info.Arguments = '--measure-seek ' + $flags + ' "' + $clip + '"'
+    $info.UseShellExecute = $false
+    $info.RedirectStandardOutput = $true
+    $proc = [Diagnostics.Process]::Start($info)
+    try {
+        $read = $proc.StandardOutput.ReadToEndAsync()
+        if (!$proc.WaitForExit(210000)) {
+            $proc.Kill()
+            throw 'Timed out waiting for three seeks'
+        }
+        if ($proc.ExitCode -ne 0) { throw "Player exited with code $($proc.ExitCode)" }
+        $lines = $read.Result -split '\r?\n'
+    } finally {
+        $proc.Dispose()
+    }
+    $start = $lines[0]
+    $seeks = @($lines | Where-Object { $_ -match '^target_s=' })
+    $totals = $lines -join ' '
+    if ($seeks.Count -ne 3 -or $start -notmatch '\bhwdec=(\S+)') { throw 'Expected zPlayer 0.9.0+ and a seekable video' }
+    $decoder = $Matches[1]
+    $requested = $flags.Contains('--zero-copy').ToString().ToLowerInvariant()
+    if ($start -notmatch "\bzero_copy_requested=$requested\b") { throw 'Mapper setting mismatch' }
+    $native = $decoder -eq 'd3d11va' -and $start -match '\bsurface=d3d11\b'
+    $latencies = @()
+    $errors = @()
+    foreach ($line in $seeks) {
+        if ($line -notmatch '\bseek_surface=(other|d3d11)\b') { throw 'Missing seek surface. Use zPlayer 0.9.0 or newer.' }
+        if ($line -notmatch '\bdecoder=d3d11va\b' -or $line -notmatch '\bseek_surface=d3d11\b') { $native = $false }
+        $latencies += Read-Metric $line 'seek_ms'
+        $errors += Read-Metric $line 'error_ms'
+    }
+    if ($RequireD3D11 -and !$native) { throw "Native D3D11VA missing in $name" }
+    [pscustomobject]@{
+        Round = $round
+        Profile = $name
+        InitialDecoder = $decoder
+        NativeAtAllSamples = $native
+        RestartMs = Read-Metric $start 'restart_ms'
+        ForwardMs = $latencies[0]
+        BackwardMs = $latencies[1]
+        ForwardAgainMs = $latencies[2]
+        MaxErrorMs = ($errors | Measure-Object -Maximum).Maximum
+        CpuSeconds = Read-Metric $totals 'seek_cpu_total_s'
+        PeakMiB = Read-Metric $totals 'peak_working_set_mib'
+    }
+}
+$profiles = [ordered]@{
+    Default = '--no-zero-copy'
+    Direct = '--zero-copy'
+    LowLatency = '--no-zero-copy --low-latency'
+    DirectLowLatency = '--zero-copy --low-latency'
+}
+$order = @($profiles.Keys)
+for ($i = 1; $i -le $Rounds; $i++) {
+    foreach ($name in $order) { Measure-Profile $name $profiles[$name] $i }
+    [array]::Reverse($order)
+}

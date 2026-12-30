@@ -636,7 +636,7 @@ impl Ui {
         #[cfg(windows)]
         let hw = if hw == "d3d11va"
             && m.yes("options/d3d11va-zero-copy")
-            && crate::playback::surface(m) == "d3d11"
+            && crate::playback::surface(m, &hw) == "d3d11"
         {
             "D3D11 ZC".to_string()
         } else {
@@ -980,6 +980,17 @@ impl Ui {
         }
     }
 
+    pub fn needs_paint(&self) -> bool {
+        self.idle
+            || self.visible
+            || self.list.open
+            || self.settings
+            || self.help
+            || self.info
+            || self.modal_open()
+            || !self.last.is_empty()
+    }
+
     pub fn draw(&mut self, m: &mut Mpv) -> Result<Duration, String> {
         let mut refresh = Duration::from_secs(1);
         if !self.visible || !matches!(self.menu, Menu::Audio | Menu::Subs) {
@@ -994,18 +1005,6 @@ impl Ui {
         }
         self.menu_top = None;
         if self.pixels == (0., 0.) {
-            // Direct playback starts without an overlay. Leave mpv's default
-            // subtitle position and DPI observer untouched until the first UI.
-            if !(self.idle
-                || self.visible
-                || self.list.open
-                || self.settings
-                || self.help
-                || self.info
-                || self.modal_open())
-            {
-                return Ok(refresh);
-            }
             m.watch_display_scale()?;
             self.sub_pos = 100;
         }
@@ -1055,6 +1054,21 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hidden_video_needs_only_one_clear_after_an_overlay() {
+        let mut ui = Ui::default();
+        assert!(!ui.needs_paint());
+        ui.help = true;
+        assert!(ui.needs_paint());
+        ui.help = false;
+        ui.last.push_str("previous overlay");
+        assert!(ui.needs_paint());
+        ui.last.clear();
+        assert!(!ui.needs_paint());
+        ui.list.open = true;
+        assert!(ui.needs_paint());
+    }
+
     #[test]
     fn progress_waits_for_a_visible_change() {
         let ms = |pos, duration, speed| next_progress(pos, duration, speed, 1000).as_millis();

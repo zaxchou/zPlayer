@@ -42,6 +42,8 @@ jobs:
           mkdir -p clips
           ffmpeg -v error -f lavfi -i color=s=640x360:r=30 -t 240 -c:v libx264 -g 300 -preset ultrafast clips/held.mkv
           xvfb-run -a python3 tests/hold.py target/release/zplayer clips/held.mkv
+      - name: Test toolbar hit regions, drag precision and compact speed picker
+        run: timeout 60s xvfb-run -a python3 tests/toolbar.py target/release/zplayer clips/held.mkv
       - name: Verify single frames, per-file subtitles and immediate exit after a seek
         run: timeout 75s xvfb-run -a python3 tests/precision.py target/release/zplayer clips/held.mkv
       - name: Generate 1080p, 4K and 8K samples

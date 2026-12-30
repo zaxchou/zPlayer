@@ -62,6 +62,20 @@ def check(binary, clip, work):
         if previews != 2 or 'Set property: pause' in data:
             raise RuntimeError(f'Unexpected preview count {previews} or accidental pause toggle')
         print('Toolbar stayed paused, two distinct previews, released at 180 s')
+        # A 770x540 window maps to 856x600 logical units. The speed menu
+        # is right-aligned here. Its second row, second column is 1.5x.
+        x('windowsize', win, 770, 540)
+        time.sleep(.45)
+        move(664, 493)
+        x('click', 1)
+        move(560, 353)
+        start = log.stat().st_size
+        x('click', 1)
+        wait(r'Set property: speed=1[.]5', start)
+        time.sleep(.2)
+        x('key', 'BackSpace')
+        wait(r'Set property: speed=1 ->', start)
+        print('Narrow-window rate set by mouse and reset by keyboard')
         x('key', 'q')
         if proc.wait(timeout=8):
             raise RuntimeError('Exit failed')

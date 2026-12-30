@@ -1011,7 +1011,16 @@ impl Ui {
         );
         let compact = layout.compact;
         let muted = m.controls.muted;
-        let volume = format!("{:.0}", m.controls.volume);
+        // Narrow windows only need the numeric label when hovering volume.
+        let volume = if !compact || tools[0].has(self.mouse) {
+            if muted {
+                self.prefs.lang.tr("静音").to_owned()
+            } else {
+                format!("{:.0}%", m.controls.volume)
+            }
+        } else {
+            String::new()
+        };
         let rate = format!("{speed}×");
         let mut tip = None;
         for (rect, key, icon, title, hint) in [
@@ -1032,7 +1041,7 @@ impl Ui {
                     icons::SPEAKER_2
                 },
                 volume.as_str(),
-                "音量",
+                volume.as_str(),
             ),
             (tools[1], "open", icons::FOLDER_OPEN, "打开", "打开文件"),
             (tools[2], "audio", icons::HEADPHONES, "音轨", "音轨"),
@@ -1061,7 +1070,7 @@ impl Ui {
                     0,
                 );
             }
-            let color = if selected || key == "speed" {
+            let color = if selected || hovered || key == "speed" {
                 Accent
             } else {
                 Text

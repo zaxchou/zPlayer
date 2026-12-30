@@ -1,8 +1,8 @@
 <div align="center">
 
-[![zPlayer · Earthrise · Rust + libmpv · Windows / Linux](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer** · Um reprodutor de vídeo leve feito com Rust e libmpv. Ao avançar com as setas, a barra de controles desaparece e deixa as legendas à vista.
+**Rápido, leve e bonito.** Um reprodutor para Windows feito em Rust. O vídeo de teste começou em **0,23 s**. Instalador x64 de cerca de **13 MB** e temas claro e escuro.
 
 [Baixar versão estável 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Histórico](../CHANGELOG.md)　·　[Metodologia](benchmarks/0.8.0.md)　·　[Relatar problema](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
@@ -13,7 +13,7 @@
 
 ## Escolha o pacote
 
-| | Instalador | Portátil |
+| 0.8.0 | Instalador | Portátil |
 | --- | --- | --- |
 | **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip) |
 | **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-portable.zip) |

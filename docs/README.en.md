@@ -1,8 +1,8 @@
 <div align="center">
 
-[![zPlayer · Earthrise · Rust + libmpv · Windows / Linux](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer** · A lightweight video player built with Rust and libmpv. Skip ahead with the arrow keys and the controls hide so subtitles stay visible.
+**Fast, small and beautifully simple.** A Rust video player for Windows. Our test video started in **0.23 s**. The x64 installer is **about 13 MB**. Pick a light or dark theme and skip ahead without covering subtitles.
 
 [Download stable 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/0.8.0.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
@@ -13,7 +13,7 @@
 
 ## Choose your download
 
-| | Installer | Portable |
+| 0.8.0 | Installer | Portable |
 | --- | --- | --- |
 | **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip) |
 | **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-portable.zip) |

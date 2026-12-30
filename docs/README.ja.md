@@ -1,8 +1,8 @@
 <div align="center">
 
-[![zPlayer · Earthrise · Rust + libmpv · Windows / Linux](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer** · Rust と libmpv で作った軽量動画プレーヤー。矢印キーで早送りすると操作バーが隠れ、字幕を遮りません。
+**速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.23 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。
 
 [安定版をダウンロード 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/0.8.0.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
@@ -13,7 +13,7 @@
 
 ## ダウンロード
 
-| | インストーラー | ポータブル版 |
+| 0.8.0 | インストーラー | ポータブル版 |
 | --- | --- | --- |
 | **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip) |
 | **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-portable.zip) |

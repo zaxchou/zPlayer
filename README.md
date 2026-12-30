@@ -1,14 +1,16 @@
 <div align="center">
 
-[![zPlayer · Earthrise · Rust + libmpv · Windows / Linux](docs/brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · 快、小、美 · 测试视频约 0.23 秒开播 · Windows 安装包约 13 MB · 明暗双主题](docs/brand/cover-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**快、小、美。用 Rust 和 libmpv 打造的开源视频播放器。**
+**zPlayer · 用 Rust 和 libmpv 打造的开源视频播放器**
 
-| 快 · 少等 266 ms | 小 · 15.7 MiB | 美 · Fluent 设计 |
+**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
+
+| 快 · 约 0.23 秒开播 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
 | :---: | :---: | :---: |
-| 连按快进后，定位等待从 872 ms 降至 606 ms | Windows x64 免安装包，含解码库，比 0.6.1 标准包小约 31% | [浅色](docs/brand/prefs-light.png) 和 [深色](docs/brand/queue-dark.png) 两套主题，快进时自动隐藏工具栏 |
+| 双击打开本地视频，优先使用显卡解码。按 I 就能查看解码方式。 | 免安装版也只需下载 16.4 MB，含解码库，比旧版标准包小约 31%。 | [浅色](docs/brand/prefs-light.png)与[深色](docs/brand/queue-dark.png)一键切换。快进时底栏自动收起，字幕看得清。 |
 
-<sub>0.6.1 与 0.8.0 对比 · Linux x64 软解 1080p H.264 · 连按 12 次右键，每版 8 次取中位数</sub>
+<sub>以上为 Windows x64 正式版数据。开播时间来自一次 1080p 视频测试，实际速度随电脑和视频而变。</sub>
 
 [下载正式版 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/0.8.0.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
@@ -19,7 +21,7 @@
 
 ## 选择下载包
 
-| | 安装版 | 免安装版 |
+| 0.8.0 | 安装版 | 免安装版 |
 | --- | --- | --- |
 | **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip) |
 | **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-portable.zip) |
@@ -42,13 +44,17 @@ Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 确认安
 
 ## 实测对比
 
+**Windows 开播速度**　用正式版默认设置打开一段 1080p MP4，播放器在 0.23 秒后报告开始播放。计时从程序启动开始，未计入系统创建进程和显示器显示画面的时间。[查看 Windows 实测记录](docs/benchmarks/0.8.0.md)
+
+**连续快进和首帧**　下面是另一组 Linux 对照测试，首帧计时包含启动进程和等画面出现的时间。两组时间不能直接对比。
+
 | 实测对比 | 0.6.1 | 0.8.0 | Δ |
 | --- | ---: | ---: | ---: |
 | 连续快进后的等待 | 872 ms | **606 ms** | 缩短 30.5% |
 | 首帧 | 255 ms | 277 ms | +22 ms |
 | Windows x64 ZIP | 22.7 MiB | **15.7 MiB** | 减小 31% |
 
-Linux x64 软解，1080p H.264。连按 12 次右键后到播放核心完成定位，每版各测 8 次。启动至屏幕出现首帧各测 20 次。均取中位数。首帧慢了 22 毫秒。体积对比采用旧版标准包和新版免安装包，新版使用系统字体。
+Linux x64 软解，1080p H.264。连按 12 次右键后到播放核心完成定位，每版各测 8 次。启动至屏幕出现首帧各测 20 次。均取中位数。首帧慢了 22 毫秒。体积对比采用旧版标准包和新版免安装包，新版使用系统字体。这里用 MiB 计量，15.7 MiB 约合 16.4 MB。
 
 [实测方法](docs/benchmarks/0.8.0.md) · [D3D11VA / 4K / 8K](docs/benchmark.md)
 

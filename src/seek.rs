@@ -18,6 +18,7 @@ pub struct Seeks {
     target: f64,
     awaiting: bool,
     large: bool,
+    software_uhd: bool,
     defer_first: bool,
     last: Option<Instant>,
     preview: Option<Instant>,
@@ -27,14 +28,27 @@ pub struct Seeks {
 impl Seeks {
     pub fn configure(&mut self, pixels: f64, software: impl FnOnce() -> bool) {
         self.large = pixels > 1920. * 1088.;
-        // Only query the actual decoder after the first frame, and only
-        // when the stream is larger than DCI 4K.
-        self.defer_first = pixels > 4096. * 2160. && software();
+        // Wait for the negotiated decoder. A hardware request alone is not
+        // enough: large or unsupported profiles may fall back to software.
+        self.software_uhd = self.large && software();
+        self.defer_first = self.software_uhd && pixels > 4096. * 2160.;
+    }
+
+    pub fn drag_interval(&self) -> Duration {
+        // Keep pointer feedback independent of expensive preview decoding.
+        if self.software_uhd {
+            UHD_PREVIEW
+        } else if self.large {
+            PREVIEW
+        } else {
+            Duration::from_millis(90)
+        }
     }
 
     pub fn clear(&mut self) {
         *self = Self {
             large: self.large,
+            software_uhd: self.software_uhd,
             defer_first: self.defer_first,
             ..Self::default()
         };
@@ -64,8 +78,8 @@ impl Seeks {
             self.awaiting = true;
             self.last = Some(now);
             if self.defer_first {
-                // On 8K software decoding even starting the first GOP can
-                // stall input. Let a quick second tap select a preview first.
+                // Coalesce the initial key pair before starting a long GOP.
+                // Native decoding and small streams still seek immediately.
                 self.due = Some(now + Duration::from_millis(42));
                 return None;
             }
@@ -79,8 +93,20 @@ impl Seeks {
         let preview = if self.large {
             // Driver stalls can leave gaps between repeat events. Keep a
             // separate cooldown even if a quiet timer just expired.
-            let ready = self.preview.is_none_or(|at| now >= at + UHD_PREVIEW);
+            let cooldown = if self.software_uhd {
+                // A second preview near the end of a short burst can occupy
+                // the decoder just as the final accurate request arrives.
+                Duration::from_millis(350)
+            } else {
+                UHD_PREVIEW
+            };
+            let ready = self.preview.is_none_or(|at| now >= at + cooldown);
+            // For a short software burst we have not submitted anything yet.
+            // A preview would only block the definitive seek. Longer holds
+            // still receive feedback, including when the first GOP is slow.
+            let sustained = !self.defer_first || self.last.is_some_and(|at| now >= at + QUIET);
             ready
+                && sustained
                 && ((first_repeat && self.awaiting)
                     || self.last.is_some_and(|at| now >= at + UHD_PREVIEW))
         } else {
@@ -193,7 +219,7 @@ mod tests {
     #[test]
     fn uhd_interrupts_first_seek_but_limits_decoded_previews() {
         let mut s = Seeks::default();
-        s.configure(3840. * 2160., || panic!());
+        s.configure(3840. * 2160., || false);
         let t = Instant::now();
         let mut previews = Vec::new();
         for i in 0..11 {
@@ -212,27 +238,63 @@ mod tests {
     }
 
     #[test]
-    fn only_oversized_software_streams_coalesce_the_first_pair() {
+    fn short_software_bursts_skip_both_the_first_gop_and_the_preview() {
         let t = Instant::now();
-        for software in [true, false] {
+        for pixels in [5120. * 2880., 7680. * 4320.] {
             let mut s = Seeks::default();
-            s.configure(7680. * 4320., || software);
+            s.configure(pixels, || true);
             s.clear();
-            assert_eq!(s.push(t, 3, 60., || 1.), (!software).then_some(Mode::Exact));
-            assert_eq!(s.due.is_some(), software);
+            assert_eq!(s.drag_interval(), UHD_PREVIEW);
+            assert_eq!(s.push(t, 3, 60., || 1.), None);
+            assert_eq!(s.due, Some(t + Duration::from_millis(42)));
             assert_eq!(
                 s.push(t + Duration::from_millis(30), 3, 60., || panic!()),
-                Some(Mode::Preview)
+                None
             );
             assert_eq!(s.target, 7.);
             assert!(s.finish(s.due.unwrap()));
+            assert!(!s.finish(t + PREVIEW));
         }
+    }
+
+    #[test]
+    fn software_4k_taps_are_immediate_and_previews_leave_room_for_the_final_seek() {
+        let mut s = Seeks::default();
+        s.configure(3840. * 2160., || true);
+        let t = Instant::now();
+        let mut modes = Vec::new();
+        for i in 0..11 {
+            if let Some(mode) = s.push(t + Duration::from_millis(i * 30), 3, 60., || 0.) {
+                modes.push(mode);
+            }
+        }
+        assert_eq!(modes, [Mode::Exact, Mode::Preview]);
+        assert_eq!(s.target, 33.);
+        assert_eq!(s.due, Some(t + Duration::from_millis(350)));
+    }
+
+    #[test]
+    fn hd_and_hardware_stay_immediate_and_sustained_software_keys_preview() {
+        let t = Instant::now();
+        let mut s = Seeks::default();
+        s.configure(1920. * 1080., || panic!());
+        assert_eq!(s.push(t, 3, 60., || 0.), Some(Mode::Exact));
+        s.configure(7680. * 4320., || false);
+        s.clear();
+        assert_eq!(s.push(t, 3, 60., || 0.), Some(Mode::Exact));
+        s.configure(7680. * 4320., || true);
+        s.clear();
+        for i in 0..4 {
+            let mode = s.push(t + Duration::from_millis(i * 30), 3, 60., || 0.);
+            assert_eq!(mode, (i == 2).then_some(Mode::Preview));
+        }
+        assert_eq!(s.target, 12.);
     }
 
     #[test]
     fn delayed_repeat_cannot_start_a_second_uhd_preview() {
         let mut s = Seeks::default();
-        s.configure(3840. * 2160., || panic!());
+        s.configure(3840. * 2160., || false);
         let t = Instant::now();
         s.push(t, 3, 60., || 0.);
         assert_eq!(s.push(t + QUIET, 3, 60., || 0.), Some(Mode::Preview));

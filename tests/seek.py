@@ -45,6 +45,8 @@ def measure(player, video, target, folder, out):
         wait_for(log, 'playback restart complete', proc)
         win = x('search', '--onlyvisible', '--name', 'zPlayer').splitlines()[0]
         x('windowfocus', win, 'key', 'space')
+        # A busy 8K decoder may take longer than 350 ms to receive Space.
+        wait_for(log, 'Set property: pause -> 1', proc)
         time.sleep(.35)
         for key, count, pos in [('Right', target // 3, target), ('Left', (target-9)//3, 9)]:
             before = cpu()

@@ -547,7 +547,7 @@ impl Ui {
                     self.pointer(m);
                     let now = Instant::now();
                     if self.preview_at.is_none_or(|at| now >= at) {
-                        self.preview_at = Some(now + Duration::from_millis(90));
+                        self.preview_at = Some(now + self.seeks.drag_interval());
                         let _ = m.cmd(&[
                             "seek",
                             &self.seek_percent().to_string(),

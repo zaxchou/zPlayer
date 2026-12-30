@@ -828,6 +828,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 return Ok(());
             }
             event @ (Event::Change | Event::Restart) => {
+                if matches!(event, Event::Restart) {
+                    ui.seeks.restarted(|| m.time_pos());
+                }
                 if opts.measure && !entering && started.is_some() && m.controls.ended {
                     let played = started.unwrap_or(now).elapsed().as_secs_f64();
                     println!(

@@ -9,6 +9,7 @@ const QUIET: Duration = Duration::from_millis(65);
 #[derive(Default)]
 pub struct Seeks {
     target: f64,
+    awaiting: bool,
     last: Option<Instant>,
     pub due: Option<Instant>,
 }
@@ -24,11 +25,18 @@ impl Seeks {
         let fresh = self
             .last
             .is_none_or(|at| self.due.is_none() && now >= at + PREVIEW);
-        if fresh {
+        // The last command may still be queued while mpv decodes a long GOP.
+        // time-pos can describe the previous seek until a matching restart.
+        // Broken timestamps or a rejected seek must not pin the anchor indefinitely.
+        let expired = self
+            .last
+            .is_some_and(|at| now >= at + Duration::from_secs(5));
+        if fresh && (!self.awaiting || expired) {
             self.target = pos();
         }
         self.target = (self.target + f64::from(seconds)).clamp(0., duration);
         if fresh {
+            self.awaiting = true;
             self.last = Some(now);
             return Some("absolute+exact");
         }
@@ -52,9 +60,25 @@ impl Seeks {
         Ok(())
     }
 
+    pub fn restarted(&mut self, position: impl FnOnce() -> f64) {
+        // A preview or a superseded exact seek can finish after the next
+        // command was submitted. Only release the anchor at the final target.
+        if self.awaiting && self.due.is_none() && (position() - self.target).abs() < 0.5 {
+            self.awaiting = false;
+        }
+    }
+
+    fn finish(&mut self, now: Instant) -> bool {
+        if self.due.take().is_none() {
+            return false;
+        }
+        self.last = Some(now);
+        self.awaiting = true;
+        true
+    }
+
     pub fn flush(&mut self, m: &Mpv) -> Result<(), String> {
-        if self.due.take().is_some() {
-            self.last = None;
+        if self.finish(Instant::now()) {
             m.cmd(&["seek", &self.target.to_string(), "absolute+exact"])?;
         }
         Ok(())
@@ -72,11 +96,36 @@ mod tests {
         assert_eq!(s.push(t, -5, 60., || 2.), Some("absolute+exact"));
         assert_eq!(s.due, None);
         assert_eq!(s.target, 0.);
+        s.restarted(|| 0.);
         assert_eq!(s.push(t + PREVIEW, 5, 60., || 59.), Some("absolute+exact"));
         assert_eq!(s.target, 60.);
         assert_eq!(s.push(t + PREVIEW, -5, 60., || panic!()), None);
         assert_eq!(s.target, 55.);
         assert_eq!(s.due, Some(t + PREVIEW + QUIET));
+    }
+
+    #[test]
+    fn late_keys_keep_the_target_across_timer_and_stale_restart() {
+        let t = Instant::now();
+        let mut s = Seeks::default();
+        let at = |ms| t + Duration::from_millis(ms);
+        s.push(t, -3, 60., || 36.);
+        s.push(at(34), -3, 60., || panic!());
+        assert!(s.finish(at(100)));
+        s.restarted(|| 33.);
+        for ms in [108, 112, 146, 175, 206, 237] {
+            s.push(at(ms), -3, 60., || panic!("stale time-pos"));
+        }
+        assert!(s.finish(at(302)));
+        assert_eq!(s.target, 12.);
+        s.restarted(|| 15.);
+        s.push(at(500), -3, 60., || panic!("superseded seek"));
+        assert_eq!(s.target, 9.);
+        s.restarted(|| 9.04);
+        s.push(at(2000), 3, 60., || 10.5);
+        assert_eq!(s.target, 13.5);
+        s.push(at(8000), 3, 60., || 18.);
+        assert_eq!(s.target, 21.);
     }
 
     #[test]

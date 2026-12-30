@@ -1,0 +1,80 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -16,6 +16,7 @@
+     software: bool,
+     zero_copy: bool,
+     auto_hwdec: bool,
++    measure: bool,
+     probe: bool,
+     headless: bool,
+ }
+@@ -29,6 +30,7 @@
+                 "--software" => o.software = true,
+                 "--zero-copy" => o.zero_copy = true,
+                 "--auto-hwdec" => o.auto_hwdec = true,
++                "--measure" => o.measure=true,
+                 "--probe" => o.probe = true,
+                 "--headless" => o.headless = true,
+                 "--sub" => o.sub = Some(args.next().ok_or("缺少字幕路径")?),
+@@ -47,7 +49,7 @@
+         if o.zero_copy && (!cfg!(windows) || o.software || o.auto_hwdec || o.headless) {
+             return Err("--zero-copy 仅支持 Windows D3D11 播放".into());
+         }
+-        if (o.probe || o.sub.is_some()) && o.file.is_none() || o.headless && !o.probe {
++        if ((o.measure || o.probe || o.sub.is_some()) && o.file.is_none()) || (o.headless && !o.probe) || (o.measure && o.probe) {
+             return Err("swiftplay [视频文件] [--sub 字幕文件] [--speed 1.5] [--software] [--probe [--headless]]".into());
+         }
+         Ok(o)
+@@ -123,6 +125,7 @@
+             m.option("sub-fonts-dir", &subs.to_string_lossy())?;
+         }
+     }
++    if o.measure { m.option("ao","null")?; }
+     if let Some(speed) = o.speed {
+         m.option("speed", &speed.to_string())?
+     }
+@@ -328,6 +331,7 @@
+     if let Some(path) = &opts.file {
+         load(&m, path)?
+     }
++    let mut started:Option<Instant>=None;
+     let mut hide = Instant::now();
+     let mut refresh = hide;
+     let mut dirty = true;
+@@ -384,7 +388,7 @@
+             .map(|t| t.saturating_duration_since(Instant::now()).as_secs_f64())
+             .unwrap_or(-1.);
+         match m.wait(timeout) {
+-            Event::Shutdown if opts.probe => return Err("播放已中止".into()),
++            Event::Shutdown if opts.probe||opts.measure => return Err("播放已中止".into()),
+             Event::Shutdown => return Ok(()),
+             Event::Start => {
+                 entering = true;
+@@ -430,7 +434,18 @@
+                 return Ok(());
+             }
+             event @ (Event::Change | Event::Restart) => {
++                if opts.measure && !entering && started.is_some() && m.yes("eof-reached") {
++                    let played=started.unwrap_or(now).elapsed().as_secs_f64();
++                    println!("play_s={played:.3} duration={} vo_drop={} decoder_drop={} frames={}",
++                        m.get("duration"),m.get("frame-drop-count"),m.get("decoder-frame-drop-count"),m.get("estimated-frame-count"));
++                    return Ok(());
++                }
+                 if entering && matches!(event, Event::Restart) {
++                    if opts.measure {
++                        started=Some(Instant::now());
++                        let ms=start.elapsed().as_secs_f64()*1000.;
++                        println!("restart_ms={ms:.2} width={} height={} vo={} hwdec={}",m.get("width"),m.get("height"),m.get("current-vo"),m.get("hwdec-current"));
++                    }
+                     // After opening directly, retain a visible window for subsequent loads.
+                     if starting_file {
+                         if m.get("current-vo").is_empty() {
+@@ -491,7 +506,7 @@
+             return;
+         }
+     }
+-    let probe = std::env::args().any(|a| a == "--probe");
++    let probe = std::env::args().any(|a| a == "--probe"||a=="--measure");
+     if let Err(e) = Options::parse(std::env::args().skip(1)).and_then(|o| run(o, start)) {
+         if probe {
+             eprintln!("{e}")

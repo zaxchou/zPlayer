@@ -1,0 +1,64 @@
+# 如何验证 zplayer 的播放性能
+
+## Windows x64
+
+先在显卡驱动支持的本地短片上按 `I`。解码栏显示 `d3d11va` 时硬解正在工作。仅看到任务管理器中 GPU 的 3D 占用并不能确认硬解。还可以查看「性能 → GPU → Video Decode」曲线。源帧率来自容器，输出丢帧计数随播放更新。工作集包括映射到内存的库，显卡专用内存需另行查看。
+
+在解压目录启动 PowerShell。将下面的文件路径换成同一组本地短片，测试时保持窗口大小、供电和显示器设置一致。每次会创建独立窗口，完整播放一遍并自动退出。样片较长时可先用 `--probe` 单独测启动。
+
+```powershell
+$videos = @('D:\Video\4K HEVC.mp4', 'D:\Video\8K.mp4')
+foreach ($file in $videos) {
+    $video = (Resolve-Path -LiteralPath $file -ErrorAction Stop).Path
+    foreach ($mode in @('', '--software', '--zero-copy')) {
+        $log = New-TemporaryFile
+        try {
+            Write-Output "$video  $mode"
+            $argsLine = "--measure $mode `"$video`""
+            $p = Start-Process .\zplayer.exe -ArgumentList $argsLine -PassThru -Wait -RedirectStandardOutput $log.FullName
+            if ($p.ExitCode -ne 0) { Write-Warning "Exit $($p.ExitCode)" }
+            Get-Content -LiteralPath $log.FullName
+        } finally {
+            Remove-Item -LiteralPath $log.FullName
+        }
+    }
+}
+```
+
+- 第一组为默认路径。第二组同时切换到软件解码和 OpenGL 输出。第三组尝试从解码表面直接采样，驱动不兼容时请跳过。三组都要核对实际 `hwdec` 值。支持情况取决于 GPU 型号、编码、位深、色度采样和分辨率。
+- `--measure` 使用有时钟的空音频输出，保留视频窗口、界面与音频解码。请勿手动暂停、跳转或切换文件。用正常播放另行检查真实声卡、字幕同步和倍速。
+- `restart_ms` 为从 Rust 主函数开始到首次收到 mpv 播放重启事件的毫秒数。它不含创建进程前的开销，也无法判断显示器何时亮起首帧。`--probe` 在该事件后退出并省略交互控件。`--probe --headless` 的视频输出与音频输出均为空，仅验证文件可解码。
+- 将 `play_s` 与 `duration` 对照。即使丢帧数为零，若实际耗时显著长于片长，也未达到实时播放。`frames` 为估算总帧数，`vo_drop` 与 `decoder_drop` 分别为视频输出、解码器报告的丢帧。
+- Windows 版在结束前通过系统 API 读取进程累计 `cpu_s` 和峰值工作集 `peak_working_set_mib`。前者为所有线程在用户态和内核态所用 CPU 秒数之和。取多次结果中位数，首次运行单列，并记录 CPU、GPU、驱动及操作系统版本。
+
+## Linux 复现
+
+环境为 Debian 13，Xeon Platinum 8573C，容器 CPU 配额相当于 4 核，libmpv.so.2.5.0，无可用 GPU。输出为 1366 × 768 独立 Xvfb 上的 X11 窗口。4K 和 8K 表示输入码流的完整分辨率，显示前缩小。数据不代表原生 Windows 硬解或全分辨率显示的性能。
+
+需要 FFmpeg（libx264 和 10 位 libx265）、Xvfb、xauth、xdotool、libX11 和 Python psutil。首帧脚本会查找测试窗口并发送退出键，仅在独立空白虚拟屏幕中运行。
+
+```sh
+cargo build --release --locked
+tests/smoke.sh
+tests/fixtures.sh /tmp/zplayer-fixtures
+xvfb-run -a -s "-screen 0 1366x768x24" python3 tests/resolutions.py /tmp/zplayer-fixtures
+xvfb-run -a -s "-screen 0 1366x768x24" python3 tests/first_frame.py
+```
+
+### 整段播放
+
+[逐项原始数据](../tests/resolutions.csv)使用 6 秒动态测试图，含 AAC 静音轨。H.264 为 8 位 30 fps，HEVC 为 10 位 24 fps，每个版本每个样片测一次，先运行旧版，后运行新版。文件缓存和虚拟机调度会影响结果。每 25 毫秒读取进程 RSS 和 CPU 时间，短峰值可能遗漏。CPU 秒数包含启动。丢帧较多的记录不适合比较每帧成本。
+
+要复测时，可在独立目录检出 0.2.0（本地提交 `c698e6c`），应用 [测量补丁](../tests/baseline.patch) 后构建。补丁仅加入相同的整段计时、空音频输出和 EOF 退出。将旧版和新版二进制路径依次追加到 `resolutions.py` 的样片目录之后。
+
+### 屏幕首帧
+
+[首帧原始数据](../tests/first_frame.txt)使用未打补丁的旧版。两版各启动 6 个新进程，每轮交换先后顺序。样片为 12 秒 1080p30 H.264 MP4，带静音 AAC、外挂中文 SRT 和虚拟 ALSA 设备。从启动进程前开始约每 4 ms 读取测试图特定位置的颜色，以首次检测到红色色带的时间为准。首帧出现 2.6 秒后采集 RSS，再测 3 秒 CPU，单核满载为 100%。未清空文件系统缓存。脚本末尾可依次传入两个二进制路径进行交替测试。
+
+## Windows 程序的兼容性测试
+
+[Wine 运行记录](../tests/wine.txt)与上方 Linux 数据分开保存。Wine 10 中的 D3D11 模拟输出曾出现局部黑屏。因此自动识别到 Wine 时使用 OpenGL 和软件解码。本机的 OpenGL 渲染器为 llvmpipe，所有着色器都在 CPU 上执行。`vo=gpu` 只是 mpv 的输出模块名称，`hwdec=no` 表示实际没有硬解。
+
+先用原有缩放设置测试，再用双线性缩放测试，后者启用了调试日志。两次均为 Win64 程序、Xvfb、软件渲染、6 秒样片，每项单次。原缩放的 8K H.264 测试在约 40 秒时手动中止。1080p 输出丢帧由 147 降至 33。4K H.264 峰值工作集由 526 MiB 降至 402 MiB，输出丢帧由 126 增至 140。此环境不适合评估原生 Windows 的播放流畅度。
+
+Windows 的 `--quality` 可恢复库默认缩放。比较画质时请使用同一场景，检查细线、远景、暗部以及移动时的锯齿。字幕由独立图层绘制。

@@ -471,6 +471,7 @@ impl Ui {
                     };
                     self.action(m, Action::Speed(speed))?;
                 }
+                "time-mode" => self.remaining = !self.remaining,
                 "mute" => m.cmd(&["cycle", "mute"])?,
                 "louder" | "quieter" => {
                     m.cmd(&["set", "mute", "no"])?;

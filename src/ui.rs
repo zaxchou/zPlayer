@@ -156,6 +156,7 @@ pub struct Ui {
     pub menu: Menu,
     pub visible: bool,
     pub dragging: bool,
+    pub remaining: bool,
     pub seeks: crate::seek::Seeks,
     pub preview_at: Option<std::time::Instant>,
     skin: OnceCell<skin::Skin>,
@@ -835,6 +836,65 @@ impl Ui {
         }
     }
 
+    fn toolbar_surface(&mut self) {
+        let (w, h) = self.size;
+        let rect = Rect(16, h - 116, w - 32, 100);
+        // Consume clicks on the toolbar background before adding its controls.
+        // Only bare video should toggle pause or fullscreen.
+        self.targets.push((rect, Action::Key("close")));
+        self.floating(rect, 20);
+    }
+
+    fn timestamp(&mut self, layout: &Layout, pos: f64, duration: f64, preview: bool) {
+        let compact = layout.compact;
+        let long = duration >= 3600.;
+        let known = duration.is_finite() && duration > 0.;
+        let remaining = self.remaining && known && !preview;
+        let single = !known || remaining || (compact && long);
+        let time = if preview && known {
+            duration * self.seek_percent() / 100.
+        } else {
+            pos
+        };
+        let stamp = if remaining {
+            format!("-{}", clock((duration - time).ceil()))
+        } else if single {
+            clock(time)
+        } else {
+            let muted = self.color(Muted);
+            format!(
+                "{}  {{\\1c&H{muted:06X}&}}/  {}",
+                clock(time),
+                clock(duration)
+            )
+        };
+        let width = match (compact, long) {
+            (true, true) => 108,
+            (true, false) => 116,
+            (false, true) => 184,
+            (false, false) => 122,
+        };
+        let r = Rect(
+            layout.play.0 + layout.play.2 + 9,
+            layout.row - 18,
+            width,
+            36,
+        );
+        if known {
+            self.targets.push((r, Action::Key("time-mode")));
+        }
+        if preview || (known && r.has(self.mouse)) {
+            self.panel(r, 8, if preview { Selected } else { Hover }, 0);
+        }
+        self.left(
+            r.0 + 12,
+            layout.row,
+            if compact { 20 } else { 22 },
+            if preview || remaining { Accent } else { Text },
+            &stamp,
+        );
+    }
+
     fn controls(&mut self, m: &Mpv) -> Duration {
         let layout = Layout::new(self.size);
         let Layout {
@@ -844,7 +904,6 @@ impl Ui {
             tools,
             ..
         } = layout;
-        let (w, h) = self.size;
         let duration = m.controls.duration;
         let pos = if self.dragging {
             duration * self.seek_percent() / 100.
@@ -853,7 +912,7 @@ impl Ui {
         };
         let speed = m.controls.speed;
         let paused = m.controls.paused || m.controls.ended;
-        self.floating(Rect(16, h - 116, w - 32, 100), 20);
+        self.toolbar_surface();
         if !layout.compact {
             self.panel(
                 Rect(
@@ -1016,46 +1075,7 @@ impl Ui {
             }
         }
         if show_time {
-            let muted_color = self.color(Muted);
-            let time = if preview {
-                duration * self.seek_percent() / 100.
-            } else {
-                pos
-            };
-            let stamp = if compact && duration >= 3600. {
-                clock(time)
-            } else {
-                format!(
-                    "{}  {{\\1c&H{muted_color:06X}&}}/  {}",
-                    clock(time),
-                    clock(duration)
-                )
-            };
-            if preview {
-                self.panel(
-                    Rect(
-                        cx + 32,
-                        row - 18,
-                        match (compact, duration >= 3600.) {
-                            (true, true) => 90,
-                            (true, false) => 116,
-                            (false, true) => 184,
-                            (false, false) => 122,
-                        },
-                        36,
-                    ),
-                    8,
-                    Selected,
-                    0,
-                );
-            }
-            self.left(
-                cx + 44,
-                row,
-                if compact { 20 } else { 22 },
-                if preview { Accent } else { Text },
-                &stamp,
-            );
+            self.timestamp(&layout, pos, duration, preview);
         }
         match self.menu {
             Menu::Closed => (),
@@ -1157,6 +1177,7 @@ impl Ui {
         let height = items.len() as i32 * 44 + 20;
         let menu = layout.popup(330, height, if sub { 3 } else { 2 });
         self.menu_top = Some(menu.1);
+        self.targets.push((menu, Action::Key("close")));
         self.floating(menu, 16);
         for (i, (label, action, on)) in items.into_iter().enumerate() {
             let r = Rect(menu.0 + 10, menu.1 + 10 + i as i32 * 44, menu.2 - 20, 42);
@@ -1363,6 +1384,32 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn toolbar_space_and_remaining_time_do_not_toggle_video() {
+        for size in [(660, 360), (999, 500), (1000, 510), (1366, 768)] {
+            let mut ui = Ui {
+                size,
+                remaining: true,
+                ..Default::default()
+            };
+            let layout = Layout::new(size);
+            ui.toolbar_surface();
+            ui.mouse = (112, layout.row);
+            assert_eq!(ui.hit(), Some(Action::Key("close")));
+            ui.timestamp(&layout, 12.3, 3712., false);
+            assert_eq!(ui.hit(), Some(Action::Key("time-mode")));
+            assert!(ui.ass.contains("-1:01:40"));
+            let r = ui.targets.last().unwrap().0;
+            assert!(r.0 + r.2 <= layout.settings.0);
+            ui.mouse = (112, layout.row - 120);
+            assert_eq!(ui.hit(), None);
+            ui.ass.clear();
+            ui.timestamp(&layout, 12.3, 0., false);
+            assert!(ui.ass.contains("00:12"));
+            assert!(!ui.ass.contains("-00:00"));
+        }
+    }
+
     #[test]
     fn windows_metrics_wrap_without_covering_menus() {
         let values = [

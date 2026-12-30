@@ -52,7 +52,7 @@ Press **F4** to change the language (English, Simplified Chinese or Traditional 
 
 ## Colors
 
-Press **F4 → Skin folder** to create or locate [skin.ini](../assets/skin.ini). Edit the `[light]` and `[dark]` sections separately using `#RRGGBB` values. Save as UTF-8 (up to 16 KiB) and press **F6** to reload. Remove a key to restore its default, or move the file away to reset both themes. To share your colors, send only `skin.ini`. The file lives in `%APPDATA%\zPlayer` on Windows and `$XDG_CONFIG_HOME/zPlayer` or `~/.config/zPlayer` on Linux.
+Press **F4 → Skin folder** to create or locate [skin.ini](../assets/skin.ini). Edit the `[light]` and `[dark]` sections separately using `#RRGGBB` values. Save as UTF-8 (up to 16 KiB) and press **F6** to reload. Use `folder` to color the folder outline. The old `folder_bottom` key remains supported. Remove a key to restore its default, or move the file away to reset both themes. To share your colors, send only `skin.ini`. The file lives in `%APPDATA%\zPlayer` on Windows and `$XDG_CONFIG_HOME/zPlayer` or `~/.config/zPlayer` on Linux.
 
 ## Controls
 
@@ -82,4 +82,4 @@ On a CPU-only Linux host we alternated six starts each of versions 0.5 and 0.6 w
 
 Use Rust 1.85 or newer and `cargo build --release --locked`. Windows needs the Windows SDK resource compiler. Put the [pinned libmpv DLL](https://github.com/immuch360/libmpv-builds/releases/tag/libmpv-windows-20261113-2) next to the executable for the corresponding architecture. On Debian 13 install libmpv2, fonts-noto-cjk and zenity.
 
-The source is licensed under [AGPL-3.0-only](../LICENSE). Third-party components retain their own licenses. Navigation and playback controls use [Microsoft Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) under the [MIT license](../assets/Fluent-LICENSE.txt). The presentation takes inspiration from [Argus](https://github.com/Ray-lea/Argus). Screenshot footage uses [Earthrise](https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg), NASA / Bill Anders, cropped for widescreen with sample subtitles.
+The source is licensed under [AGPL-3.0-only](../LICENSE). Third-party components retain their own licenses. The home folder, navigation and playback controls use [Microsoft Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) under the [MIT license](../assets/Fluent-LICENSE.txt). The presentation takes inspiration from [Argus](https://github.com/Ray-lea/Argus). Screenshot footage uses [Earthrise](https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg), NASA / Bill Anders, cropped for widescreen with sample subtitles.

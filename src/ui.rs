@@ -207,6 +207,25 @@ impl Ui {
             (y * self.size.1 as f64 / h) as i32,
         );
     }
+    pub fn hover(&mut self, m: &Mpv) -> bool {
+        let previous = self.mouse;
+        self.pointer(m);
+        self.hover_changed(previous)
+    }
+
+    fn hover_changed(&self, previous: (i32, i32)) -> bool {
+        if previous == self.mouse {
+            return false;
+        }
+        // Playlist rows also highlight the space between their individual buttons.
+        self.list.open
+            || self.targets.iter().any(|&(rect, action)| {
+                let over = rect.has(self.mouse);
+                over != rect.has(previous)
+                    || (over && matches!(action, Action::Seek(_)) && previous.0 != self.mouse.0)
+            })
+    }
+
     pub fn edit_skin(&self) -> std::io::Result<()> {
         skin::open_folder()
     }
@@ -238,12 +257,17 @@ impl Ui {
     }
 
     fn icon(&mut self, cx: i32, cy: i32, color: Paint, path: &str) {
+        self.draw_icon(cx, cy, color, path, 4);
+    }
+
+    fn draw_icon(&mut self, cx: i32, cy: i32, color: Paint, path: &str, scale: u8) {
         let color = self.color(color);
+        let half = 12 << (4 - scale);
         let _ = writeln!(
             self.ass,
-            r"{{\an7\pos({},{})\bord0\shad0\1c&H{color:06X}&\p4}}{path}",
-            cx - 12,
-            cy - 12
+            r"{{\an7\pos({},{})\bord0\shad0\1c&H{color:06X}&\p{scale}}}{path}",
+            cx - half,
+            cy - half
         );
     }
 
@@ -583,7 +607,7 @@ impl Ui {
         let pos = if self.dragging {
             duration * self.seek_percent() / 100.
         } else {
-            m.number("time-pos")
+            m.time_pos()
         };
         let speed = m.controls.speed;
         let paused = m.controls.paused || m.controls.ended;
@@ -881,15 +905,7 @@ impl Ui {
             self.sub_pos = sub_pos;
         }
         if (resized && !self.ass.is_empty()) || self.ass != self.last {
-            m.cmd(&[
-                "osd-overlay",
-                "1",
-                "ass-events",
-                &self.ass,
-                &size.0.to_string(),
-                &size.1.to_string(),
-                "200",
-            ])?;
+            m.overlay(&mut self.ass, size)?;
             std::mem::swap(&mut self.ass, &mut self.last);
         }
         Ok(())
@@ -945,6 +961,37 @@ mod tests {
                 assert_eq!(opens, 2);
             }
         }
+    }
+
+    #[test]
+    fn pointer_only_repaints_when_hover_or_preview_changes() {
+        let mut ui = Ui::default();
+        ui.targets.push((Rect(10, 10, 40, 40), Action::Key("open")));
+        ui.targets.push((Rect(60, 10, 40, 40), Action::Key("open")));
+        ui.targets.push((Rect(0, 80, 200, 24), Action::Seek(0.)));
+        ui.mouse = (15, 20);
+        assert!(!ui.hover_changed((12, 19)));
+        assert!(ui.hover_changed((70, 20)));
+        assert!(ui.hover_changed((5, 20)));
+        ui.mouse = (150, 20);
+        assert!(!ui.hover_changed((140, 21)));
+        ui.mouse = (110, 85);
+        assert!(ui.hover_changed((109, 85)));
+        assert!(!ui.hover_changed((110, 86)));
+        assert!(ui.hover_changed((110, 79)));
+    }
+
+    #[test]
+    fn home_reuses_the_fluent_open_outline_without_blur() {
+        let mut ui = Ui {
+            size: (1100, 620),
+            idle: true,
+            ..Default::default()
+        };
+        ui.home();
+        assert!(ui.ass.contains(icons::FOLDER_OPEN));
+        assert!(!ui.ass.contains(r"\blur"));
+        assert!(!ui.ass.contains(r"\clip"));
     }
 
     #[test]

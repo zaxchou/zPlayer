@@ -37,15 +37,16 @@ Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将
 2. 用文本编辑器打开文件。在 `[light]` 和 `[dark]` 下分别设置颜色，保存后按 **F6** 或点击旁边的刷新图标。两套内置主题可以独立修改。
 3. 删除一行会恢复那项的默认颜色。移走整个文件再按 F6 可恢复内置主题。分享皮肤只需要发送 `skin.ini`，其他文件无需分享。
 
-例如，只想改浅色主题的强调色、按钮文字和文件夹渐变，可以只保留下面几行。
+例如，只想改浅色主题的强调色、按钮文字和文件夹轮廓颜色，可以只保留下面几行。
 
 ```ini
 [light]
 accent=#047866
 on_accent=#FFFFFF
-folder_top=#31DAB4
-folder_bottom=#047866
+folder=#047866
 ```
+
+旧版配色中的 `folder_bottom` 仍可指定轮廓颜色。新配色只需使用 `folder`。
 
 使用 UTF-8 和六位十六进制颜色，文件最大 16 KiB。无效颜色或未知键会被忽略。背景和面板用 `background`、`tint`、`surface`、`border`，文本用 `text`、`muted`，交互状态用 `hover`、`selected`、`track`，辅助颜色用 `purple`、`green`、`warning`。建议同时检查文字与底色的对比度。配色只作用于播放器界面，不改视频、字幕和系统文件对话框。
 

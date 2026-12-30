@@ -570,7 +570,7 @@ fn remember(
         let pos = if m.yes("eof-reached") {
             0.
         } else {
-            m.number("time-pos")
+            m.time_pos()
         };
         let duration = m.number("duration");
         if duration > 0. {
@@ -635,6 +635,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut hide = Instant::now();
     let mut refresh = hide;
     let mut dirty = true;
+    let mut motion = false;
     let mut frame_due = hide;
     let mut entering = false;
     let mut starting_file = opts.file.is_some();
@@ -659,6 +660,22 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             ui.visible = false;
             dirty = true;
         }
+        // mpv exposes the latest pointer position, not the position when each
+        // message was queued. Sample it once per UI frame, even on a 1 kHz mouse.
+        if motion && !entering && now >= frame_due {
+            motion = false;
+            if ui.dragging {
+                ui.input(&m, "move")?;
+                dirty = true;
+            } else {
+                let show = !ui.idle && ui.show_toolbar_for("move");
+                dirty |= ui.hover(&m) || ui.visible != show;
+                ui.visible = show;
+            }
+            if !dirty {
+                frame_due = now + Duration::from_millis(33);
+            }
+        }
         let running = !entering
             && (ui.visible || (ui.info && !cfg!(windows)))
             && !ui.idle
@@ -679,7 +696,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         } else {
             None
         };
-        if !entering && dirty && !opts.probe {
+        if !entering && (dirty || motion) && !opts.probe {
             wake = Some(wake.unwrap_or(frame_due).min(frame_due))
         }
         if ui.visible && !ui.dragging && ui.menu == Menu::Closed {
@@ -739,6 +756,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::Start => {
+                motion = false;
                 ui.list.changed = true;
                 entering = true;
                 ui.dragging = false;
@@ -859,6 +877,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 ui.menu = Menu::Closed;
                 dirty = true;
             }
+            Event::Motion if !entering && !opts.probe => {
+                motion = true;
+                hide = Instant::now() + Duration::from_millis(2300);
+            }
+            Event::Motion => (),
             Event::Action(key) if key == "quit" => {
                 if interactive {
                     remember(&m, &mut ui.prefs, &mut current_video, loaded);
@@ -866,6 +889,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 m.cmd(&["quit"])?;
             }
             Event::Action(key) => {
+                // Clicks sample their own exact position. A queued motion must
+                // never re-open a toolbar hidden by a subsequent keyboard seek.
+                motion = false;
                 let was_visible = ui.visible || ui.list.open;
                 if let Err(e) = ui.input(&m, &key) {
                     toast(&m, &e)

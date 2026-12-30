@@ -36,7 +36,7 @@ macro_rules! colors {
 colors! {
     Canvas:background, Tint:tint, Surface:surface, Edge:border, Hover:hover,
     Selected:selected, Text:text, Muted:muted, Accent:accent, OnAccent:on_accent,
-    FolderTop:folder_top, FolderBottom:folder_bottom,
+    Folder:folder,
     Track:track, Purple:purple, Green:green, Warning:warning,
 }
 
@@ -93,7 +93,13 @@ impl Skin {
             }
             if let (Some(palette), Ok(rgb)) = (target.as_deref_mut(), u32::from_str_radix(hex, 16))
             {
-                palette.set(key.trim(), rgb);
+                // Preview 2 used a vertical gradient. Keep its darker stop as
+                // the outline for existing skins, unless a new key overrides it.
+                let key = match key.trim() {
+                    "folder_bottom" => "folder",
+                    key => key,
+                };
+                palette.set(key, rgb);
             }
         }
     }
@@ -136,6 +142,16 @@ mod tests {
         skin.apply("\u{feff}[dark]\r\naccent = #649AFF\ntext=#+12345\nmuted=#12345\naccent=#123456{\\p1}\n[other]\ntext=#011111\n[light]\nsurface=#123456\nunknown=#FFFFFF");
         assert_eq!(skin, expected);
     }
+    #[test]
+    fn flat_folder_preserves_previous_skin_colors() {
+        let mut skin = Skin::builtin();
+        skin.apply("[light]\nfolder_top=#31dab4\nfolder_bottom=#047866");
+        assert_eq!(skin.light.folder, 0x047866);
+        skin.apply("[light]\nfolder=#4321ab");
+        assert_eq!(skin.light.folder, 0x4321ab);
+        assert_eq!(skin.dark.folder, skin.dark.accent);
+    }
+
     #[test]
     fn template_defines_two_distinct_palettes() {
         let skin = Skin::builtin();

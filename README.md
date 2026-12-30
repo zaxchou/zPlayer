@@ -157,9 +157,9 @@
 
 ## 参考与许可
 
-界面的深色导航、蓝色选中标记、按颜色区分的指标和文档布局参考 [Argus](https://github.com/Ray-lea/Argus) 的 [GPUI 布局](https://github.com/Ray-lea/Argus/blob/v0.10.1/src-gpui/src/frontend/layout.rs) 和[主题实现](https://github.com/Ray-lea/Argus/blob/v0.10.1/src-gpui/src/frontend/theme.rs)。Rust 与 libmpv 集成及交互设计参考 [Lumiere](https://github.com/vgarleanu/lumiere) 和 [RVP](https://github.com/woffko/rvp)。zPlayer 的标志和首页文件夹为原创设计。
+界面的深色导航、蓝色选中标记、按颜色区分的指标和文档布局参考 [Argus](https://github.com/Ray-lea/Argus) 的 [GPUI 布局](https://github.com/Ray-lea/Argus/blob/v0.10.1/src-gpui/src/frontend/layout.rs) 和[主题实现](https://github.com/Ray-lea/Argus/blob/v0.10.1/src-gpui/src/frontend/theme.rs)。Rust 与 libmpv 集成及交互设计参考 [Lumiere](https://github.com/vgarleanu/lumiere) 和 [RVP](https://github.com/woffko/rvp)。zPlayer 的标志为原创设计。
 
-导航、工具栏和播放列表使用 [Microsoft Fluent System Icons](https://github.com/microsoft/fluentui-system-icons)（[MIT 许可](assets/Fluent-LICENSE.txt)）。图标已转换为矢量路径，无需安装图标字体。
+首页文件夹、导航、工具栏和播放列表使用 [Microsoft Fluent System Icons](https://github.com/microsoft/fluentui-system-icons)（[MIT 许可](assets/Fluent-LICENSE.txt)）。图标已转换为矢量路径，无需安装图标字体。
 
 zPlayer 源码按 [AGPL-3.0-only](LICENSE) 提供。第三方组件保留各自许可。Windows 包的 `licenses.zip` 内有构建信息和许可声明，`source.zip` 包含播放器源码。
 

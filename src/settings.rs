@@ -156,10 +156,8 @@ pub fn video_id(file: &str) -> Option<u64> {
     )
 }
 
-fn records(path: &Path) -> Vec<(u64, f64)> {
-    fs::read_to_string(path)
-        .unwrap_or_default()
-        .lines()
+fn records(data: &str) -> impl Iterator<Item = (u64, f64)> + '_ {
+    data.lines()
         .filter_map(|l| {
             let (key, pos) = l.split_once(' ')?;
             let t = pos.parse::<f64>().ok()?;
@@ -169,13 +167,12 @@ fn records(path: &Path) -> Vec<(u64, f64)> {
             Some((u64::from_str_radix(key, 16).ok()?, t))
         })
         .take(128)
-        .collect()
 }
 pub fn lookup(id: u64) -> Option<f64> {
-    records(&directory().ok()?.join("positions"))
-        .into_iter()
-        .find(|r| r.0 == id)
-        .map(|r| r.1)
+    // Most-recent first: don't allocate a table or parse older entries once
+    // the video has been found. This runs while the decoder waits to start.
+    let data = fs::read_to_string(directory().ok()?.join("positions")).ok()?;
+    records(&data).find(|r| r.0 == id).map(|r| r.1)
 }
 fn resumable(pos: f64, duration: f64) -> bool {
     pos.is_finite()
@@ -185,7 +182,7 @@ fn resumable(pos: f64, duration: f64) -> bool {
 }
 pub fn remember(id: u64, pos: f64, duration: f64) -> io::Result<()> {
     let path = directory()?.join("positions");
-    let mut entries = records(&path);
+    let mut entries: Vec<_> = records(&fs::read_to_string(&path).unwrap_or_default()).collect();
     let before = entries.len();
     entries.retain(|r| r.0 != id);
     if resumable(pos, duration) {
@@ -204,6 +201,17 @@ pub fn remember(id: u64, pos: f64, duration: f64) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn history_lookup_skips_bad_records_and_stops_at_limit() {
+        let data = format!(
+            "1 NaN\n2 1.0\nbad\nff 17.25\n{}ff 90.0\n",
+            "1 5.0\n".repeat(127)
+        );
+        assert_eq!(records(&data).count(), 128);
+        assert_eq!(records(&data).find(|r| r.0 == 255), Some((255, 17.25)));
+        assert_eq!(records(&data).last(), Some((1, 5.0)));
+    }
+
     #[test]
     fn round_trip_and_invalid_input() {
         let s = Settings {

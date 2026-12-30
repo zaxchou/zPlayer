@@ -135,6 +135,7 @@ pub enum Event {
     Restart,
     Change,
     QueueChange,
+    Motion,
     Action(String),
     #[cfg(windows)]
     Open(String),
@@ -280,6 +281,35 @@ impl Mpv {
         self.check(unsafe { (self.command)(self.ctx, pointers.as_ptr()) })
             .map_err(|e| format!("{}: {e}", args[0]))
     }
+    // mpv_command is synchronous. Borrow the painter's reusable buffer instead
+    // of cloning the entire overlay and allocating a Vec for every update.
+    pub fn overlay(&self, ass: &mut String, size: (i32, i32)) -> Result<(), String> {
+        let width = CString::new(size.0.to_string()).unwrap();
+        let height = CString::new(size.1.to_string()).unwrap();
+        ass.push('\0');
+        let result = match CStr::from_bytes_with_nul(ass.as_bytes()) {
+            Ok(data) => {
+                let args = [
+                    c"osd-overlay".as_ptr(),
+                    c"1".as_ptr(),
+                    c"ass-events".as_ptr(),
+                    data.as_ptr(),
+                    width.as_ptr(),
+                    height.as_ptr(),
+                    c"200".as_ptr(),
+                    ptr::null(),
+                ];
+                // SAFETY: all strings live until command returns. mpv does not
+                // retain the pointer array, which ends with the required null.
+                self.check(unsafe { (self.command)(self.ctx, args.as_ptr()) })
+                    .map_err(|e| format!("osd-overlay: {e}"))
+            }
+            Err(e) => Err(e.to_string()),
+        };
+        ass.pop();
+        result
+    }
+
     pub fn get(&self, key: &str) -> String {
         let key = CString::new(key).unwrap();
         unsafe {
@@ -323,6 +353,12 @@ impl Mpv {
     pub fn number(&self, key: &str) -> f64 {
         // Ask for MPV_FORMAT_DOUBLE directly, avoiding string formatting and parsing.
         let key = CString::new(key).unwrap();
+        self.read_number(&key)
+    }
+    pub fn time_pos(&self) -> f64 {
+        self.read_number(c"time-pos")
+    }
+    fn read_number(&self, key: &CStr) -> f64 {
         let mut value = 0_f64;
         let rc = unsafe {
             (self.get_property)(self.ctx, key.as_ptr(), 5, ptr::addr_of_mut!(value).cast())
@@ -375,7 +411,12 @@ impl Mpv {
                         };
                         Event::Action(action.into())
                     } else if msg.count == 1 {
-                        Event::Action(CStr::from_ptr(*msg.args).to_string_lossy().into_owned())
+                        let key = CStr::from_ptr(*msg.args);
+                        if key == c"move" {
+                            Event::Motion
+                        } else {
+                            Event::Action(key.to_string_lossy().into_owned())
+                        }
                     } else {
                         Event::Other
                     }

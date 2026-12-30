@@ -1,0 +1,14 @@
+[   5.819][d][cplayer] Run command: seek, flags=64, args=[target="16.470588", flags="absolute-percent+keyframes", legacy="unused"]
+[   5.862][v][cplayer] playback restart complete @ 0.000000, audio=eof, video=playing (paused)
+[   5.955][d][cplayer] Run command: seek, flags=64, args=[target="26.764706", flags="absolute-percent+keyframes", legacy="unused"]
+[   6.016][v][cplayer] playback restart complete @ 10.416667, audio=eof, video=playing (paused)
+[   6.106][d][cplayer] Run command: seek, flags=64, args=[target="36.960784", flags="absolute-percent+keyframes", legacy="unused"]
+[   6.149][v][cplayer] playback restart complete @ 10.416667, audio=eof, video=playing (paused)
+[   6.254][d][cplayer] Run command: seek, flags=64, args=[target="47.156863", flags="absolute-percent+keyframes", legacy="unused"]
+[   6.308][v][cplayer] playback restart complete @ 20.833333, audio=eof, video=playing (paused)
+[   6.403][d][cplayer] Run command: seek, flags=64, args=[target="57.450980", flags="absolute-percent+keyframes", legacy="unused"]
+[   6.469][v][cplayer] playback restart complete @ 20.833333, audio=eof, video=playing (paused)
+[   6.552][d][cplayer] Run command: seek, flags=64, args=[target="67.647059", flags="absolute-percent+keyframes", legacy="unused"]
+[   6.609][v][cplayer] playback restart complete @ 31.250000, audio=eof, video=playing (paused)
+[   7.384][d][cplayer] Run command: seek, flags=64, args=[target="67.647059", flags="absolute-percent+exact", legacy="unused"]
+[   7.456][v][cplayer] playback restart complete @ 33.833333, audio=eof, video=playing (paused)

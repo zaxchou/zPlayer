@@ -1,0 +1,6 @@
+[   1.015][v][vo/x11/x11] Dropping type: text/uri-list (text/uri-list)
+[   1.178][v][cplayer] playback restart complete @ 0.000000, audio=eof, video=playing
+[   2.026][v][vo/x11/x11] Dropping type: text/uri-list (text/uri-list)
+[   2.122][v][cplayer] playback restart complete @ 0.000000, audio=eof, video=playing
+[   2.892][v][vo/x11/x11] Dropping type: text/uri-list (text/uri-list)
+[   2.975][v][cplayer] playback restart complete @ 0.000000, audio=eof, video=playing

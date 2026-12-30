@@ -1,0 +1,15 @@
+binary | first frame (ms) | RSS (MiB) | CPU % (one core = 100)
+../scratch/v050 327 109.3 29.0
+target/release/zplayer 302 106.0 34.0
+target/release/zplayer 361 108.8 32.0
+../scratch/v050 326 112.0 41.3
+../scratch/v050 351 109.1 39.0
+target/release/zplayer 315 106.0 42.7
+target/release/zplayer 308 105.9 31.7
+../scratch/v050 290 108.9 37.7
+../scratch/v050 302 109.2 32.0
+target/release/zplayer 265 105.9 39.3
+target/release/zplayer 312 105.8 42.0
+../scratch/v050 399 109.2 31.7
+../scratch/v050 median 326.5 109.2 34.85
+target/release/zplayer median 310.0 105.95 36.65

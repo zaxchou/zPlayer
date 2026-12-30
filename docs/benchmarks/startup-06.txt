@@ -1,0 +1,43 @@
+binary | first frame (ms)
+../scratch/v050 286
+target/release/zplayer 267
+target/release/zplayer 305
+../scratch/v050 267
+../scratch/v050 241
+target/release/zplayer 304
+target/release/zplayer 249
+../scratch/v050 260
+../scratch/v050 237
+target/release/zplayer 242
+target/release/zplayer 252
+../scratch/v050 263
+../scratch/v050 236
+target/release/zplayer 266
+target/release/zplayer 331
+../scratch/v050 395
+../scratch/v050 347
+target/release/zplayer 256
+target/release/zplayer 254
+../scratch/v050 298
+../scratch/v050 265
+target/release/zplayer 237
+target/release/zplayer 257
+../scratch/v050 279
+../scratch/v050 265
+target/release/zplayer 258
+target/release/zplayer 297
+../scratch/v050 268
+../scratch/v050 247
+target/release/zplayer 270
+target/release/zplayer 272
+../scratch/v050 266
+../scratch/v050 261
+target/release/zplayer 349
+target/release/zplayer 266
+../scratch/v050 294
+../scratch/v050 246
+target/release/zplayer 242
+target/release/zplayer 290
+../scratch/v050 256
+../scratch/v050 median 265.0
+target/release/zplayer median 266.0

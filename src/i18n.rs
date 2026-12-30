@@ -13,6 +13,14 @@ impl Language {
                 "拖入多部影片可建立播放清單",
                 "Drop multiple videos to create a playlist",
             ),
+            "D3D11 零拷贝" => ("D3D11 零複製", "D3D11 zero-copy"),
+            "实验性 · 重启后生效" => {
+                ("實驗性 · 重啟後生效", "Experimental · Restart required")
+            }
+            "重启后生效，画面异常时请关闭零拷贝" => (
+                "重啟後生效，畫面異常時請關閉零複製",
+                "Restart to apply. Disable zero-copy if you see artifacts.",
+            ),
             "自动下载更新" => ("自動下載更新", "Auto-download updates"),
             "安装新版  F5" => ("安裝新版  F5", "Install update  F5"),
             "检查更新  F5" => ("檢查更新  F5", "Check for updates  F5"),

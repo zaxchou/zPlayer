@@ -41,6 +41,7 @@ pub struct Settings {
     pub resume: bool,
     pub repeat: bool,
     pub auto_update: bool,
+    pub zero_copy: bool,
     pub remember_volume: bool,
     pub volume: u8,
     pub jump: u8,
@@ -54,6 +55,7 @@ impl Default for Settings {
             resume: true,
             repeat: false,
             auto_update: true,
+            zero_copy: false,
             remember_volume: true,
             volume: 100,
             jump: 5,
@@ -70,6 +72,7 @@ impl Settings {
                 ("theme", "light") => s.light = true,
                 ("keyboard_toolbar", "true") => s.keyboard_toolbar = true,
                 ("resume", "false") => s.resume = false,
+                ("zero_copy", "true") => s.zero_copy = true,
                 ("auto_update", "false") => s.auto_update = false,
                 ("repeat", "true") => s.repeat = true,
                 ("remember_volume", "false") => s.remember_volume = false,
@@ -106,7 +109,7 @@ impl Settings {
             Language::English => "en",
         };
         format!(
-            "language={}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\n",
+            "language={}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\nzero_copy={}\n",
             lang,
             if self.light { "light" } else { "dark" },
             self.keyboard_toolbar,
@@ -115,7 +118,8 @@ impl Settings {
             self.remember_volume,
             self.volume,
             self.jump,
-            self.auto_update
+            self.auto_update,
+            self.zero_copy
         )
     }
     pub fn save(&self) -> io::Result<()> {
@@ -222,6 +226,7 @@ mod tests {
             jump: 10,
             repeat: true,
             auto_update: false,
+            zero_copy: true,
             keyboard_toolbar: true,
             remember_volume: false,
         };

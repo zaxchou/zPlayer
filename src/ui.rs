@@ -433,8 +433,8 @@ impl Ui {
         use crate::settings::Language::*;
         let x = self.page_center();
         let available = self.size.1 - if self.idle { 124 } else { 24 };
-        let rows = if cfg!(windows) { 6 } else { 5 };
-        let pitch = ((available - 68) / rows).clamp(44, 60);
+        let rows = if cfg!(windows) { 7 } else { 5 };
+        let pitch = ((available - 68) / rows).clamp(38, 60);
         let height = 68 + pitch * rows;
         let top = (self.size.1 - height) / 2 + if self.idle { 14 } else { 0 };
         let panel = Rect(x - 308, top, 616, height);
@@ -513,7 +513,7 @@ impl Ui {
             ),
             ("单片循环", "repeat", self.prefs.repeat),
             #[cfg(windows)]
-            ("自动下载更新", "auto-update", self.prefs.auto_update),
+            ("D3D11 零拷贝", "zero-copy", self.prefs.zero_copy),
         ]
         .into_iter()
         .enumerate()
@@ -530,8 +530,17 @@ impl Ui {
         }
         #[cfg(windows)]
         {
-            self.panel(Rect(x - 282, row_y(5) - pitch / 2, 564, 1), 0, Edge, 0);
-            let b = Rect(x + 18, row_y(5) - 19, 264, 38);
+            self.left(x + 18, row_y(5), 18, Muted, "实验性 · 重启后生效");
+            let row = row_y(6);
+            let r = Rect(x - 290, row - 19, 280, 38);
+            self.targets.push((r, Action::Key("auto-update")));
+            if r.has(self.mouse) {
+                self.panel(r, 8, Hover, 0);
+            }
+            self.left(x - 282, row, 21, Text, "自动下载更新");
+            self.switch(x - 18, row, self.prefs.auto_update);
+            self.panel(Rect(x - 282, row_y(6) - pitch / 2, 564, 1), 0, Edge, 0);
+            let b = Rect(x + 18, row_y(6) - 19, 264, 38);
             self.surface(b, 8);
             self.button(b, self.updater.button(), Action::Key("update"), false);
             if !self.updater.ready() && !self.updater.status.is_empty() {
@@ -543,6 +552,15 @@ impl Ui {
     fn metrics(&mut self, m: &Mpv) {
         let w = self.size.0;
         let hw = m.get("hwdec-current");
+        #[cfg(windows)]
+        let hw = if hw == "d3d11va"
+            && m.yes("options/d3d11va-zero-copy")
+            && crate::playback::surface(m) == "d3d11"
+        {
+            "D3D11 ZC".to_string()
+        } else {
+            hw
+        };
         let values = [
             (
                 "分辨率",

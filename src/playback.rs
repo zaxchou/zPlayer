@@ -24,7 +24,10 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
     {
         // WineD3D can accept a D3D11 swap chain but corrupt the actual video.
         // Explicit backend choices still win under Wine.
-        let wine = !o.zero_copy && !o.low_latency && !o.auto_hwdec && crate::platform::is_wine();
+        let wine = o.zero_copy != Some(true)
+            && !o.low_latency
+            && !o.auto_hwdec
+            && crate::platform::is_wine();
         m.option("vo", "gpu,direct3d")?;
         // Use linear texture filtering to reduce intermediate scaling passes.
         // The default high-quality scaler can allocate several full-size surfaces.
@@ -51,7 +54,11 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
                 // surfaces and its driver-dependent allocation policy intact.
                 m.option("swapchain-depth", "1")?;
             }
-            if o.zero_copy {
+            if o.zero_copy == Some(true) {
+                // Load only the native mapper on the renderer's device. A
+                // decoder fallback can still use ordinary software frames.
+                m.option("gpu-context", "d3d11")?;
+                m.option("gpu-hwdec-interop", "d3d11va")?;
                 // Sampling decoder surfaces directly is driver dependent.
                 m.option("d3d11va-zero-copy", "yes")?;
             }
@@ -79,6 +86,20 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
         m.option("vo", "gpu,xv,x11")?;
     }
     m.option("hwdec", if o.software { "no" } else { "auto-safe" })
+}
+
+// A configured option alone proves neither hardware decoding nor a direct
+// path to the VO. Report the observed hardware surface, not a GPU copy count.
+#[cfg(windows)]
+pub fn surface(m: &Mpv) -> &'static str {
+    if m.get("hwdec-current") == "d3d11va"
+        && m.get("current-vo") == "gpu"
+        && m.get("video-out-params/pixelformat") == "d3d11"
+    {
+        "d3d11"
+    } else {
+        "other"
+    }
 }
 
 fn threads(pixels: f64, fps: f64, speed: f64, h264: bool) -> &'static str {

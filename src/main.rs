@@ -24,7 +24,7 @@ struct Options {
     new_window: bool,
     #[cfg(windows)]
     quality: bool,
-    zero_copy: bool,
+    zero_copy: Option<bool>,
     low_latency: bool,
     auto_hwdec: bool,
     measure: bool,
@@ -42,7 +42,13 @@ impl Options {
                 "--quality" => o.quality = true,
                 "--new-window" => o.new_window = true,
                 "--software" => o.software = true,
-                "--zero-copy" => o.zero_copy = true,
+                "--zero-copy" | "--no-zero-copy" => {
+                    let enabled = arg == "--zero-copy";
+                    if o.zero_copy.is_some_and(|old| old != enabled) {
+                        return Err("不能同时启用和关闭零拷贝".into());
+                    }
+                    o.zero_copy = Some(enabled);
+                }
                 "--low-latency" => o.low_latency = true,
                 "--auto-hwdec" => o.auto_hwdec = true,
                 "--measure" => o.measure = true,
@@ -62,7 +68,7 @@ impl Options {
                 _ => return Err(format!("无法识别的参数 {arg}")),
             }
         }
-        if (o.zero_copy || o.low_latency)
+        if (o.zero_copy.is_some() || o.low_latency)
             && (!cfg!(windows) || o.software || o.auto_hwdec || o.headless)
         {
             return Err("--zero-copy 和 --low-latency 仅支持 Windows D3D11 播放".into());
@@ -299,6 +305,13 @@ impl Ui {
                     self.list.looping = looping;
                 }
                 "escape" if self.list.open => self.list.show(m, false),
+                #[cfg(windows)]
+                "zero-copy" => {
+                    self.prefs.zero_copy = !self.prefs.zero_copy;
+                    if self.save(m) {
+                        toast(m, self.prefs.lang.tr("重启后生效，画面异常时请关闭零拷贝"));
+                    }
+                }
                 #[cfg(windows)]
                 "auto-update" => {
                     self.prefs.auto_update = !self.prefs.auto_update;
@@ -595,7 +608,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         || opts.probe
         || opts.software
         || opts.auto_hwdec
-        || opts.zero_copy
+        || opts.zero_copy.is_some()
         || opts.low_latency
         || opts.speed.is_some()
         || opts.sub.is_some());
@@ -608,6 +621,22 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     {
         return Ok(());
     }
+    let interactive = !opts.probe && !opts.measure;
+    let mut ui = Ui::default();
+    ui.idle = opts.file.is_none();
+    #[cfg(windows)]
+    if interactive {
+        // The D3D11 surface mapper reads this option at device creation.
+        ui.prefs = settings::Settings::load();
+        if ui.prefs.zero_copy
+            && opts.zero_copy.is_none()
+            && !opts.software
+            && !opts.auto_hwdec
+            && !platform::is_wine()
+        {
+            opts.zero_copy = Some(true);
+        }
+    }
     let mut m = setup(&opts)?;
     #[cfg(windows)]
     let inbox = if reuse {
@@ -615,11 +644,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     } else {
         None
     };
-    let mut ui = Ui::default();
-    ui.idle = opts.file.is_none();
-    let interactive = !opts.probe && !opts.measure;
     if interactive {
-        ui.prefs = settings::Settings::load();
+        #[cfg(not(windows))]
+        {
+            ui.prefs = settings::Settings::load();
+        }
         #[cfg(windows)]
         ui.updater.arm(ui.prefs.auto_update);
         if ui.prefs.remember_volume && ui.prefs.volume != 100 {
@@ -851,6 +880,12 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     if opts.measure {
                         started = Some(Instant::now());
                         let ms = start.elapsed().as_secs_f64() * 1000.;
+                        #[cfg(windows)]
+                        print!(
+                            "zero_copy_requested={} surface={} ",
+                            m.yes("options/d3d11va-zero-copy"),
+                            playback::surface(&m)
+                        );
                         println!(
                             "restart_ms={ms:.2} width={} height={} vo={} hwdec={} swapchain_depth={} pixel_format={}",
                             m.get("width"),
@@ -994,6 +1029,9 @@ mod tests {
     #[test]
     fn cli_validates_speed_and_arguments() {
         for arg in [
+            "--no-zero-copy --zero-copy a.mp4",
+            "--zero-copy --software a.mp4",
+            "--zero-copy --auto-hwdec a.mp4",
             "--low-latency --software a.mp4",
             "--low-latency --auto-hwdec a.mp4",
             "--low-latency --probe --headless a.mp4",

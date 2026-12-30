@@ -20,9 +20,11 @@ def check(exe, directory):
         return
     # The hosted VM may have no usable graphics adapter. Report separately
     # from the required decode tests. Never interpret a null VO as hardware.
-    # Compare both queue depths with the same display and driver.
+    # Compare the native D3D11 mapper settings with the same display and driver.
     for index, video in enumerate(clips):
-        modes = [[], ['--low-latency']]
+        modes = [[], ['--zero-copy']]
+        if index == 0:
+            modes.append(['--low-latency'])
         for flags in (modes if index % 2 == 0 else reversed(modes)):
             measure(exe, video, flags)
 
@@ -34,8 +36,12 @@ def measure(exe, video, flags):
         print(video.stem, *flags, result.stdout.strip(), flush=True)
         if result.returncode or 'play_s=' not in result.stdout:
             print('::warning::Windowed playback unavailable', result.stderr[:200])
-        elif flags and 'swapchain_depth=1 ' not in result.stdout:
+        elif '--low-latency' in flags and 'swapchain_depth=1 ' not in result.stdout:
             raise RuntimeError('Low latency presentation queue was not configured')
+        elif f'zero_copy_requested={str("--zero-copy" in flags).lower()} ' not in result.stdout:
+            raise RuntimeError('D3D11 mapper configuration mismatch')
+        elif 'hwdec=no ' in result.stdout and 'surface=d3d11 ' in result.stdout:
+            raise RuntimeError('Incorrect hardware surface report')
     except subprocess.TimeoutExpired:
         print(f'::warning::Windowed playback timed out for {video.name}')
 

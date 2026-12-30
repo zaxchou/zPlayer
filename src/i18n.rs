@@ -5,6 +5,14 @@ impl Language {
             return text;
         }
         let (tw, en) = match text {
+            "配色文件" => ("配色檔案", "Skin folder"),
+            "配色已刷新" => ("配色已重新整理", "Colors reloaded"),
+            "无法打开配色文件夹" => ("無法開啟配色資料夾", "Cannot open the skin folder"),
+            "无法读取配色文件" => ("無法讀取配色檔案", "Cannot read skin.ini"),
+            "拖入多个视频可创建播放列表" => (
+                "拖入多部影片可建立播放清單",
+                "Drop multiple videos to create a playlist",
+            ),
             "自动下载更新" => ("自動下載更新", "Auto-download updates"),
             "安装新版  F5" => ("安裝新版  F5", "Install update  F5"),
             "检查更新  F5" => ("檢查更新  F5", "Check for updates  F5"),

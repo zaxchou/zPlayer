@@ -2,7 +2,10 @@
 mod home;
 mod icons;
 mod queue;
+mod skin;
 use crate::mpv::Mpv;
+use skin::Paint::{self, *};
+use std::cell::OnceCell;
 use std::fmt::Write;
 
 pub const SPEEDS: [f64; 12] = [
@@ -56,17 +59,6 @@ impl Rect {
     }
 }
 
-// libass colors are BBGGRR.
-const EDGE: &str = "484037";
-const SELECTED: &str = "493B2C";
-const PURPLE: &str = "FFA995";
-const GREEN: &str = "ACC963";
-const INK: &str = "211B18";
-const PANEL: &str = "2D2622";
-const BLUE: &str = "FFC945";
-const WHITE: &str = "FCF8F6";
-const MUTED: &str = "BFB4AC";
-const HOVER: &str = "48413B";
 pub fn font() -> &'static str {
     #[cfg(windows)]
     {
@@ -143,6 +135,7 @@ pub struct Ui {
     pub visible: bool,
     pub dragging: bool,
     pub preview_at: Option<std::time::Instant>,
+    skin: OnceCell<skin::Skin>,
     pub prefs: crate::settings::Settings,
     pub settings: bool,
     #[cfg(windows)]
@@ -214,32 +207,41 @@ impl Ui {
             (y * self.size.1 as f64 / h) as i32,
         );
     }
-    fn color<'a>(&self, c: &'a str) -> &'a str {
-        if !self.prefs.light {
-            return c;
-        }
-        match c {
-            INK => "FBF5F4",
-            PANEL => "FFFCFC",
-            EDGE => "EAE1DE",
-            SELECTED => "FDEBDC",
-            PURPLE => "DF4F77",
-            GREEN => "65830F",
-            WHITE => "2D2118",
-            MUTED => "735F50",
-            HOVER => "F3EAE3",
-            BLUE => "D65A1B",
-            "543D25" => "FFEAD5",
-            "696058" => "D9CFC6",
-            "88A9FF" => "3B38A5",
-            _ => c,
-        }
+    pub fn edit_skin(&self) -> std::io::Result<()> {
+        skin::open_folder()
     }
-    fn icon(&mut self, cx: i32, cy: i32, color: &str, path: &str) {
+
+    pub fn reload_skin(&mut self) -> std::io::Result<()> {
+        self.skin = OnceCell::from(skin::Skin::load()?);
+        Ok(())
+    }
+
+    fn rgb(&self, color: Paint) -> u32 {
+        // Delay file access until a visible UI is requested, including direct video opens.
+        self.skin
+            .get_or_init(|| skin::Skin::load().unwrap_or_else(|_| skin::Skin::builtin()))
+            .rgb(self.prefs.light, color)
+    }
+
+    fn color(&self, color: Paint) -> u32 {
+        // libass encodes colors as BBGGRR.
+        self.rgb(color).swap_bytes() >> 8
+    }
+
+    fn blend(&self, from: Paint, to: Paint, percent: u32) -> Paint {
+        let (a, b) = (self.rgb(from), self.rgb(to));
+        let mix = |shift: u32| {
+            ((((a >> shift) & 255) * (100 - percent) + ((b >> shift) & 255) * percent) / 100)
+                << shift
+        };
+        Fixed(mix(16) | mix(8) | mix(0))
+    }
+
+    fn icon(&mut self, cx: i32, cy: i32, color: Paint, path: &str) {
         let color = self.color(color);
         let _ = writeln!(
             self.ass,
-            r"{{\an7\pos({},{})\bord0\shad0\1c&H{color}&\p4}}{path}",
+            r"{{\an7\pos({},{})\bord0\shad0\1c&H{color:06X}&\p4}}{path}",
             cx - 12,
             cy - 12
         );
@@ -248,84 +250,99 @@ impl Ui {
     fn switch(&mut self, right: i32, cy: i32, on: bool) {
         let r = Rect(right - 42, cy - 11, 42, 22);
         if on {
-            self.panel(r, 11, BLUE, 0);
-            self.circle(right - 11, cy, 7, INK);
+            self.panel(r, 11, Accent, 0);
+            self.circle(right - 11, cy, 7, OnAccent);
         } else {
-            self.panel(r, 11, MUTED, 0);
-            self.panel(r.inset(1), 10, PANEL, 0);
-            self.circle(right - 31, cy, 7, MUTED);
+            self.panel(r, 11, Muted, 0);
+            self.panel(r.inset(1), 10, Surface, 0);
+            self.circle(right - 31, cy, 7, Muted);
         }
     }
 
-    fn path(&mut self, x: i32, y: i32, color: &str, alpha: u8, path: &str) {
+    fn path(&mut self, x: i32, y: i32, color: Paint, alpha: u8, path: &str) {
         let color = self.color(color);
         let _ = writeln!(
             self.ass,
-            r"{{\an7\pos({x},{y})\bord0\shad0\1c&H{color}&\alpha&H{alpha:02X}&\p1}}{path}"
+            r"{{\an7\pos({x},{y})\bord0\shad0\1c&H{color:06X}&\alpha&H{alpha:02X}&\p1}}{path}"
         );
     }
-    fn panel(&mut self, Rect(x, y, w, h): Rect, r: i32, color: &str, alpha: u8) {
+    fn panel(&mut self, Rect(x, y, w, h): Rect, r: i32, color: Paint, alpha: u8) {
         let color = self.color(color);
         let (u, v) = (w - r, h - r);
         let t = (r * 45 + 50) / 100;
         let (b, c) = (w - t, h - t);
         let _ = writeln!(
             self.ass,
-            r"{{\an7\pos({x},{y})\bord0\shad0\1c&H{color}&\alpha&H{alpha:02X}&\p1}}m {r} 0 l {u} 0 b {b} 0 {w} {t} {w} {r} l {w} {v} b {w} {c} {b} {h} {u} {h} l {r} {h} b {t} {h} 0 {c} 0 {v} l 0 {r} b 0 {t} {t} 0 {r} 0"
+            r"{{\an7\pos({x},{y})\bord0\shad0\1c&H{color:06X}&\alpha&H{alpha:02X}&\p1}}m {r} 0 l {u} 0 b {b} 0 {w} {t} {w} {r} l {w} {v} b {w} {c} {b} {h} {u} {h} l {r} {h} b {t} {h} 0 {c} 0 {v} l 0 {r} b 0 {t} {t} 0 {r} 0"
         );
     }
-    fn circle(&mut self, x: i32, y: i32, r: i32, color: &str) {
+    fn circle(&mut self, x: i32, y: i32, r: i32, color: Paint) {
         self.panel(Rect(x - r, y - r, 2 * r, 2 * r), r, color, 0);
     }
-    fn left(&mut self, x: i32, y: i32, size: i32, color: &str, text: &str) {
+    fn left(&mut self, x: i32, y: i32, size: i32, color: Paint, text: &str) {
         let color = self.color(color);
         let text = self.prefs.lang.tr(text);
         let family = font();
         let _ = writeln!(
             self.ass,
-            r"{{\an4\pos({x},{y})\fn{family}\fs{size}\bord0\shad0\1c&H{color}&\q2}}{text}"
+            r"{{\an4\pos({x},{y})\fn{family}\fs{size}\bord0\shad0\1c&H{color:06X}&\q2}}{text}"
         );
     }
-    fn label(&mut self, x: i32, y: i32, size: i32, color: &str, text: &str) {
+    fn label(&mut self, x: i32, y: i32, size: i32, color: Paint, text: &str) {
         let color = self.color(color);
         let text = self.prefs.lang.tr(text);
         let family = font();
         let _ = writeln!(
             self.ass,
-            r"{{\an5\pos({x},{y})\fn{family}\fs{size}\bord0\shad0\1c&H{color}&\q2}}{text}"
+            r"{{\an5\pos({x},{y})\fn{family}\fs{size}\bord0\shad0\1c&H{color:06X}&\q2}}{text}"
         );
     }
     fn button(&mut self, r: Rect, text: &str, action: Action<'static>, selected: bool) {
         self.targets.push((r, action));
         if r.has(self.mouse) || selected {
-            self.panel(r, 8, HOVER, 0)
+            self.panel(r, 8, if selected { Selected } else { Hover }, 0)
         }
         self.label(
             r.0 + r.2 / 2,
             r.1 + r.3 / 2,
             23,
-            if selected { BLUE } else { WHITE },
+            if selected { Accent } else { Text },
             text,
         );
     }
     fn surface(&mut self, r: Rect, radius: i32) {
-        self.panel(r, radius, EDGE, 0);
-        self.panel(r.inset(1), radius - 1, PANEL, 0);
+        self.panel(r, radius, Edge, 0);
+        self.panel(r.inset(1), radius - 1, Surface, 0);
     }
+    fn floating(&mut self, r: Rect, radius: i32) {
+        // One soft lower edge and a thin outline, with no per-frame backdrop blur.
+        let Rect(x, y, w, h) = r;
+        self.panel(
+            Rect(x, y + 3, w, h),
+            radius,
+            Fixed(0x071933),
+            if self.idle { 244 } else { 199 },
+        );
+        self.surface(r, radius);
+    }
+
     fn shortcuts(&mut self) {
         let x = self.page_center();
-        let y = self.size.1 / 2 + if self.idle { 11 } else { 0 } - 20;
-        let panel = Rect(x - 308, y - 122, 616, 284);
-        self.surface(panel, 12);
+        let pitch = ((self.size.1 - if self.idle { 236 } else { 136 }) / 6).clamp(29, 46);
+        let extra = (pitch - 29) * 6;
+        let y = (self.size.1 - extra) / 2 + if self.idle { 14 } else { 0 } - 20;
+        let panel = Rect(x - 308, y - 122, 616, 284 + extra);
+        self.floating(panel, 16);
         self.targets.push((panel, Action::Key("close")));
-        self.left(x - 282, y - 94, 24, WHITE, "{\\b1}快捷键与设置");
+        self.icon(x - 270, y - 94, Accent, icons::KEYBOARD);
+        self.left(x - 246, y - 94, 24, Text, "{\\b1}快捷键与设置");
         self.button(
             Rect(x + 174, y - 115, 120, 42),
             "关闭  F1",
             Action::Key("help"),
             false,
         );
-        self.panel(Rect(x - 282, y - 70, 564, 1), 0, HOVER, 0);
+        self.panel(Rect(x - 282, y - 70, 564, 1), 0, Hover, 0);
         for (i, (name, key)) in [
             ("打开视频", "Ctrl + O"),
             ("播放 / 暂停", "Space"),
@@ -344,37 +361,44 @@ impl Ui {
         .enumerate()
         {
             let x = x - 282 + (i as i32 / 6) * 296;
-            let y = y - 53 + (i as i32 % 6) * 29;
-            self.left(x, y, 21, MUTED, name);
-            self.surface(Rect(x + 182, y - 12, 86, 24), 6);
-            self.label(x + 225, y, 20, BLUE, key);
+            let y = y - 53 + (pitch - 29) / 2 + (i as i32 % 6) * pitch;
+            self.left(x, y, 21, Muted, name);
+            self.panel(Rect(x + 182, y - 12, 86, 24), 6, Canvas, 0);
+            self.label(x + 225, y, 20, Accent, key);
         }
+        let y = y + extra;
         let row = Rect(x - 293, y + 113, 586, 42);
         self.targets.push((row, Action::Key("keyboard-toolbar")));
-        self.panel(Rect(x - 282, y + 111, 564, 1), 0, HOVER, 0);
+        self.panel(Rect(x - 282, y + 111, 564, 1), 0, Hover, 0);
         if row.has(self.mouse) {
-            self.panel(row, 8, HOVER, 0);
+            self.panel(row, 8, Hover, 0);
         }
-        self.left(x - 282, y + 134, 21, WHITE, "键盘操作时隐藏工具栏");
-        self.left(x + 183, y + 134, 20, MUTED, "F3");
+        self.left(x - 282, y + 134, 21, Text, "键盘操作时隐藏工具栏");
+        self.left(x + 183, y + 134, 20, Muted, "F3");
         self.switch(x + 282, y + 134, !self.prefs.keyboard_toolbar);
     }
 
     fn preferences_row(&mut self, r: Rect, items: &[(&str, &'static str, bool)]) {
-        self.panel(r, 9, INK, 0);
+        self.panel(r, 9, Canvas, 0);
         for (i, &(name, key, active)) in items.iter().enumerate() {
             let cell = r.column(i, items.len());
             self.targets.push((cell, Action::Key(key)));
             if active {
                 self.surface(cell.inset(2), 7);
+                self.panel(
+                    Rect(cell.0 + cell.2 / 2 - 10, cell.1 + cell.3 - 5, 20, 3),
+                    2,
+                    Accent,
+                    0,
+                );
             } else if cell.has(self.mouse) {
-                self.panel(cell.inset(2), 7, HOVER, 0);
+                self.panel(cell.inset(2), 7, Hover, 0);
             }
             self.label(
                 cell.0 + cell.2 / 2,
                 cell.1 + cell.3 / 2,
                 21,
-                if active { BLUE } else { MUTED },
+                if active { Accent } else { Muted },
                 name,
             );
         }
@@ -383,26 +407,53 @@ impl Ui {
     fn preferences(&mut self) {
         use crate::settings::Language::*;
         let x = self.page_center();
-        let y = self.size.1 / 2 + if self.idle { 11 } else { 0 };
-        let extra = if cfg!(windows) { 52 } else { 0 };
-        let y = y - extra / 2;
-        let panel = Rect(x - 308, y - 138, 616, 276 + extra);
-        self.surface(panel, 12);
+        let available = self.size.1 - if self.idle { 124 } else { 24 };
+        let rows = if cfg!(windows) { 6 } else { 5 };
+        let pitch = ((available - 68) / rows).clamp(44, 60);
+        let height = 68 + pitch * rows;
+        let top = (self.size.1 - height) / 2 + if self.idle { 14 } else { 0 };
+        let panel = Rect(x - 308, top, 616, height);
+        let header = top + 28;
+        let row_y = |row: i32| top + 56 + pitch * row + pitch / 2;
+        self.floating(panel, 16);
         self.targets.push((panel, Action::Key("close")));
-        self.left(x - 282, y - 112, 25, WHITE, "设置");
+        self.icon(x - 270, header, Accent, icons::SETTINGS);
+        self.left(x - 246, header, 25, Text, "设置");
+        let skin_button = Rect(x - 25, header - 18, 140, 36);
+        let reload = Rect(x + 119, header - 18, 64, 36);
+        for (r, action, icon, label) in [
+            (skin_button, "edit-skin", icons::COLOR, "配色文件"),
+            (reload, "reload-skin", icons::ARROW_SYNC, "F6"),
+        ] {
+            self.targets.push((r, Action::Key(action)));
+            if r.has(self.mouse) {
+                self.panel(r, 8, Hover, 0);
+            }
+            self.icon(r.0 + 18, header, Accent, icon);
+            self.left(r.0 + 36, header, 19, Muted, label);
+        }
         self.button(
-            Rect(x + 176, y - 133, 120, 42),
+            Rect(x + 190, header - 18, 104, 36),
             "关闭  F4",
             Action::Key("settings"),
             false,
         );
-        self.panel(Rect(x - 282, y - 91, 564, 1), 0, EDGE, 0);
-        for (i, label) in ["界面语言", "主题", "跳转步长"].into_iter().enumerate() {
-            self.left(x - 282, y - 67 + i as i32 * 43, 21, MUTED, label);
+        self.panel(Rect(x - 282, top + 55, 564, 1), 0, Edge, 0);
+        for (i, (label, icon)) in [
+            ("界面语言", icons::TRANSLATE),
+            ("主题", icons::DARK_THEME),
+            ("跳转步长", icons::FAST_FORWARD),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let cy = row_y(i as i32);
+            self.icon(x - 270, cy, Muted, icon);
+            self.left(x - 246, cy, 21, Text, label);
         }
         let lang = self.prefs.lang;
         self.preferences_row(
-            Rect(x - 92, y - 86, 374, 38),
+            Rect(x - 92, row_y(0) - 19, 374, 38),
             &[
                 ("简体中文", "hans", lang == Hans),
                 ("繁體中文", "hant", lang == Hant),
@@ -410,7 +461,7 @@ impl Ui {
             ],
         );
         self.preferences_row(
-            Rect(x - 92, y - 43, 374, 38),
+            Rect(x - 92, row_y(1) - 19, 374, 38),
             &[
                 ("深色", "dark", !self.prefs.light),
                 ("浅色", "light", self.prefs.light),
@@ -418,7 +469,7 @@ impl Ui {
         );
         let jump = self.prefs.jump;
         self.preferences_row(
-            Rect(x - 92, y, 374, 38),
+            Rect(x - 92, row_y(2) - 19, 374, 38),
             &[
                 ("3 s", "s3", jump == 3),
                 ("5 s", "s5", jump == 5),
@@ -426,7 +477,7 @@ impl Ui {
                 ("30 s", "s30", jump == 30),
             ],
         );
-        self.panel(Rect(x - 282, y + 43, 564, 1), 0, HOVER, 0);
+        self.panel(Rect(x - 282, row_y(3) - pitch / 2, 564, 1), 0, Hover, 0);
         for (i, (name, k, on)) in [
             ("记住播放位置", "resume", self.prefs.resume),
             ("记住音量", "remember-volume", self.prefs.remember_volume),
@@ -443,23 +494,23 @@ impl Ui {
         .enumerate()
         {
             let left = x - 282 + i as i32 % 2 * 300;
-            let row = y + if i == 4 { 160 } else { 68 + i as i32 / 2 * 42 };
+            let row = row_y(3 + i as i32 / 2);
             let r = Rect(left - 8, row - 19, 280, 38);
             self.targets.push((r, Action::Key(k)));
             if r.has(self.mouse) {
-                self.panel(r, 8, HOVER, 0);
+                self.panel(r, 8, Hover, 0);
             }
-            self.left(left, row, 21, WHITE, name);
+            self.left(left, row, 21, Text, name);
             self.switch(left + 264, row, on);
         }
         #[cfg(windows)]
         {
-            self.panel(Rect(x - 282, y + 132, 564, 1), 0, EDGE, 0);
-            let b = Rect(x + 18, y + 139, 264, 42);
+            self.panel(Rect(x - 282, row_y(5) - pitch / 2, 564, 1), 0, Edge, 0);
+            let b = Rect(x + 18, row_y(5) - 19, 264, 38);
             self.surface(b, 8);
             self.button(b, self.updater.button(), Action::Key("update"), false);
-            if !self.updater.status.is_empty() {
-                self.label(x + 42, y - 112, 18, BLUE, self.updater.status);
+            if !self.updater.ready() && !self.updater.status.is_empty() {
+                self.label(x - 126, header, 16, Accent, self.updater.status);
             }
         }
     }
@@ -471,7 +522,7 @@ impl Ui {
             (
                 "分辨率",
                 format!("{} × {}", m.get("width"), m.get("height")),
-                BLUE,
+                Accent,
             ),
             (
                 "解码",
@@ -480,42 +531,42 @@ impl Ui {
                 } else {
                     plain(&hw)
                 },
-                "FFC7BA",
+                Purple,
             ),
             (
                 "源帧率",
                 format!("{:.2} fps", m.number("container-fps")),
-                "80D5FF",
+                Fixed(0xFFD580),
             ),
-            ("输出丢帧", m.get("frame-drop-count"), "A7DB67"),
+            ("输出丢帧", m.get("frame-drop-count"), Green),
             #[cfg(windows)]
             (
                 "CPU",
                 self.resources
                     .map_or_else(|| "…".into(), |(v, _)| format!("{v:.1}%")),
-                "DC94FF",
+                Fixed(0xFF94DC),
             ),
             #[cfg(windows)]
             (
                 "工作集",
                 self.resources
                     .map_or_else(|| "…".into(), |(_, v)| format!("{v:.0} MiB")),
-                "CDD3A2",
+                Fixed(0xA2D3CD),
             ),
         ];
         let n = values.len() as i32;
         let panel = Rect(16, 16, w - 32, 88);
-        self.panel(panel, 12, INK, 8);
+        self.floating(panel, 16);
         self.targets.push((panel, Action::Key("info")));
         for (i, (key, value, color)) in values.iter().enumerate() {
-            let x = 16 + i as i32 * (w - 32) / n;
+            let x = panel.column(i, values.len()).0;
             if i > 0 {
-                self.panel(Rect(x, 32, 1, 56), 0, HOVER, 0);
+                self.panel(Rect(x, 36, 1, 48), 0, Edge, 0);
             }
             let x = x + if w < 880 { 9 } else { 20 };
-            self.circle(x + 4, 43, 4, color);
-            self.left(x + 18, 43, if w < 880 { 16 } else { 19 }, MUTED, key);
-            self.left(x, 76, ((w - 32) / n / 6).clamp(15, 27), WHITE, value);
+            self.circle(x + 4, 43, 4, *color);
+            self.left(x + 18, 43, if w < 880 { 16 } else { 19 }, Muted, key);
+            self.left(x, 76, ((w - 32) / n / 6).clamp(15, 27), Text, value);
         }
     }
     fn controls(&mut self, m: &Mpv) {
@@ -536,7 +587,10 @@ impl Ui {
         };
         let speed = m.controls.speed;
         let paused = m.controls.paused || m.controls.ended;
-        self.surface(Rect(16, h - 116, w - 32, 100), 16);
+        self.floating(Rect(16, h - 116, w - 32, 100), 20);
+        if !layout.compact {
+            self.panel(Rect(tools[1].0 - 4, row - 11, 1, 22), 0, Edge, 0);
+        }
         self.targets.push((bar, Action::Seek(0.)));
         let played = if duration > 0. {
             (bar.2 as f64 * (pos / duration).clamp(0., 1.)) as i32
@@ -552,14 +606,14 @@ impl Ui {
         self.panel(
             Rect(bar.0, track_y - thick / 2, bar.2, thick),
             thick / 2,
-            "696058",
+            Track,
             0,
         );
         if played >= thick {
             self.panel(
                 Rect(bar.0, track_y - thick / 2, played, thick),
                 thick / 2,
-                BLUE,
+                Accent,
                 0,
             )
         }
@@ -568,26 +622,35 @@ impl Ui {
         } else {
             7
         };
-        self.circle(bar.0 + played, track_y, radius + 2, PANEL);
-        self.circle(bar.0 + played, track_y, radius, BLUE);
+        self.circle(bar.0 + played, track_y, radius + 2, Surface);
+        self.circle(bar.0 + played, track_y, radius, Accent);
         if (self.dragging || bar.has(self.mouse)) && self.menu == Menu::Closed {
             let x = self.mouse.0.clamp(76, w - 76);
-            self.panel(Rect(x - 58, h - 235, 116, 38), 10, INK, 0);
+            self.panel(Rect(x - 58, h - 235, 116, 38), 10, Canvas, 0);
             self.label(
                 x,
                 h - 216,
                 22,
-                WHITE,
+                Text,
                 &clock(duration * self.seek_percent() / 100.),
             );
         }
         self.targets.push((play, Action::Key("play")));
         let cx = play.0 + play.2 / 2;
-        self.circle(cx, row, 23, if play.has(self.mouse) { WHITE } else { BLUE });
+        self.circle(
+            cx,
+            row,
+            23,
+            if play.has(self.mouse) {
+                self.blend(Accent, Text, 18)
+            } else {
+                Accent
+            },
+        );
         self.icon(
             cx,
             row,
-            INK,
+            OnAccent,
             if paused { icons::PLAY } else { icons::PAUSE },
         );
         let compact = layout.compact;
@@ -629,14 +692,14 @@ impl Ui {
             let hovered = rect.has(self.mouse);
             self.targets.push((rect, Action::Key(key)));
             if selected || hovered {
-                self.panel(rect, 9, if selected { SELECTED } else { HOVER }, 0);
+                self.panel(rect, 9, if selected { Selected } else { Hover }, 0);
             } else if key == "speed" {
                 self.surface(rect, 9);
             }
             let color = if selected || key == "speed" {
-                BLUE
+                Accent
             } else {
-                WHITE
+                Text
             };
             if key == "speed" {
                 self.label(middle, row, 22, color, title);
@@ -666,30 +729,30 @@ impl Ui {
                     if show_time { hint_left } else { cx + 44 },
                     row,
                     20,
-                    BLUE,
+                    Accent,
                     hint,
                 );
             }
         }
         if show_time {
-            let muted_color = self.color(MUTED);
+            let muted_color = self.color(Muted);
             let stamp = if compact && duration >= 3600. {
                 clock(pos)
             } else {
                 format!(
-                    "{}  {{\\1c&H{muted_color}&}}/  {}",
+                    "{}  {{\\1c&H{muted_color:06X}&}}/  {}",
                     clock(pos),
                     clock(duration)
                 )
             };
-            self.left(cx + 44, row, if compact { 20 } else { 22 }, WHITE, &stamp);
+            self.left(cx + 44, row, if compact { 20 } else { 22 }, Text, &stamp);
         }
         match self.menu {
             Menu::Closed => (),
             Menu::Speed => {
                 let menu = layout.popup(352, 166, 4);
                 self.menu_top = Some(menu.1);
-                self.surface(menu, 16);
+                self.floating(menu, 16);
                 for (i, s) in SPEEDS.iter().enumerate() {
                     let i = i as i32;
                     self.button(
@@ -757,22 +820,22 @@ impl Ui {
         let height = items.len() as i32 * 44 + 20;
         let menu = layout.popup(330, height, if sub { 3 } else { 2 });
         self.menu_top = Some(menu.1);
-        self.surface(menu, 16);
+        self.floating(menu, 16);
         for (i, (label, action, on)) in items.into_iter().enumerate() {
             let r = Rect(menu.0 + 10, menu.1 + 10 + i as i32 * 44, menu.2 - 20, 42);
             self.targets.push((r, action));
             if on || r.has(self.mouse) {
-                self.panel(r, 9, HOVER, 0)
+                self.panel(r, 9, Hover, 0)
             }
             self.left(
                 r.0 + 16,
                 r.1 + 21,
                 22,
-                if on { BLUE } else { WHITE },
+                if on { Accent } else { Text },
                 &label,
             );
             if on {
-                self.icon(r.0 + r.2 - 22, r.1 + 21, BLUE, icons::CHECKMARK);
+                self.icon(r.0 + r.2 - 22, r.1 + 21, Accent, icons::CHECKMARK);
             }
         }
     }

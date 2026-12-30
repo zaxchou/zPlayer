@@ -50,6 +50,10 @@ Press **F4** to change the language (English, Simplified Chinese or Traditional 
 
 ![Dark playlist with row actions](playlist-dark.png)
 
+## Colors
+
+Press **F4 → Skin folder** to create or locate [skin.ini](../assets/skin.ini). Edit the `[light]` and `[dark]` sections separately using `#RRGGBB` values. Save as UTF-8 (up to 16 KiB) and press **F6** to reload. Remove a key to restore its default, or move the file away to reset both themes. To share your colors, send only `skin.ini`. The file lives in `%APPDATA%\zPlayer` on Windows and `$XDG_CONFIG_HOME/zPlayer` or `~/.config/zPlayer` on Linux.
+
 ## Controls
 
 | Action | Shortcut |

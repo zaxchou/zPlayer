@@ -309,6 +309,19 @@ impl Ui {
                         self.visible = false;
                     }
                 }
+                "edit-skin" => {
+                    if self.edit_skin().is_err() {
+                        toast(m, self.prefs.lang.tr("无法打开配色文件夹"));
+                    }
+                }
+                "reload-skin" => {
+                    let message = if self.reload_skin().is_ok() {
+                        "配色已刷新"
+                    } else {
+                        "无法读取配色文件"
+                    };
+                    toast(m, self.prefs.lang.tr(message));
+                }
                 "settings" => {
                     self.settings = !self.settings;
                     self.help = false;

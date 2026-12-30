@@ -1,0 +1,33 @@
+name: Windows playback comparison
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch and verify official Windows x64 packages
+        shell: pwsh
+        run: |
+          function Get-Package($url, $file, $sha) {
+            curl.exe --retry 2 --max-time 65 -fLsS $url -o $file
+            if ($LASTEXITCODE -or ((Get-FileHash $file).Hash -ne $sha)) { throw "Invalid package $file" }
+            Write-Host "$file $((Get-Item $file).Length) bytes"
+          }
+          $release = 'https://github.com/zaxchou/zPlayer/releases/download/v0.8.0'
+          Get-Package "$release/zPlayer-0.8.0-Windows-x64-setup.exe" zPlayer.exe 535909377cff0f6f90fc91ce8837cce459517ef7190148a0002da191b5b197c6
+          Get-Package "$release/zPlayer-0.8.0-Windows-x64-portable.zip" zPlayer.zip 5d51553c02085e042f4212793e3e9b92de1eddcf6d17a05e4aa1db31f86475e8
+          Get-Package 'https://t1.daumcdn.net/potplayer/PotPlayer/Version/Latest/PotPlayerSetup64.exe' pot.exe 71374CE7F60136B8E8DD1618F736D37CCBEFCC5875FEB33650F9F8DE0BBA87E8
+          Get-Package 'https://download.videolan.org/pub/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.exe' vlc.exe D711E1E1FE52052748C39080C7DCE63F6B7E4C315EFEDF1774A3F1957B782FF3
+          Expand-Archive zPlayer.zip -DestinationPath .
+          foreach ($app in 'pot','vlc') {
+            7z x "$app.exe" "-o$app" -y -bso0
+            if ($LASTEXITCODE) { throw "Failed to unpack $app" }
+          }
+      - name: Detect the video on the desktop
+        run: python -u .github/compare/first_frame.py

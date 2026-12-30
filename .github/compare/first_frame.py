@@ -1,0 +1,97 @@
+"""Run only on a disposable Windows desktop with the pinned comparison packages."""
+import ctypes as ct
+from ctypes import wintypes as wt
+from itertools import permutations
+from pathlib import Path
+import statistics
+import subprocess
+import time
+
+user = ct.windll.user32
+gdi = ct.windll.gdi32
+user.SetProcessDPIAware()
+user.GetDC.restype = wt.HDC
+gdi.GetPixel.argtypes = (wt.HDC, ct.c_int, ct.c_int)
+gdi.GetPixel.restype = wt.DWORD
+user.ReleaseDC.argtypes = (wt.HWND, wt.HDC)
+user.GetWindowRect.argtypes = (wt.HWND, ct.POINTER(wt.RECT))
+user.GetWindowThreadProcessId.argtypes = (wt.HWND, ct.POINTER(wt.DWORD))
+user.IsWindowVisible.argtypes = (wt.HWND,)
+callback = ct.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+monitor = (user.GetSystemMetrics(0), user.GetSystemMetrics(1))
+dc = user.GetDC(None)
+clip = Path(__file__).with_name("first.mp4").resolve()
+players = {
+    "zPlayer": ["zPlayer/zPlayer.exe"],
+    "PotPlayer": ["pot/PotPlayerMini64.exe"],
+    "VLC": ["vlc/vlc.exe", "--no-qt-privacy-ask", "--no-qt-updates-notif"],
+}
+
+
+def center(pid):
+    rect = wt.RECT()
+    owner = wt.DWORD()
+    windows = []
+
+    @callback
+    def collect(handle, _):
+        user.GetWindowThreadProcessId(handle, ct.byref(owner))
+        if owner.value == pid and user.IsWindowVisible(handle):
+            user.GetWindowRect(handle, ct.byref(rect))
+            width = rect.right - rect.left
+            height = rect.bottom - rect.top
+            if width >= 320 and height >= 180:
+                windows.append((width * height, rect.left + width // 2, rect.top + height // 2))
+        return True
+
+    user.EnumWindows(collect, 0)
+    return max(windows)[1:] if windows else None
+
+
+def green(x, y):
+    color = gdi.GetPixel(dc, x, y)
+    return (color & 255) < 60 and ((color >> 8) & 255) > 190 and (color >> 16) < 60
+
+
+def measure(name):
+    args = players[name]
+    exe = Path(args[0]).resolve()
+    assert not green(monitor[0] // 2, monitor[1] // 2), "Stale video"
+    start = time.perf_counter()
+    proc = subprocess.Popen([exe, *args[1:], clip], cwd=exe.parent)
+    try:
+        pos = None
+        while time.perf_counter() - start < 5 and proc.poll() is None:
+            pos = center(proc.pid)
+            if pos and green(*pos) and green(pos[0] + 40, pos[1]):
+                return round((time.perf_counter() - start) * 1000)
+            time.sleep(.005)
+        print("No visible frame", name, proc.poll(), pos,
+              hex(gdi.GetPixel(dc, *pos)) if pos else "")
+    finally:
+        time.sleep(.35)
+        if proc.poll() is None:
+            proc.terminate()
+        proc.wait(timeout=5)
+        time.sleep(.35)
+
+
+print("Desktop", monitor, hex(gdi.GetPixel(dc, 100, 100)))
+results = {}
+for player in players:
+    warmup = measure(player)
+    print("Warmup", player, warmup)
+    if warmup is not None:
+        results[player] = []
+for order in permutations(results):
+    for player in order:
+        ms = measure(player)
+        print(player, ms)
+        if ms is None:
+            raise RuntimeError("Incomplete timed run")
+        results[player].append(ms)
+user.ReleaseDC(None, dc)
+for player, samples in results.items():
+    print("Median", player, statistics.median(samples), "ms", samples)
+if len(results) < 2:
+    raise RuntimeError("No valid comparison on this desktop")

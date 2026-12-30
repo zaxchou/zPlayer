@@ -16,7 +16,6 @@ impl Ui {
     fn navigation(&mut self) {
         let (w, h) = self.size;
         let wide = self.wide_home();
-        self.panel(Rect(0, 0, w, h), 0, Canvas, 0);
         if wide {
             self.panel(Rect(0, 0, RAIL, h), 0, self.blend(Canvas, Tint, 42), 0);
             self.panel(Rect(RAIL, 0, 1, h), 0, Edge, 70);
@@ -164,7 +163,7 @@ impl Ui {
             let slot = Rect(panel.0, panel.1, panel.2 + 12, panel.3).column(i, 3);
             let cell = Rect(slot.0, slot.1, slot.2 - 12, slot.3);
             self.targets.push((cell, Action::Key(key)));
-            self.floating(cell, 14);
+            self.home_surface(cell, 14);
             if cell.has(self.mouse) {
                 self.panel(cell.inset(1), 13, Hover, 0);
             }
@@ -188,9 +187,8 @@ impl Ui {
 
     // Keep the shadow and outline out of the opaque center. At 4K two
     // full-size masks behind this panel otherwise consume millions of pixels.
-    fn open_panel(&mut self, panel: Rect) {
+    fn home_surface(&mut self, panel: Rect, radius: i32) {
         let Rect(x, y, w, h) = panel;
-        let radius = 18;
         let top = Rect(x, y, w, 2 * radius);
         let bottom = Rect(x, y + h - top.3, w, top.3);
         self.panel(
@@ -208,16 +206,33 @@ impl Ui {
     }
 
     pub(super) fn home(&mut self) {
-        self.navigation();
         let (w, h) = self.size;
         let wide = self.wide_home();
-        if !self.help && !self.settings && !self.list.open {
-            let cards = wide && h >= 520;
-            let left = if wide { RAIL } else { 0 } + INSET;
-            let width = w - left - INSET;
-            let bottom = if cards { h - 142 } else { h - 46 };
-            let panel = Rect(left, 76, width, bottom - 76);
-            self.open_panel(panel);
+        let cards = wide && h >= 520;
+        let left = if wide { RAIL } else { 0 } + INSET;
+        let width = w - left - INSET;
+        let bottom = if cards { h - 142 } else { h - 46 };
+        let panel = Rect(left, 76, width, bottom - 76);
+        let show_open = !self.help && !self.settings && !self.list.open;
+        let start = if wide { RAIL - 1 } else { 0 };
+        if show_open {
+            // Only the margins show through around the opaque drop target.
+            // Overlap the corners to avoid hairlines at fractional DPI.
+            let pad = 18;
+            for rect in [
+                Rect(start, 0, w - start, panel.1 + pad),
+                Rect(start, panel.1, left + pad - start, panel.3),
+                Rect(w - INSET - pad, panel.1, INSET + pad, panel.3),
+                Rect(start, bottom - pad, w - start, h - bottom + pad),
+            ] {
+                self.panel(rect, 0, Canvas, 0);
+            }
+        } else {
+            self.panel(Rect(start, 0, w - start, h), 0, Canvas, 0);
+        }
+        self.navigation();
+        if show_open {
+            self.home_surface(panel, 18);
             let x = self.page_center();
             let mid = panel.1 + panel.3 / 2;
             let spacious = panel.3 >= 336 && !self.failure;

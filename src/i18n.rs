@@ -1,0 +1,85 @@
+use crate::settings::Language;
+impl Language {
+    pub fn tr(self, text: &str) -> &str {
+        if self == Self::Hans {
+            return text;
+        }
+        let (tw, en) = match text {
+            "播放" => ("播放", "Play"),
+            "快捷键" => ("快捷鍵", "Keys"),
+            "设置" => ("設定", "Settings"),
+            "设置  F4" => ("設定  F4", "Settings  F4"),
+            "默认播放器   F2" => ("預設播放器   F2", "Defaults   F2"),
+            "{\\b1}打开视频" => ("{\\b1}開啟影片", "{\\b1}Open"),
+            "打开视频" => ("開啟影片", "Open video"),
+            "或将视频拖到此处" => ("或將影片拖放到這裡", "or drop a video here"),
+            "无法播放此文件，请检查文件或尝试其他视频" => (
+                "無法播放這個檔案，請嘗試其他影片",
+                "Cannot play this file. Try another video.",
+            ),
+            "就绪" => ("就緒", "Ready"),
+            "{\\b1}快捷键与设置" => ("{\\b1}快捷鍵與設定", "{\\b1}Keyboard shortcuts"),
+            "关闭  F1" => ("關閉  F1", "Close  F1"),
+            "关闭  F4" => ("關閉  F4", "Close  F4"),
+            "播放 / 暂停" => ("播放 / 暫停", "Play / pause"),
+            "前后跳转" => ("前後跳轉", "Seek"),
+            "音量" => ("音量", "Volume"),
+            "全屏" => ("全螢幕", "Fullscreen"),
+            "载入字幕" => ("載入字幕", "Add subtitles"),
+            "切换字幕" => ("切換字幕", "Cycle subtitles"),
+            "切换音轨" => ("切換音軌", "Cycle audio"),
+            "调整倍速" => ("調整速度", "Playback speed"),
+            "播放信息" => ("播放資訊", "Playback info"),
+            "键盘操作时隐藏工具栏" => {
+                ("鍵盤操作時隱藏工具列", "Hide controls on keyboard input")
+            }
+            "键盘操作时显示工具栏" => {
+                ("鍵盤操作時顯示工具列", "Show controls on keyboard input")
+            }
+            "无法保存设置，仅本次生效" => (
+                "無法儲存設定，僅本次生效",
+                "Could not save settings. Applied for this session.",
+            ),
+            "分辨率" => ("解析度", "Resolution"),
+            "解码" => ("解碼", "Decoder"),
+            "软件" => ("軟體", "Software"),
+            "源帧率" => ("原始幀率", "Source FPS"),
+            "输出丢帧" => ("輸出掉幀", "Dropped"),
+            "工作集" => ("工作集", "Memory"),
+            "打开" => ("開啟", "Open"),
+            "音轨" => ("音軌", "Audio"),
+            "字幕" => ("字幕", "Subs"),
+            "＋  载入外挂字幕" => ("＋  載入外掛字幕", "+  Add subtitles"),
+            "关闭字幕" => ("關閉字幕", "Subtitles off"),
+            "循环切换全部轨道" => ("循環切換全部軌道", "Cycle all tracks"),
+            "没有音轨" => ("沒有音軌", "No audio tracks"),
+            "字幕偏移" => ("字幕偏移", "Subtitle delay"),
+            "界面语言" => ("介面語言", "Language"),
+            "主题" => ("主題", "Theme"),
+            "浅色" => ("淺色", "Light"),
+            "深色" => ("深色", "Dark"),
+            "跳转步长" => ("跳轉間隔", "Seek interval"),
+            "记住播放位置" => ("記住播放位置", "Resume playback"),
+            "记住音量" => ("記住音量", "Remember volume"),
+            "单片循环" => ("單片循環", "Loop video"),
+            "键盘隐藏工具栏" => ("鍵盤隱藏工具列", "Hide bar on keys"),
+            "无法载入字幕" => ("無法載入字幕", "Cannot load subtitles"),
+            "无法打开视频文件" => ("無法開啟影片", "Cannot open video"),
+            "无法打开视频。" => ("無法開啟影片。", "Could not open video."),
+            "选择字幕" => ("選擇字幕", "Select subtitles"),
+            "所有文件" => ("所有檔案", "All files"),
+            "视频" => ("影片", "Video"),
+            "zPlayer · 默认播放器" => ("zPlayer · 預設播放器", "zPlayer · Default player"),
+            "取消注册提示" => (
+                "請先在 Windows 設定改用其他播放器。確定取消註冊嗎？",
+                "Select another default in Windows first. Unregister zPlayer?",
+            ),
+            "注册提示" => (
+                "是 — 註冊影片格式並開啟 Windows 預設應用程式。請搜尋 zPlayer 並確認需要的格式。\n\n否 — 取消目前使用者的註冊。\n\n取消 — 保持不變。",
+                "Yes — Register video formats and open Default Apps. Choose zPlayer for the extensions you want.\n\nNo — Unregister zPlayer for this user.\n\nCancel — Keep current settings.",
+            ),
+            _ => return text,
+        };
+        if self == Self::Hant { tw } else { en }
+    }
+}

@@ -27,8 +27,9 @@ jobs:
       - name: Exercise libmpv and generate short clips
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg libmpv2
+          sudo apt-get install -y --no-install-recommends ffmpeg libmpv2 xvfb xauth xdotool
           tests/smoke.sh
+          xvfb-run -a tests/resume.sh
           CLIP_SECONDS=2 tests/fixtures.sh clips
       - uses: actions/upload-artifact@v6
         with:

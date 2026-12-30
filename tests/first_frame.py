@@ -65,6 +65,11 @@ def measure(file, binary):
 
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
+    # Always start the same frame and leave the user's preferences untouched.
+    os.environ['XDG_CONFIG_HOME'] = str(folder / 'config')
+    prefs = folder / 'config' / 'zPlayer'
+    prefs.mkdir(parents=True)
+    (prefs / 'settings.ini').write_text('resume=false\nremember_volume=false\n')
     sample = folder / 'sample.mp4'
     subprocess.run([
         'ffmpeg', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=30',

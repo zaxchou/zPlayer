@@ -175,11 +175,13 @@ pub fn cli(arg: &str) -> Option<Result<(), String>> {
     }
 }
 
-pub fn manage() -> Result<(), String> {
-    let title = wide("zPlayer · 默认播放器");
-    let prompt = wide(
-        "是  —  注册视频格式并打开 Windows 默认应用设置。请搜索 zPlayer 并确认需要的格式。\n\n否  —  取消当前用户的 zPlayer 注册。\n\n取消  —  保持不变。",
-    );
+pub fn manage(lang: crate::settings::Language) -> Result<(), String> {
+    let title = wide(lang.tr("zPlayer · 默认播放器"));
+    let prompt = wide(if lang != crate::settings::Language::Hans {
+        lang.tr("注册提示")
+    } else {
+        "是  —  注册视频格式并打开 Windows 默认应用设置。请搜索 zPlayer 并确认需要的格式。\n\n否  —  取消当前用户的 zPlayer 注册。\n\n取消  —  保持不变。"
+    });
     let answer = unsafe {
         MessageBoxW(
             null_mut(),
@@ -191,8 +193,11 @@ pub fn manage() -> Result<(), String> {
     match answer {
         IDYES => defaults(),
         IDNO => {
-            let confirm =
-                wide("请先在 Windows 设置中为需要的格式选择其他播放器。确定取消 zPlayer 注册吗？");
+            let confirm = wide(if lang == crate::settings::Language::Hans {
+                "请先在 Windows 设置中为需要的格式选择其他播放器。确定取消 zPlayer 注册吗？"
+            } else {
+                lang.tr("取消注册提示")
+            });
             if unsafe {
                 MessageBoxW(
                     null_mut(),

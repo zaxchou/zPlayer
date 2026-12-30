@@ -130,6 +130,7 @@ pub enum Event {
     Shutdown,
     Start,
     Preloaded(u64),
+    Unload(u64),
     Loaded,
     Restart,
     Change,
@@ -252,6 +253,9 @@ impl Mpv {
     pub fn before_decode(&self) -> Result<(), String> {
         self.check(unsafe { (self.hook_add)(self.ctx, 0, c"on_preloaded".as_ptr(), 50) })
     }
+    pub fn before_unload(&self) -> Result<(), String> {
+        self.check(unsafe { (self.hook_add)(self.ctx, 1, c"on_unload".as_ptr(), 50) })
+    }
     pub fn resume(&self, id: u64) -> Result<(), String> {
         self.check(unsafe { (self.hook_continue)(self.ctx, id) })
     }
@@ -368,6 +372,7 @@ impl Mpv {
                 }
                 17 | 24 => Event::Change,
                 21 => Event::Restart,
+                25 if ev.userdata == 1 => Event::Unload((*ev.data.cast::<Hook>()).id),
                 25 => Event::Preloaded((*ev.data.cast::<Hook>()).id),
                 _ => Event::Other,
             }

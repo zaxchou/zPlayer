@@ -1,0 +1,223 @@
+//! Per-user preferences and bounded local file history. No timers or network access.
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
+
+fn directory() -> io::Result<PathBuf> {
+    let base = if cfg!(windows) {
+        std::env::var_os("APPDATA").map(PathBuf::from)
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+    };
+    base.filter(|p| p.is_absolute())
+        .map(|p| p.join("zPlayer"))
+        .ok_or_else(|| io::Error::other("missing config directory"))
+}
+
+fn write(path: &Path, data: &str) -> io::Result<()> {
+    fs::create_dir_all(path.parent().unwrap())?;
+    let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+    fs::write(&tmp, data)?;
+    fs::rename(tmp, path)
+}
+
+#[derive(Default, Debug, Clone, Copy, PartialEq)]
+pub enum Language {
+    #[default]
+    Hans,
+    Hant,
+    English,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Settings {
+    pub lang: Language,
+    pub light: bool,
+    pub keyboard_toolbar: bool,
+    pub resume: bool,
+    pub repeat: bool,
+    pub remember_volume: bool,
+    pub volume: u8,
+    pub jump: u8,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            lang: Language::Hans,
+            light: false,
+            keyboard_toolbar: false,
+            resume: true,
+            repeat: false,
+            remember_volume: true,
+            volume: 100,
+            jump: 5,
+        }
+    }
+}
+impl Settings {
+    fn parse(data: &str) -> Self {
+        let mut s = Self::default();
+        for (key, v) in data.lines().filter_map(|l| l.split_once('=')) {
+            match (key, v) {
+                ("language", "en") => s.lang = Language::English,
+                ("language", "zh-TW") => s.lang = Language::Hant,
+                ("theme", "light") => s.light = true,
+                ("keyboard_toolbar", "true") => s.keyboard_toolbar = true,
+                ("resume", "false") => s.resume = false,
+                ("repeat", "true") => s.repeat = true,
+                ("remember_volume", "false") => s.remember_volume = false,
+                ("volume", n) => s.volume = n.parse::<u8>().unwrap_or(100).min(100),
+                ("jump", "3" | "5" | "10" | "30") => s.jump = v.parse().unwrap_or(5),
+                _ => (),
+            }
+        }
+        s
+    }
+    pub fn load() -> Self {
+        let Ok(root) = directory() else {
+            return Self::default();
+        };
+        if let Ok(data) = fs::read_to_string(root.join("settings.ini")) {
+            return Self::parse(&data);
+        }
+        Self {
+            keyboard_toolbar: fs::read(root.join("keyboard-toolbar")).is_ok_and(|v| v == b"1"),
+            ..Self::default()
+        }
+    }
+    fn encode(&self) -> String {
+        let lang = match self.lang {
+            Language::Hans => "zh-CN",
+            Language::Hant => "zh-TW",
+            Language::English => "en",
+        };
+        format!(
+            "language={}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nremember_volume={}\nvolume={}\njump={}\n",
+            lang,
+            if self.light { "light" } else { "dark" },
+            self.keyboard_toolbar,
+            self.resume,
+            self.repeat,
+            self.remember_volume,
+            self.volume,
+            self.jump
+        )
+    }
+    pub fn save(&self) -> io::Result<()> {
+        write(&directory()?.join("settings.ini"), &self.encode())
+    }
+}
+
+// Stable file identifier for local lookup only. No path strings in the history.
+pub fn video_id(file: &str) -> Option<u64> {
+    if file.contains("://") {
+        return None;
+    }
+    #[cfg(windows)]
+    let path = std::path::absolute(file).ok()?;
+    #[cfg(not(windows))]
+    let path = fs::canonicalize(file).ok()?;
+    let meta = path.metadata().ok()?;
+    if !meta.is_file() {
+        return None;
+    }
+    let mut name = path.to_string_lossy().into_owned();
+    if cfg!(windows) {
+        name.make_ascii_lowercase()
+    }
+    let modified = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_nanos();
+    Some(
+        name.bytes()
+            .chain(meta.len().to_le_bytes())
+            .chain(modified.to_le_bytes())
+            .fold(0xcbf29ce484222325_u64, |acc, b| {
+                (acc ^ u64::from(b)).wrapping_mul(0x100000001b3)
+            }),
+    )
+}
+
+fn records(path: &Path) -> Vec<(u64, f64)> {
+    fs::read_to_string(path)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| {
+            let (key, pos) = l.split_once(' ')?;
+            let t = pos.parse::<f64>().ok()?;
+            if !t.is_finite() || t < 3. {
+                return None;
+            }
+            Some((u64::from_str_radix(key, 16).ok()?, t))
+        })
+        .take(128)
+        .collect()
+}
+pub fn lookup(id: u64) -> Option<f64> {
+    records(&directory().ok()?.join("positions"))
+        .into_iter()
+        .find(|r| r.0 == id)
+        .map(|r| r.1)
+}
+fn resumable(pos: f64, duration: f64) -> bool {
+    pos.is_finite()
+        && duration.is_finite()
+        && pos >= 3.
+        && pos < duration - (duration * 0.05).min(10.)
+}
+pub fn remember(id: u64, pos: f64, duration: f64) -> io::Result<()> {
+    let path = directory()?.join("positions");
+    let mut entries = records(&path);
+    let before = entries.len();
+    entries.retain(|r| r.0 != id);
+    if resumable(pos, duration) {
+        entries.insert(0, (id, pos));
+    } else if before == entries.len() {
+        return Ok(());
+    }
+    let mut text = String::new();
+    for (key, time) in entries.into_iter().take(128) {
+        use std::fmt::Write;
+        let _ = writeln!(text, "{key:016x} {time:.3}");
+    }
+    write(&path, &text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn round_trip_and_invalid_input() {
+        let s = Settings {
+            lang: Language::English,
+            light: true,
+            resume: false,
+            volume: 42,
+            jump: 10,
+            repeat: true,
+            keyboard_toolbar: true,
+            remember_volume: false,
+        };
+        assert_eq!(Settings::parse(&s.encode()), s);
+        assert_eq!(
+            Settings::parse("jump=0\nvolume=255\nlanguage=bad"),
+            Settings::default()
+        );
+    }
+    #[test]
+    fn skip_opening_and_end() {
+        assert!(!resumable(2., 120.));
+        assert!(resumable(15., 60.));
+        assert!(!resumable(58., 60.));
+        assert!(resumable(3580., 3600.));
+        assert!(!resumable(3595., 3600.));
+        assert!(!resumable(f64::NAN, 60.));
+    }
+}

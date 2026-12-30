@@ -1,7 +1,9 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod i18n;
 mod mpv;
 mod platform;
 mod playback;
+mod settings;
 mod ui;
 
 use mpv::{Event, Mpv};
@@ -162,6 +164,13 @@ fn toast(m: &Mpv, s: &str) {
     let _ = m.cmd(&["show-text", s, "1450"]);
 }
 impl Ui {
+    fn save(&self, m: &Mpv) -> bool {
+        if self.prefs.save().is_err() {
+            toast(m, self.prefs.lang.tr("无法保存设置，仅本次生效"));
+            return false;
+        }
+        true
+    }
     fn action(&mut self, m: &Mpv, action: Action<'_>) -> Result<(), String> {
         let menu = self.menu;
         self.menu = Menu::Closed;
@@ -190,7 +199,7 @@ impl Ui {
             Action::Key(key) => match key {
                 #[cfg(windows)]
                 "defaults" => {
-                    if let Err(e) = platform::associations::manage() {
+                    if let Err(e) = platform::associations::manage(self.prefs.lang) {
                         platform::error(&e)
                     }
                 }
@@ -199,7 +208,7 @@ impl Ui {
                     if sub && self.idle {
                         return Ok(());
                     }
-                    if let Some(file) = platform::pick(sub)? {
+                    if let Some(file) = platform::pick(sub, self.prefs.lang)? {
                         if sub {
                             add_sub(m, &file)?
                         } else {
@@ -207,23 +216,61 @@ impl Ui {
                         }
                     }
                 }
-                "keyboard-toolbar" => {
-                    self.keyboard_toolbar = !self.keyboard_toolbar;
+                "settings" => {
+                    self.settings = !self.settings;
+                    self.help = false;
                     self.visible = false;
-                    if platform::save_keyboard_toolbar(self.keyboard_toolbar).is_err() {
-                        toast(m, "无法保存设置，仅本次生效");
-                    } else if !self.help {
+                }
+                "help" => {
+                    self.help = !self.help;
+                    self.settings = false;
+                    self.visible = false;
+                }
+                "home" => {
+                    self.help = false;
+                    self.settings = false;
+                }
+                "keyboard-toolbar" => {
+                    self.prefs.keyboard_toolbar = !self.prefs.keyboard_toolbar;
+                    self.visible = false;
+                    if self.save(m) && !self.settings && !self.help {
                         toast(
                             m,
-                            if self.keyboard_toolbar {
+                            self.prefs.lang.tr(if self.prefs.keyboard_toolbar {
                                 "键盘操作时显示工具栏"
                             } else {
                                 "键盘操作时隐藏工具栏"
-                            },
+                            }),
                         );
                     }
                 }
-                "help" => self.help = !self.help,
+                "hans" | "hant" | "en" | "light" | "dark" | "s3" | "s5" | "s10" | "s30"
+                | "repeat" | "resume" | "remember-volume" => {
+                    use settings::Language::*;
+                    match key {
+                        "hans" => self.prefs.lang = Hans,
+                        "hant" => self.prefs.lang = Hant,
+                        "en" => self.prefs.lang = English,
+                        "light" | "dark" => self.prefs.light = key == "light",
+                        "resume" => self.prefs.resume = !self.prefs.resume,
+                        "repeat" => {
+                            let repeat = !self.prefs.repeat;
+                            m.cmd(&["set", "loop-file", if repeat { "inf" } else { "no" }])?;
+                            self.prefs.repeat = repeat;
+                        }
+                        "remember-volume" => {
+                            self.prefs.remember_volume = !self.prefs.remember_volume;
+                            self.prefs.volume = if self.prefs.remember_volume {
+                                m.controls.volume.round().clamp(0., 100.) as u8
+                            } else {
+                                100
+                            };
+                        }
+                        _ => self.prefs.jump = key[1..].parse().unwrap_or(5),
+                    }
+                    self.save(m);
+                }
+                "escape" if self.settings => self.settings = false,
                 "escape" if self.help => self.help = false,
                 "escape" if self.info && menu == Menu::Closed => self.info = false,
                 "escape" if menu == Menu::Closed => m.cmd(&["set", "fullscreen", "no"])?,
@@ -262,7 +309,12 @@ impl Ui {
                 }
                 "back" | "forward" => m.cmd(&[
                     "seek",
-                    if key == "forward" { "5" } else { "-5" },
+                    &(if key == "forward" {
+                        i32::from(self.prefs.jump)
+                    } else {
+                        -i32::from(self.prefs.jump)
+                    })
+                    .to_string(),
                     "relative+exact",
                 ])?,
                 "toggle-sub" => m.cmd(&["cycle", "sub-visibility"])?,
@@ -275,7 +327,11 @@ impl Ui {
                     m.cmd(&["cycle", p])?;
                     toast(
                         m,
-                        &format!("{}  {}", if sub { "字幕" } else { "音轨" }, m.get(p)),
+                        &format!(
+                            "{}  {}",
+                            self.prefs.lang.tr(if sub { "字幕" } else { "音轨" }),
+                            m.get(p)
+                        ),
                     );
                 }
                 "earlier" | "later" => {
@@ -284,7 +340,14 @@ impl Ui {
                         "sub-delay",
                         if key == "later" { "0.1" } else { "-0.1" },
                     ])?;
-                    toast(m, &format!("字幕偏移  {:+.1} s", m.number("sub-delay")));
+                    toast(
+                        m,
+                        &format!(
+                            "{}  {:+.1} s",
+                            self.prefs.lang.tr("字幕偏移"),
+                            m.number("sub-delay")
+                        ),
+                    );
                 }
                 "info" => self.info = !self.info,
                 _ => (),
@@ -294,10 +357,10 @@ impl Ui {
     }
     fn show_toolbar_for(&self, key: &str) -> bool {
         match key {
-            "leave" | "help" | "keyboard-toolbar" => false,
-            _ if self.help => false,
+            "leave" | "help" | "settings" | "keyboard-toolbar" => false,
+            _ if self.help || self.settings => false,
             "move" | "click" | "double" | "speed" | "wheel-up" | "wheel-down" => true,
-            _ => self.keyboard_toolbar,
+            _ => self.prefs.keyboard_toolbar,
         }
     }
 
@@ -320,8 +383,9 @@ impl Ui {
                     }
                 } else if let Some(action) = hit {
                     self.action(m, action)?
-                } else if self.help {
-                    self.help = false
+                } else if self.help || self.settings {
+                    self.help = false;
+                    self.settings = false
                 } else if self.menu != Menu::Closed {
                     self.menu = Menu::Closed
                 } else if !self.idle {
@@ -337,6 +401,32 @@ impl Ui {
 fn add_sub(m: &Mpv, path: &str) -> Result<(), String> {
     m.cmd(&["sub-add", path, "select"])?;
     m.cmd(&["set", "sub-visibility", "yes"])
+}
+
+fn remember(
+    m: &Mpv,
+    prefs: &mut settings::Settings,
+    current_video: &mut Option<u64>,
+    loaded: bool,
+) {
+    if let Some(file) = current_video.take().filter(|_| loaded && prefs.resume) {
+        let pos = if m.yes("eof-reached") {
+            0.
+        } else {
+            m.number("time-pos")
+        };
+        let duration = m.number("duration");
+        if duration > 0. {
+            let _ = settings::remember(file, pos, duration);
+        }
+    }
+    if prefs.remember_volume {
+        let volume = m.number("volume").round().clamp(0., 100.) as u8;
+        if volume != prefs.volume {
+            prefs.volume = volume;
+            let _ = prefs.save();
+        }
+    }
 }
 
 fn run(mut opts: Options, start: Instant) -> Result<(), String> {
@@ -368,11 +458,21 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     };
     let mut ui = Ui::default();
     ui.idle = opts.file.is_none();
-    if let Some(path) = &opts.file {
-        load(&m, path)?
+    let interactive = !opts.probe && !opts.measure;
+    if interactive {
+        ui.prefs = settings::Settings::load();
+        m.before_unload()?;
+        if ui.prefs.remember_volume && ui.prefs.volume != 100 {
+            m.cmd(&["set", "volume", &ui.prefs.volume.to_string()])?;
+        }
+        if ui.prefs.repeat {
+            m.cmd(&["set", "loop-file", "inf"])?;
+        }
     }
-    if !opts.probe && !opts.measure {
-        ui.keyboard_toolbar = platform::keyboard_toolbar();
+    let mut current_video = None;
+    let mut loaded = false;
+    if let Some(path) = &opts.file {
+        load(&m, path)?;
     }
     let mut started: Option<Instant> = None;
     let mut hide = Instant::now();
@@ -457,7 +557,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         toast(&m, &e)
                     }
                 } else {
-                    toast(&m, "无法打开视频文件")
+                    toast(&m, ui.prefs.lang.tr("无法打开视频文件"))
                 }
             }
             Event::Shutdown if opts.probe || opts.measure => return Err("播放已中止".into()),
@@ -469,20 +569,35 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 ui.menu = Menu::Closed;
                 ui.failure = false;
                 ui.help = false;
+                ui.settings = false;
                 dirty = true
             }
+            Event::Unload(id) => {
+                remember(&m, &mut ui.prefs, &mut current_video, loaded);
+                loaded = false;
+                m.resume(id)?;
+            }
             Event::Preloaded(id) => {
+                if interactive {
+                    current_video = settings::video_id(&m.get("path"));
+                    if ui.prefs.resume {
+                        if let Some(pos) = current_video.and_then(settings::lookup) {
+                            let _ = m.cmd(&["set", "file-local-options/start", &pos.to_string()]);
+                        }
+                    }
+                }
                 // Always unblock the core, including when stream hints are missing.
                 playback::tune_decoder(&m);
                 m.resume(id)?;
             }
             Event::Loaded => {
+                loaded = true;
                 if let Some(sub) = opts.sub.take() {
                     if let Err(e) = add_sub(&m, &sub) {
                         if opts.probe {
                             return Err(e);
                         }
-                        toast(&m, "无法载入字幕");
+                        toast(&m, ui.prefs.lang.tr("无法载入字幕"));
                     }
                 }
                 if !opts.probe && m.get("vid") == "no" {
@@ -555,13 +670,19 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     return Err(e);
                 }
                 if starting_file {
-                    return Err(format!("无法打开视频。\n{e}"));
+                    return Err(format!("{}\n{e}", ui.prefs.lang.tr("无法打开视频。")));
                 }
                 entering = false;
                 ui.idle = true;
                 ui.failure = true;
                 ui.menu = Menu::Closed;
                 dirty = true;
+            }
+            Event::Action(key) if key == "quit" => {
+                if interactive {
+                    remember(&m, &mut ui.prefs, &mut current_video, loaded);
+                }
+                m.cmd(&["quit"])?;
             }
             Event::Action(key) => {
                 let was_visible = ui.visible;
@@ -624,7 +745,7 @@ mod tests {
         for key in ["move", "click", "double", "speed", "wheel-up", "wheel-down"] {
             assert!(ui.show_toolbar_for(key), "{key}");
         }
-        ui.keyboard_toolbar = true;
+        ui.prefs.keyboard_toolbar = true;
         assert!(ui.show_toolbar_for("forward"));
         assert!(!ui.show_toolbar_for("leave"));
         ui.help = true;

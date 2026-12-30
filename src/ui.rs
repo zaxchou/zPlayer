@@ -109,7 +109,8 @@ impl Layout {
 pub struct Ui {
     pub menu: Menu,
     pub visible: bool,
-    pub keyboard_toolbar: bool,
+    pub prefs: crate::settings::Settings,
+    pub settings: bool,
     pub idle: bool,
     pub failure: bool,
     pub help: bool,
@@ -173,7 +174,25 @@ impl Ui {
             (y * self.size.1 as f64 / h) as i32,
         );
     }
+    fn color<'a>(&self, c: &'a str) -> &'a str {
+        if !self.prefs.light {
+            return c;
+        }
+        match c {
+            INK => "FCF9F6",
+            PANEL => "FFFFFF",
+            WHITE => "2D2118",
+            MUTED => "735F50",
+            HOVER => "F3EAE3",
+            BLUE => "B96A00",
+            "543D25" => "FFEAD5",
+            "696058" => "D9CFC6",
+            "88A9FF" => "3B38A5",
+            _ => c,
+        }
+    }
     fn path(&mut self, x: i32, y: i32, color: &str, alpha: u8, path: &str) {
+        let color = self.color(color);
         let _ = writeln!(
             self.ass,
             r"{{\an7\pos({x},{y})\bord0\shad0\1c&H{color}&\alpha&H{alpha:02X}&\p1}}{path}"
@@ -193,12 +212,16 @@ impl Ui {
         self.path(x-r,y-r,color,0,&format!("m {r} 0 b {b} 0 {d} {a} {d} {r} b {d} {b} {b} {d} {r} {d} b {a} {d} 0 {b} 0 {r} b 0 {a} {a} 0 {r} 0"));
     }
     fn left(&mut self, x: i32, y: i32, size: i32, color: &str, text: &str) {
+        let color = self.color(color);
+        let text = self.prefs.lang.tr(text);
         let _ = writeln!(
             self.ass,
             r"{{\an4\pos({x},{y})\fn{FONT}\fs{size}\bord0\shad0\1c&H{color}&\q2}}{text}"
         );
     }
     fn label(&mut self, x: i32, y: i32, size: i32, color: &str, text: &str) {
+        let color = self.color(color);
+        let text = self.prefs.lang.tr(text);
         let _ = writeln!(
             self.ass,
             r"{{\an5\pos({x},{y})\fn{FONT}\fs{size}\bord0\shad0\1c&H{color}&\q2}}{text}"
@@ -232,7 +255,11 @@ impl Ui {
         );
         self.path(47, 26, WHITE, 0, "m 0 0 l 12 6 0 12");
         self.left(71, 30, 30, WHITE, "{\\b1}zPlayer");
-        for (x, name, active) in [(210, "播放", !self.help), (318, "快捷键", self.help)] {
+        for (x, name, active, action) in [
+            (205, "播放", !self.help && !self.settings, "home"),
+            (301, "快捷键", self.help, "help"),
+            (397, "设置", self.settings, "settings"),
+        ] {
             let r = Rect(x - 48, 4, 96, 56);
             if active {
                 self.panel(Rect(x - 29, 59, 58, 3), 1, BLUE, 0);
@@ -251,7 +278,7 @@ impl Ui {
                 name,
             );
             self.targets
-                .push((r, Action::Key(if active { "close" } else { "help" })));
+                .push((r, Action::Key(if active { "close" } else { action })));
         }
         if cfg!(windows) {
             self.button(
@@ -261,7 +288,7 @@ impl Ui {
                 false,
             );
         }
-        if !self.help {
+        if !self.help && !self.settings {
             self.path(
                 x - 39,
                 y - 105,
@@ -343,7 +370,7 @@ impl Ui {
         }
         self.left(x - 282, y + 134, 21, WHITE, "键盘操作时隐藏工具栏");
         self.left(x + 183, y + 134, 20, MUTED, "F3");
-        let on = !self.keyboard_toolbar;
+        let on = !self.prefs.keyboard_toolbar;
         self.panel(
             Rect(x + 236, y + 122, 46, 24),
             12,
@@ -351,6 +378,93 @@ impl Ui {
             0,
         );
         self.circle(x + if on { 270 } else { 248 }, y + 134, 9, INK);
+    }
+
+    fn preferences(&mut self) {
+        use crate::settings::Language::*;
+        let x = self.size.0 / 2;
+        let y = self.size.1 / 2 + if self.idle { 11 } else { 0 };
+        let panel = Rect(x - 308, y - 138, 616, 276);
+        self.panel(panel, 12, PANEL, 0);
+        self.targets.push((panel, Action::Key("close")));
+        self.left(x - 282, y - 112, 25, WHITE, "设置");
+        self.button(
+            Rect(x + 176, y - 133, 120, 42),
+            "关闭  F4",
+            Action::Key("settings"),
+            false,
+        );
+        self.panel(Rect(x - 282, y - 91, 564, 1), 0, HOVER, 0);
+        for (i, label) in ["界面语言", "主题", "跳转步长"].into_iter().enumerate() {
+            self.left(x - 282, y - 67 + i as i32 * 43, 21, MUTED, label);
+        }
+        for (i, (name, k, l)) in [
+            ("简体中文", "hans", Hans),
+            ("繁體中文", "hant", Hant),
+            ("English", "en", English),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            self.button(
+                Rect(x - 91 + i as i32 * 126, y - 86, 122, 38),
+                name,
+                Action::Key(k),
+                self.prefs.lang == l,
+            );
+        }
+        for (i, (name, k)) in [("深色", "dark"), ("浅色", "light")]
+            .into_iter()
+            .enumerate()
+        {
+            self.button(
+                Rect(x - 91 + i as i32 * 189, y - 43, 185, 38),
+                name,
+                Action::Key(k),
+                self.prefs.light == (i == 1),
+            );
+        }
+        for (i, (n, k)) in [(3, "s3"), (5, "s5"), (10, "s10"), (30, "s30")]
+            .into_iter()
+            .enumerate()
+        {
+            self.button(
+                Rect(x - 91 + i as i32 * 94, y, 90, 38),
+                &format!("{n} s"),
+                Action::Key(k),
+                self.prefs.jump == n,
+            );
+        }
+        self.panel(Rect(x - 282, y + 43, 564, 1), 0, HOVER, 0);
+        for (i, (name, k, on)) in [
+            ("记住播放位置", "resume", self.prefs.resume),
+            ("记住音量", "remember-volume", self.prefs.remember_volume),
+            (
+                "键盘隐藏工具栏",
+                "keyboard-toolbar",
+                !self.prefs.keyboard_toolbar,
+            ),
+            ("单片循环", "repeat", self.prefs.repeat),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let left = x - 282 + i as i32 % 2 * 300;
+            let row = y + 68 + i as i32 / 2 * 42;
+            let r = Rect(left - 8, row - 19, 280, 38);
+            self.targets.push((r, Action::Key(k)));
+            if r.has(self.mouse) {
+                self.panel(r, 8, HOVER, 0);
+            }
+            self.left(left, row, 21, WHITE, name);
+            self.panel(
+                Rect(left + 222, row - 11, 42, 22),
+                11,
+                if on { BLUE } else { MUTED },
+                0,
+            );
+            self.circle(left + if on { 253 } else { 233 }, row, 8, INK);
+        }
     }
 
     fn metrics(&mut self, m: &Mpv) {
@@ -403,7 +517,7 @@ impl Ui {
             }
             let x = x + if w < 880 { 9 } else { 20 };
             self.circle(x + 4, 43, 4, color);
-            self.left(x + 18, 43, 19, MUTED, key);
+            self.left(x + 18, 43, if w < 880 { 16 } else { 19 }, MUTED, key);
             self.left(x, 76, ((w - 32) / n / 6).clamp(15, 27), WHITE, value);
         }
     }
@@ -472,13 +586,26 @@ impl Ui {
             )
         }
         let compact = layout.compact;
+        let muted_color = self.color(MUTED);
         let stamp = if compact && duration >= 3600. {
             clock(pos)
         } else {
-            format!("{}  {{\\1c&H{MUTED}&}}/  {}", clock(pos), clock(duration))
+            format!(
+                "{}  {{\\1c&H{muted_color}&}}/  {}",
+                clock(pos),
+                clock(duration)
+            )
         };
         self.left(cx + 44, row, if compact { 20 } else { 22 }, WHITE, &stamp);
 
+        if w >= 975 {
+            self.button(
+                Rect(tools[0].0 - 145, row - 21, 134, 42),
+                "设置  F4",
+                Action::Key("settings"),
+                self.settings,
+            );
+        }
         let muted = m.controls.muted;
         let names = ["mute", "open", "audio", "subs", "speed", "full"];
         let volume = format!("{:.0}", m.controls.volume);
@@ -515,7 +642,10 @@ impl Ui {
             } else {
                 WHITE
             };
-            let show_icon = !icons[i].is_empty() && (!compact || i == 0 || i == 5);
+            let show_icon = !icons[i].is_empty()
+                && ((!compact && self.prefs.lang != crate::settings::Language::English)
+                    || i == 0
+                    || i == 5);
             let show_title = !titles[i].is_empty() && (!compact || i != 0);
             if show_icon {
                 let icon_x = if show_title { middle - 34 } else { middle - 11 };
@@ -525,7 +655,7 @@ impl Ui {
                 self.label(
                     middle + if show_icon { 14 } else { 0 },
                     row,
-                    22,
+                    if compact { 18 } else { 22 },
                     color,
                     titles[i],
                 )
@@ -649,7 +779,9 @@ impl Ui {
         } else if self.visible {
             self.controls(m)
         }
-        if self.help {
+        if self.settings {
+            self.preferences();
+        } else if self.help {
             self.shortcuts();
         } else if self.info && !self.idle && self.menu_top.is_none_or(|top| top >= 115) {
             self.metrics(m);

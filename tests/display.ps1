@@ -102,7 +102,8 @@ function Measure-Window($build) {
 }
 function Measure-Playback($build) {
     $exe = (Resolve-Path $bins[$build]).Path
-    $lines = & $exe --measure .github/compare/video-only.mp4
+    # PowerShell can return before a GUI executable closes its output pipe.
+    $lines = python -c 'import subprocess, sys; print(subprocess.check_output([sys.argv[1], "--measure", ".github/compare/video-only.mp4"], text=True, timeout=40))' $exe
     if ($LASTEXITCODE -or !($lines -match 'restart_ms=')) { throw 'Playback failed' }
     Write-Host ($lines -join ' ')
     $values = @{}

@@ -30,6 +30,12 @@ Starting with 0.6.0, Windows checks GitHub Releases about a minute after launch 
 
 Upgrade manually once from 0.4 or 0.5, or if 0.6.0 cannot verify the download. Use a dedicated writable folder and close other instances before installing. Private releases require the official GitHub CLI installed in its default Windows location and signed in with read access to the repository. Public releases use the GitHub API directly. The Windows PowerShell helper runs under your account. The player does not send video paths or playback history.
 
+## Playlist · 0.7.0 preview
+
+Select multiple videos with **Ctrl+O** to play them in sequence. Press **L** to toggle the playlist. Dropping videos appends them while the playlist is open and replaces the queue when it is closed. **Ctrl+L** adds files, and **Page Up / Page Down** switches between items.
+
+Hover over a row to move it or remove it. Shuffle the queue, loop the entire list or keep only the current item. **Ctrl+Shift+S** saves the local files as a UTF-8 M3U8 playlist with absolute paths. Reopen it with **Ctrl+O**. The queue is only saved on request. Per-file resume works independently.
+
 ## Pick up where you left off
 
 zPlayer saves your position when you close the window normally or switch videos. It skips the first three seconds and the last 5% (up to ten seconds). Finished videos start over. The history keeps up to 128 file identifiers and timestamps locally, without plain-text paths. To clear it, quit the player and delete `%APPDATA%\zPlayer\positions` on Windows or `$XDG_CONFIG_HOME/zPlayer/positions` on Linux (default `~/.config/zPlayer/positions`).
@@ -37,6 +43,8 @@ zPlayer saves your position when you close the window normally or switch videos.
 Press **F4** to change the language (English, Simplified Chinese or Traditional Chinese), switch between light and dark themes, adjust the seek interval, remember volume, loop the current video or turn off resume. Preferences are stored in `settings.ini` alongside the history.
 
 <img src="light.png" alt="zPlayer settings in English with the light theme" width="100%">
+
+![Dark playlist with row actions](playlist-dark.png)
 
 ## Controls
 

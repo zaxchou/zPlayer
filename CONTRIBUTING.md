@@ -11,7 +11,7 @@ cargo test --locked
 cargo build --release --locked
 ```
 
-Linux 上用 `tests/smoke.sh` 验证中文路径、音频、字幕、倍速和损坏文件。在装有 Xvfb、xauth 和 xdotool 的环境运行 `xvfb-run -a tests/resume.sh`，检查跳转、退出后续播及片尾重开。Windows 改动请测试双击换片、退出、暂停重播、F2 注册与移除、F3 键盘控制和 F4 设置持久化。确认默认应用需要用户手动在系统设置中操作。
+Linux 上用 `tests/smoke.sh` 验证中文路径、音频、字幕、倍速和损坏文件。在装有 Xvfb、xauth 和 xdotool 的环境运行 `xvfb-run -a tests/resume.sh`，检查跳转、退出后续播及片尾重开。用 `xvfb-run -a tests/playlist.sh` 检查自动连播、追加、排序、移除和 M3U8 保存重开。Windows 改动请测试双击换片、退出、暂停重播、F2 注册与移除、F3 键盘控制和 F4 设置持久化。确认默认应用需要用户手动在系统设置中操作。
 
 ## 性能数据
 

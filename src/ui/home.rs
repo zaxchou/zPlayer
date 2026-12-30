@@ -119,8 +119,7 @@ impl Ui {
             } else if r.has(self.mouse) {
                 status = name;
             }
-            self.targets
-                .push((r, Action::Key(if active { "close" } else { key })));
+            self.targets.push((r, Action::Key(key)));
         }
 
         self.circle(39, h - 23, 5, Green);

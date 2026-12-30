@@ -27,11 +27,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_PROMPT_DISABLED: 1
           ZP_PRE_RELEASE: 1
+          PREVIEW: ${{ inputs.preview }}
         run: |
           if ($env:VERSION -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
           if (!(Test-Path ".github/releases/$env:VERSION.md")) { throw 'Missing release notes' }
           $ver = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
           if ($ver -ne $env:VERSION) { throw 'Version mismatch' }
+          if ($env:PREVIEW -eq 'false') {
+            $latest = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            python .github/check-roadmap.py $env:VERSION $latest
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
           cargo test --locked fetch_published_release -- --ignored --nocapture
   build:
     needs: validate

@@ -46,6 +46,7 @@
 
 1. **页面对齐**　设置、列表、快捷键页共用标题和内容边界。超宽窗口中工具按钮跟随限宽面板。8 组宽度覆盖侧栏切换、奇数宽度和超宽屏，51 项单元测试通过。
 2. **播放信息**　窄窗下七项 Windows 指标按四项和三项分行，按实际面板边界避开菜单。覆盖 660、899、900、1100、1920 五种逻辑宽度和 d3d11va-copy 等长值，52 项单元测试通过。
+3. **交互反馈**　再点一次已选的设置、列表或快捷键即可回到首页。用真实窗口点击主题、续播、语言、步长与隐藏工具栏，逐项核对保存值，三种页面都能返回。
 
 ## 如何核验
 
@@ -57,5 +58,6 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo build --release --locked
 xvfb-run -a bash tests/smoke.sh
 xvfb-run -a bash tests/playlist.sh
+xvfb-run -a bash tests/panels.sh
 xvfb-run -a bash tests/resume.sh
 ```

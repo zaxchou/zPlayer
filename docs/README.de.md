@@ -63,6 +63,8 @@ Derselbe Windows-Rechner und derselbe 1080p-Clip. Je ein Testlauf zum Aufwärmen
 | **Ctrl+O** | Videos öffnen oder hineinziehen. Mehrere Dateien werden nacheinander abgespielt. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Liste anzeigen, Dateien hinzufügen oder als M3U8 speichern. |
 | **← → · F3** | Kurz drücken für genaue Sprünge, halten für eine Vorschau der Schlüsselbilder. Beim Loslassen wird das Ziel angesteuert. F3 schaltet das Ausblenden der Leiste um. |
+| **, · . · Home** | Mit Komma und Punkt gehst du ein Bild zurück oder vor. Pos1 springt zum Anfang. |
+| **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ ändert die Untertitelgröße, Ctrl+←/→ den Zeitversatz. Ctrl+0 setzt beides zurück. Die Änderungen gelten nur für die aktuelle Datei. |
 | **J · V · A** | Untertitel wechseln, einblenden oder ausblenden und Tonspur wechseln. Gleichnamige Untertitel werden automatisch geladen. |
 | **Rechtsklick · Z** | 12 Geschwindigkeiten von 0,25× bis 4×. Z setzt auf Normaltempo zurück. |
 | **F4 · F6** | Helles oder dunkles Design, Fortsetzen und Sprungweite wählen. F6 lädt skin.ini neu. |

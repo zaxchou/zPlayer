@@ -165,13 +165,22 @@ impl Seeks {
         }
         if let Some(mode) = self.push(Instant::now(), seconds, duration, || m.time_pos()) {
             match mode {
-                Mode::Exact => m.seek_exact(self.target)?,
+                Mode::Exact => m.seek_exact(self.target).inspect_err(|_| self.clear())?,
                 Mode::Preview => {
                     m.cmd(&["seek", &self.target.to_string(), "absolute+keyframes"])?
                 }
             }
         }
         Ok(())
+    }
+
+    // A quit can arrive before the debounce timer or while a long GOP is
+    // decoding. Persist the intended point without forcing an extra decode.
+    pub fn exit_target(&self, now: Instant) -> Option<f64> {
+        let recent = self
+            .last
+            .is_some_and(|at| now < at + Duration::from_secs(5));
+        (self.due.is_some() || (self.awaiting && recent)).then_some(self.target)
     }
 
     pub fn restarted(&mut self, position: impl FnOnce() -> f64) {
@@ -194,7 +203,7 @@ impl Seeks {
 
     pub fn flush(&mut self, m: &Mpv) -> Result<(), String> {
         if self.finish(Instant::now()) {
-            m.seek_exact(self.target)?;
+            m.seek_exact(self.target).inspect_err(|_| self.clear())?;
         }
         Ok(())
     }
@@ -203,6 +212,22 @@ impl Seeks {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn immediate_exit_keeps_the_last_request_only_until_it_lands() {
+        let mut seeks = Seeks::default();
+        let t = Instant::now();
+        assert_eq!(seeks.exit_target(t), None);
+        seeks.push(t, 5, 90., || 10.);
+        seeks.push(t, 5, 90., || panic!());
+        assert_eq!(seeks.exit_target(t), Some(20.));
+        assert!(seeks.finish(t + QUIET));
+        seeks.restarted(|| 15.);
+        assert_eq!(seeks.exit_target(t + PREVIEW), Some(20.));
+        assert_eq!(seeks.exit_target(t + Duration::from_secs(6)), None);
+        seeks.restarted(|| 20.);
+        assert_eq!(seeks.exit_target(t + PREVIEW), None);
+    }
 
     #[test]
     fn fallback_keeps_the_pending_target_and_changes_preview_cost() {

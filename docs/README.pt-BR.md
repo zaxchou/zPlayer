@@ -63,6 +63,8 @@ Mesmo PC Windows e vídeo 1080p. Uma execução de aquecimento por aplicativo, s
 | **Ctrl+O** | Abra ou arraste vídeos para reproduzi-los em sequência. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Mostre a lista, acrescente arquivos ou exporte em M3U8. |
 | **← → · F3** | Toque para avançar com precisão. Segure para ver quadros-chave e solte para chegar ao ponto desejado. F3 alterna a ocultação da barra. |
+| **, · . · Home** | Use vírgula e ponto para voltar ou avançar um quadro. Home retorna ao início. |
+| **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ altera o tamanho das legendas. Ctrl+←/→ ajusta a sincronização. Ctrl+0 redefine os dois ajustes. As mudanças valem apenas para o arquivo atual. |
 | **J · V · A** | Alterne legendas, mude a visibilidade ou troque a faixa de áudio. Legendas de mesmo nome são carregadas automaticamente. |
 | **Botão direito · Z** | Escolha entre 12 velocidades de 0,25× a 4×. Z volta à normal. |
 | **F4 · F6** | Configure tema claro ou escuro, retomada e intervalo de salto. F6 recarrega skin.ini. |

@@ -63,6 +63,8 @@ Aynı Windows bilgisayarı ve 1080p video kullanıldı. Her oynatıcı bir kez �
 | **Ctrl+O** | Videoları açın veya sırayla oynatmak için sürükleyip bırakın. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Listeyi gösterin, dosya ekleyin veya M3U8 olarak kaydedin. |
 | **← → · F3** | Hassas atlama için bir kez basın. Anahtar kareleri görmek için basılı tutup hedefte bırakın. F3 çubuğun otomatik gizlenmesini açar veya kapatır. |
+| **, · . · Home** | Virgül ve nokta ile bir kare geri veya ileri gidin. Home ile başa dönün. |
+| **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ altyazı boyutunu, Ctrl+←/→ zamanlamayı ayarlar. Ctrl+0 ikisini de sıfırlar. Ayarlar yalnızca geçerli dosya için kullanılır. |
 | **J · V · A** | Altyazıyı değiştirin, gizleyin veya gösterin, ses parçasını seçin. Aynı adlı altyazılar otomatik yüklenir. |
 | **Sağ tık · Z** | 0,25× ile 4× arası 12 hız. Z normal hıza döner. |
 | **F4 · F6** | Açık veya koyu temayı, kaldığınız yerden devam etmeyi ve atlama süresini ayarlayın. F6 skin.ini dosyasını yeniden yükler. |

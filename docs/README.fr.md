@@ -63,6 +63,8 @@ Même PC Windows et même vidéo 1080p. Après un essai par lecteur, médiane de
 | **Ctrl+O** | Ouvrir ou déposer des vidéos pour les lire dans l’ordre. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Afficher la liste, ajouter des fichiers ou exporter en M3U8. |
 | **← → · F3** | Appuyer une fois pour un saut précis. Maintenir pour voir les images clés, puis relâcher pour atteindre la cible. F3 active ou désactive le masquage de la barre. |
+| **, · . · Home** | La virgule et le point permettent de reculer ou d’avancer d’une image. Début revient au début du fichier. |
+| **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ règle la taille des sous-titres et Ctrl+←/→ leur décalage. Ctrl+0 réinitialise les deux réglages. Seul le fichier en cours est concerné. |
 | **J · V · A** | Changer de sous-titres, les masquer ou les afficher, changer de piste audio. Les sous-titres de même nom sont chargés automatiquement. |
 | **Clic droit · Z** | Choisir parmi 12 vitesses de 0,25× à 4×. Z rétablit la vitesse normale. |
 | **F4 · F6** | Régler le thème clair ou sombre, la reprise et la durée du saut. F6 recharge skin.ini. |

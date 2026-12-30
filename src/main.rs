@@ -481,6 +481,14 @@ impl Ui {
                     self.seeks
                         .step(m, if key == "forward" { step } else { -step })?;
                 }
+                "restart" if m.yes("seekable") => self.action(m, Action::Seek(0.))?,
+                "frame-prev" | "frame-next" if m.number("width") > 0. => {
+                    if key == "frame-next" {
+                        m.cmd(&["frame-step"])?;
+                    } else if m.yes("seekable") {
+                        m.cmd(&["frame-back-step"])?;
+                    }
+                }
                 "toggle-sub" => m.cmd(&["cycle", "sub-visibility"])?,
                 "nextsub" | "nextaudio" => {
                     let sub = key == "nextsub";
@@ -499,19 +507,27 @@ impl Ui {
                     );
                 }
                 "earlier" | "later" => {
-                    m.cmd(&[
-                        "add",
-                        "sub-delay",
-                        if key == "later" { "0.1" } else { "-0.1" },
-                    ])?;
+                    let delay = m.number("sub-delay") + if key == "later" { 0.1 } else { -0.1 };
+                    let delay = (delay * 10.).round() as i32;
+                    let seconds = f64::from(delay) / 10.;
+                    m.cmd(&["set", "file-local-options/sub-delay", &seconds.to_string()])?;
                     toast(
                         m,
-                        &format!(
-                            "{}  {:+.1} s",
-                            self.prefs.lang.tr("字幕偏移"),
-                            m.number("sub-delay")
-                        ),
+                        &format!("{}  {seconds:+.1} s", self.prefs.lang.tr("字幕偏移")),
                     );
+                }
+                "sub-larger" | "sub-smaller" => {
+                    let scale = subtitle_scale(m.number("sub-scale"), key == "sub-larger");
+                    m.cmd(&["set", "file-local-options/sub-scale", &scale.to_string()])?;
+                    toast(
+                        m,
+                        &format!("{}  {:.0}%", self.prefs.lang.tr("字幕大小"), scale * 100.),
+                    );
+                }
+                "sub-reset" => {
+                    m.cmd(&["set", "file-local-options/sub-delay", "0"])?;
+                    m.cmd(&["set", "file-local-options/sub-scale", "1"])?;
+                    toast(m, self.prefs.lang.tr("重置字幕"));
                 }
                 "info" => self.info = !self.info,
                 _ => (),
@@ -621,6 +637,11 @@ impl Ui {
     }
 }
 
+fn subtitle_scale(value: f64, larger: bool) -> f64 {
+    let step = if larger { 1. } else { -1. };
+    ((value * 10.).round() + step).clamp(5., 30.) / 10.
+}
+
 fn add_sub(m: &Mpv, path: &str) -> Result<(), String> {
     m.cmd(&["sub-add", path, "select"])?;
     m.cmd(&["set", "sub-visibility", "yes"])
@@ -633,17 +654,15 @@ fn save_session(m: &Mpv, ui: &Ui) {
     }
 }
 
-fn remember(
-    m: &Mpv,
-    prefs: &mut settings::Settings,
-    current_video: &mut Option<u64>,
-    loaded: bool,
-) {
+fn remember(m: &Mpv, ui: &mut Ui, current_video: &mut Option<u64>, loaded: bool) {
+    let prefs = &mut ui.prefs;
     if loaded && prefs.resume && current_video.is_none() {
         *current_video = settings::video_id(&m.get("path"));
     }
     if let Some(file) = current_video.take().filter(|_| loaded && prefs.resume) {
-        let pos = if m.yes("eof-reached") {
+        let pos = if let Some(target) = ui.seeks.exit_target(Instant::now()) {
+            target
+        } else if m.yes("eof-reached") {
             0.
         } else {
             m.time_pos()
@@ -917,7 +936,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
             Event::Unload(id) => {
                 ui.seeks = Default::default();
-                remember(&m, &mut ui.prefs, &mut current_video, loaded);
+                remember(&m, &mut ui, &mut current_video, loaded);
                 loaded = false;
                 m.resume(id)?;
             }
@@ -1102,7 +1121,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             Event::Action(key, _) if key == "quit" => {
                 if interactive {
                     save_session(&m, &ui);
-                    remember(&m, &mut ui.prefs, &mut current_video, loaded);
+                    remember(&m, &mut ui, &mut current_video, loaded);
                     loaded = false;
                 }
                 m.cmd(&["quit"])?;
@@ -1130,7 +1149,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 #[cfg(windows)]
                 if ui.updater.installing {
                     save_session(&m, &ui);
-                    remember(&m, &mut ui.prefs, &mut current_video, loaded);
+                    remember(&m, &mut ui, &mut current_video, loaded);
                     loaded = false;
                     m.cmd(&["quit"])?;
                     ui.updater.installing = false;
@@ -1246,6 +1265,17 @@ mod tests {
         assert_eq!(o.speed, Some(1.35));
         assert_eq!(o.sub.as_deref(), Some("电影.srt"));
         assert!(o.probe && o.headless);
+    }
+
+    #[test]
+    fn subtitle_scale_is_bounded_and_reversible() {
+        for i in 5..30 {
+            let x = f64::from(i) / 10.;
+            let next = super::subtitle_scale(x, true);
+            assert_eq!(super::subtitle_scale(next, false), x);
+        }
+        assert_eq!(super::subtitle_scale(0.5, false), 0.5);
+        assert_eq!(super::subtitle_scale(3., true), 3.);
     }
 
     #[test]

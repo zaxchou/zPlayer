@@ -450,44 +450,63 @@ impl Ui {
 
     fn shortcuts(&mut self) {
         let x = self.page_center();
-        let pitch = ((self.size.1 - if self.idle { 236 } else { 136 }) / 6).clamp(29, 46);
-        let extra = (pitch - 29) * 6;
-        let y = (self.size.1 - extra) / 2 + if self.idle { 14 } else { 0 } - 20;
-        let panel = Rect(x - 308, y - 122, 616, 284 + extra);
+        let pitch = ((self.size.1 - if self.idle { 232 } else { 136 }) / 8).clamp(27, 43);
+        let height = 120 + pitch * 8;
+        let top = (self.size.1 - height) / 2 + if self.idle { 14 } else { 0 };
+        let panel = Rect(x - 308, top, 616, height);
         self.sheet_header(panel, icons::KEYBOARD, "键盘快捷键", "help");
-        for (i, (name, key)) in [
-            ("打开文件", "Ctrl + O"),
-            ("播放 / 暂停", "Space"),
-            ("前后跳转", "←  →"),
-            ("音量", "↑  ↓"),
-            ("全屏", "F"),
-            ("播放列表", "L"),
-            ("载入字幕", "Ctrl + S"),
-            ("切换字幕", "J"),
-            ("切换音轨", "A"),
-            ("调整倍速", "[   ]"),
-            ("播放信息", "I"),
-            ("添加到列表", "Ctrl + L"),
+        for (i, (name, key, second)) in [
+            ("打开文件", "Ctrl + O", ""),
+            ("播放 / 暂停", "Space", ""),
+            ("前后跳转", "←", "→"),
+            ("逐帧后退 / 前进", ",", "."),
+            ("回到开头", "Home", ""),
+            ("调整倍速", "[", "]"),
+            ("音量", "↑", "↓"),
+            ("全屏", "F", ""),
+            ("载入字幕", "Ctrl + S", ""),
+            ("切换字幕", "J", ""),
+            ("字幕大小", "Ctrl + ↑ ↓", ""),
+            ("字幕偏移", "Ctrl + ← →", ""),
+            ("重置字幕", "Ctrl + 0", ""),
+            ("切换音轨", "A", ""),
+            ("播放列表", "L", ""),
+            ("播放信息", "I", ""),
         ]
         .into_iter()
         .enumerate()
         {
-            let x = x - 282 + (i as i32 / 6) * 296;
-            let y = y - 53 + (pitch - 29) / 2 + (i as i32 % 6) * pitch;
-            self.left(x, y, 21, Muted, name);
-            self.panel(Rect(x + 182, y - 12, 86, 24), 6, Canvas, 0);
-            self.label(x + 225, y, 20, Accent, key);
+            let x = x - 282 + (i as i32 / 8) * 296;
+            let y = top + 62 + pitch / 2 + (i as i32 % 8) * pitch;
+            let key_height = (pitch - 5).min(27);
+            self.left(x, y, 20, Muted, name);
+            let mut cap = |offset, width, text: &str, size| {
+                self.panel(
+                    Rect(x + offset, y - key_height / 2, width, key_height),
+                    6,
+                    Canvas,
+                    0,
+                );
+                self.label(x + offset + width / 2, y, size, Accent, text);
+            };
+            if second.is_empty() {
+                cap(164, 104, key, 19);
+            } else {
+                let size = if key == "," { 25 } else { 21 };
+                cap(164, 50, key, size);
+                cap(218, 50, second, size);
+            }
         }
-        let y = y + extra;
-        let row = Rect(x - 293, y + 113, 586, 42);
+        let y = top + height - 27;
+        let row = Rect(x - 293, y - 21, 586, 42);
         self.targets.push((row, Action::Key("keyboard-toolbar")));
-        self.panel(Rect(x - 282, y + 111, 564, 1), 0, Edge, 0);
+        self.panel(Rect(x - 282, y - 24, 564, 1), 0, Edge, 0);
         if row.has(self.mouse) {
             self.panel(row, 8, Hover, 0);
         }
-        self.left(x - 282, y + 134, 21, Text, "键盘操作时隐藏工具栏");
-        self.left(x + 183, y + 134, 20, Muted, "F3");
-        self.switch(x + 282, y + 134, !self.prefs.keyboard_toolbar);
+        self.left(x - 282, y, 21, Text, "键盘操作时隐藏工具栏");
+        self.left(x + 183, y, 20, Muted, "F3");
+        self.switch(x + 282, y, !self.prefs.keyboard_toolbar);
     }
 
     fn preferences_row(&mut self, r: Rect, items: &[(&str, &'static str, bool)]) {

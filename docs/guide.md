@@ -4,7 +4,7 @@
 
 Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将程序安装到当前用户的 `%LOCALAPPDATA%\Programs\zPlayer`，开始菜单可直接打开。从系统「已安装的应用」卸载会保留个人偏好和续播记录。ZIP 版解压后运行 zPlayer.exe，程序与 libmpv-2.dll 必须在同一目录。两个版本都可按 **F2 → 关联格式**，添加或修复 Windows 视频和音乐播放器候选项。
 
-在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_0.9.0_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
+在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.0.0_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
 
 程序使用系统字体。Windows 首次启动如果没有检测到支持的中文字体，界面会先用英文。按 F4 可以切换语言。若中文有缺字，Windows 请安装相应语言的补充字体，Debian 和 Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。
 
@@ -28,7 +28,7 @@ Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将
 | 单片循环 | 关 | 播放到结尾时自动重复当前视频 |
 | 自动下载更新 | 开 | Windows 从 GitHub Releases 检查并下载新版。关闭后仍可按 F5 手动检查 |
 
-**续播规则**　前 3 秒、片尾最后 5%（最多 10 秒）和已播完的视频，下次从头开始。改名、移动或替换文件可能使旧进度失效。强制结束进程可能丢失本次进度。关闭续播后暂停读写历史，已有记录保留。
+**续播规则**　开启续播后，连续按方向键并立即按 Q 或关窗会记住待定位的时间点。前 3 秒、片尾最后 5%（最多 10 秒）和已播完的视频，下次从头开始。改名、移动或替换文件可能使旧进度失效。强制结束进程可能丢失本次进度。关闭续播后暂停读写历史，已有记录保留。
 
 **本地数据**　Windows 在 `%APPDATA%\zPlayer`，Linux 在 `$XDG_CONFIG_HOME/zPlayer` 或 `~/.config/zPlayer`。退出播放器后删除 `positions` 可清空历史。文件仅保留最近 128 条文件标识和时间，不写入明文路径。偏好保存在 `settings.ini`，首次升级会沿用 0.4 版的 F3 设置。若无法保存偏好，选项仅本次运行生效。
 
@@ -94,9 +94,15 @@ folder=#047866
 | 前后跳转（默认 5 秒） | ← / → | 音量、静音 | ↑ / ↓、滚轮、M |
 | 减速、加速、原速 | X / C / Z | 切换音轨 | A |
 | 切换、显隐字幕 | J / V | 字幕提前、延后 0.1 秒 | Ctrl+← / Ctrl+→ |
+| 逐帧后退、前进 | 英文逗号、句号 | 回到开头 | Home |
+| 缩放文字字幕 | Ctrl+↑ / Ctrl+↓ | 恢复字幕大小和时间 | Ctrl+0 |
 | 播放信息 | I | [快捷键面板](keys.png) | F1 |
 | 设置面板 | F4 | 隐藏工具栏开关 | F3 |
 | 关闭面板或退出全屏 | Esc | 退出 | Q |
+
+**逐帧查看**　暂停后用英文 `,` 退一帧，`.` 进一帧。反向逐帧可能需要从较早的关键帧重新解码，长 GOP 和高分辨率视频可能需要等待。播放时按 Home 回到开头，暂停时按 Home 保持暂停。
+
+**字幕调整**　文字字幕大小每次调整 10 个百分点，范围为 50% 到 300%。时间每次调整 0.1 秒。按 Ctrl+0 恢复到 100% 和零偏移。切换文件时自动恢复默认值。图片字幕不支持文字缩放，带排版的 ASS 字幕可能受原有样式影响。
 
 Windows 的关联和更新弹窗支持用 Tab、Shift+Tab 或方向键切换按钮，按回车或空格执行所选操作。直接按 Esc 取消。
 

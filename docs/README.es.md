@@ -63,6 +63,8 @@ Mismo equipo Windows y vídeo 1080p. Tras una prueba de calentamiento por reprod
 | **Ctrl+O** | Abre o arrastra varios vídeos para reproducirlos en orden. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Muestra la lista, añade archivos o exporta a M3U8. |
 | **← → · F3** | Pulsa una vez para saltar con precisión. Mantén pulsado para ver fotogramas clave y suelta para ir al punto exacto. F3 alterna la ocultación de la barra. |
+| **, · . · Home** | Retrocede o avanza un fotograma con la coma y el punto. Inicio vuelve al principio. |
+| **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ cambia el tamaño de los subtítulos. Ctrl+←/→ ajusta la sincronización. Ctrl+0 restablece ambos ajustes. Solo se aplican al archivo actual. |
 | **J · V · A** | Cambia de subtítulo, muéstralo u ocúltalo y cambia de pista de audio. Se cargan los subtítulos del mismo nombre. |
 | **Clic derecho · Z** | Elige entre 12 velocidades de 0,25× a 4×. Z vuelve a la normal. |
 | **F4 · F6** | Elige tema claro u oscuro, reanudación e intervalo de salto. F6 recarga skin.ini. |

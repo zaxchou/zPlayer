@@ -63,6 +63,8 @@ Each test used one Windows VM and the same 1080p video, with or without an audio
 | **Ctrl+O** | Open or drop videos. Select several to play them in order. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Show the queue, append files or export M3U8. |
 | **← → · F3** | Tap to seek precisely. Hold to preview keyframes, then release to land on target. F3 toggles automatic toolbar hiding on key presses. |
+| **, · . · Home** | Use comma and period to step back and forward one frame. Home returns to the start. |
+| **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ resizes subtitles. Ctrl+←/→ adjusts timing. Ctrl+0 resets both. Changes apply only to the current file. |
 | **J · V · A** | Cycle subtitles, toggle visibility or switch audio tracks. Matching subtitle files load automatically. |
 | **Right-click · Z** | Right-click for 12 speeds from 0.25× to 4×. Z restores normal speed. |
 | **F4 · F6** | Choose light or dark mode, resume playback and set the skip interval. Reload skin.ini with F6. |

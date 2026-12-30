@@ -77,4 +77,11 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           args=(--latest)
           if [[ $VERSION = 0.4.0 || $VERSION = 0.5.0 ]]; then args=(--prerelease --latest=false); fi
-          gh release create "v$VERSION" --target "$REV" --notes-file notes.md --title "zPlayer $VERSION" "${args[@]}" *.zip *.7z SHA256SUMS.txt
+          if [[ $VERSION = 0.4.0 ]]; then
+            test "$(gh api "repos/$GH_REPO/git/ref/tags/v$VERSION" --jq .object.sha)" = "$REV"
+            test "$(gh release view "v$VERSION" --json isDraft --jq .isDraft)" = true
+            gh release upload "v$VERSION" *.zip *.7z SHA256SUMS.txt
+            gh release edit "v$VERSION" --draft=false --prerelease --latest=false
+          else
+            gh release create "v$VERSION" --target "$REV" --notes-file notes.md --title "zPlayer $VERSION" "${args[@]}" *.zip *.7z SHA256SUMS.txt
+          fi

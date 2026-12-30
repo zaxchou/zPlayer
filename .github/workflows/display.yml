@@ -1,7 +1,13 @@
 name: Windows display and resource comparison
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      clips_run:
+        description: Optional Build and test run ID for the five test-clips
+        type: string
 permissions:
   contents: read
+  actions: read
 jobs:
   compare:
     runs-on: windows-2025
@@ -17,11 +23,29 @@ jobs:
           cargo build --locked --release
       - name: Prepare matched x64 builds with the same libmpv
         run: |
-          curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip
-          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne '6cdc167977963933c1b917f1d08d6b042c37c47ad4f7b8c96cb60ae14e90d9d9') { throw 'Invalid baseline' }
+          curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v0.8.3/zPlayer-0.8.3-Windows-x64-portable.zip
+          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne 'db161fa565b577cb6a683de77b064a9a5278e1387925ba82c070c4bb45f2eff3') { throw 'Invalid baseline' }
           Expand-Archive baseline.zip baseline
           New-Item -Type Directory candidate
           Copy-Item baseline/zPlayer/libmpv-2.dll candidate
           Copy-Item target/release/zplayer.exe candidate/zPlayer.exe
+      - name: Measure time to visible video
+        env:
+          ZPLAYER_AB: '1'
+        run: |
+          python -u .github/compare/first_frame.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:WITH_AUDIO = 'true'
+          python -u .github/compare/first_frame.py
       - name: Measure resize, idle and playback on the same desktop
         run: ./tests/display.ps1
+      - uses: actions/download-artifact@v7
+        if: inputs.clips_run != ''
+        with:
+          name: test-clips
+          path: clips
+          run-id: ${{ inputs.clips_run }}
+          github-token: ${{ github.token }}
+      - name: Check UHD accuracy and resources
+        if: inputs.clips_run != ''
+        run: python -u tests/compare_seek.py clips baseline/zPlayer/zPlayer.exe candidate/zPlayer.exe

@@ -41,7 +41,7 @@ public static class Viewport {
 $env:APPDATA = Join-Path $env:RUNNER_TEMP 'display-test'
 New-Item -ItemType Directory -Force "$env:APPDATA/zPlayer" | Out-Null
 "language=en`ntheme=light`nresume=false`nauto_update=false" | Set-Content "$env:APPDATA/zPlayer/settings.ini" -Encoding ascii
-$bins = @{'0.8.1' = 'baseline/zPlayer/zPlayer.exe'; 'candidate' = 'candidate/zPlayer.exe'}
+$bins = @{'0.8.3' = 'baseline/zPlayer/zPlayer.exe'; 'candidate' = 'candidate/zPlayer.exe'}
 $rows = @()
 function Measure-Window($build) {
     $finished = $false
@@ -115,7 +115,7 @@ function Measure-Playback($build) {
     return [ordered]@{play_cpu_pct = [double]$values.play_cpu_pct; play_peak_MiB = [double]$values.peak_working_set_mib}
 }
 $null = [Viewport]::SetThreadDpiAwarenessContext([IntPtr](-4))
-foreach ($build in '0.8.1','candidate','candidate','0.8.1','0.8.1','candidate') {
+foreach ($build in '0.8.3','candidate','candidate','0.8.3','0.8.3','candidate') {
     $result = Measure-Window $build
     Write-Host "$build $($result | ConvertTo-Json -Compress)"
     $play = Measure-Playback $build
@@ -123,7 +123,7 @@ foreach ($build in '0.8.1','candidate','candidate','0.8.1','0.8.1','candidate') 
     $rows += [pscustomobject]@{build=$build; values=$result}
 }
 foreach ($key in $rows[0].values.Keys) {
-    $medians = foreach ($build in '0.8.1','candidate') {
+    $medians = foreach ($build in '0.8.3','candidate') {
         $samples = $rows | Where-Object build -eq $build | ForEach-Object { $_.values[$key] } | Sort-Object
         [Math]::Round($samples[1],2)
     }

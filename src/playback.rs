@@ -47,6 +47,9 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
             // Keep decoder surfaces on the renderer's device. Do not probe
             // copy-back decoders if D3D11VA fails. mpv can fall back to software.
             m.option("gpu-api", "d3d11")?;
+            // Select the native context directly. Keep the mapper lazy: mpv
+            // requests it on the renderer's own device only for eligible tracks.
+            m.option("gpu-context", "d3d11")?;
             m.option("d3d11-flip", "yes")?;
             m.option("hwdec", "d3d11va")?;
             if o.low_latency {
@@ -55,10 +58,6 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
                 m.option("swapchain-depth", "1")?;
             }
             if o.zero_copy == Some(true) {
-                // Load only the native mapper on the renderer's device. A
-                // decoder fallback can still use ordinary software frames.
-                m.option("gpu-context", "d3d11")?;
-                m.option("gpu-hwdec-interop", "d3d11va")?;
                 // Sampling decoder surfaces directly is driver dependent.
                 m.option("d3d11va-zero-copy", "yes")?;
             }

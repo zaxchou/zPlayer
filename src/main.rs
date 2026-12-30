@@ -171,16 +171,20 @@ fn setup(o: &Options) -> Result<Mpv, String> {
             m.loadfile(next, true)?;
         }
     }
-    if !o.probe {
-        m.cmd(&[
-            "define-section",
-            "default",
-            include_str!("input.conf"),
-            "force",
-        ])?;
-        m.watch_controls()?;
+    if !o.probe && o.file.is_none() {
+        bind_input(&m)?;
     }
     Ok(m)
+}
+
+fn bind_input(m: &Mpv) -> Result<(), String> {
+    m.cmd(&[
+        "define-section",
+        "default",
+        include_str!("input.conf"),
+        "force",
+    ])?;
+    m.watch_controls()
 }
 
 fn toast(m: &Mpv, s: &str) {
@@ -742,6 +746,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut frame_due = hide;
     let mut entering = false;
     let mut starting_file = opts.file.is_some();
+    // A direct open has no window yet. Let demux and decoder initialization
+    // start before the synchronous input and property registrations.
+    let mut pending_input = starting_file && !opts.probe;
     #[cfg(windows)]
     let mut sample: Option<platform::Sample> = None;
     #[cfg(windows)]
@@ -907,6 +914,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 // Always unblock the core, including when stream hints are missing.
                 video_pixels = playback::tune_decoder(&m);
                 m.resume(id)?;
+                if std::mem::take(&mut pending_input) {
+                    bind_input(&m)?;
+                }
                 // The decoder can now produce frames while the rest of the
                 // command-line playlist is handed to mpv.
                 append_tail(&m)?;
@@ -1025,6 +1035,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 ui.seeks = Default::default();
                 if opts.probe || opts.measure {
                     return Err(e);
+                }
+                // Some invalid or redirected inputs never reach on_preloaded.
+                if std::mem::take(&mut pending_input) {
+                    bind_input(&m)?;
                 }
                 if starting_file && m.number("playlist-count") <= 1. {
                     return Err(format!("{}\n{e}", ui.prefs.lang.tr("无法打开文件。")));

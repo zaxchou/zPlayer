@@ -30,6 +30,13 @@ players = {
 }
 
 
+if os.getenv("ZPLAYER_AB") == "1":
+    players = {
+        "0.8.3": ["baseline/zPlayer/zPlayer.exe"],
+        "candidate": ["candidate/zPlayer.exe"],
+    }
+
+
 def center(pid, diagnose=False):
     rect = wt.RECT()
     owner = wt.DWORD()

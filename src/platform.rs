@@ -1,6 +1,8 @@
 #[cfg(windows)]
 pub mod associations;
 #[cfg(windows)]
+pub mod instance;
+#[cfg(windows)]
 const VIDEO: &[&str] = &[
     ".mp4", ".mkv", ".mov", ".webm", ".avi", ".flv", ".wmv", ".m4v", ".ts", ".m2ts", ".mpg",
     ".mpeg", ".3gp", ".mxf", ".mts", ".vob", ".ogv", ".asf", ".rm", ".rmvb", ".3g2", ".f4v",
@@ -10,6 +12,15 @@ const VIDEO: &[&str] = &[
 #[cfg(windows)]
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
+}
+
+#[cfg(windows)]
+pub fn is_wine() -> bool {
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+    unsafe {
+        let module = GetModuleHandleW(wide("ntdll.dll").as_ptr());
+        !module.is_null() && GetProcAddress(module, c"wine_get_version".as_ptr().cast()).is_some()
+    }
 }
 
 #[cfg(windows)]
@@ -29,7 +40,7 @@ pub fn error(msg: &str) {
         MessageBoxW(
             std::ptr::null_mut(),
             wide(msg).as_ptr(),
-            wide("SwiftPlay").as_ptr(),
+            wide("zplayer").as_ptr(),
             MB_ICONERROR,
         );
     }
@@ -93,7 +104,7 @@ pub fn pick(sub: bool) -> Result<Option<String>, String> {
     }
 }
 
-// One sample pair per I press. No background polling or monitoring thread.
+// Only sample while the performance panel is open. No background polling or monitoring thread.
 #[cfg(windows)]
 pub struct Sample {
     pub at: std::time::Instant,
@@ -125,20 +136,28 @@ impl Sample {
             ticks: Self::ticks()?,
         })
     }
-    pub fn report(&self) -> Option<String> {
-        use windows_sys::Win32::System::{ProcessStatus::*, Threading::GetCurrentProcess};
+    pub fn report(&self) -> Option<(f64, f64)> {
         let seconds = Self::ticks()?.saturating_sub(self.ticks) as f64 / 10_000_000.;
         let elapsed = self.at.elapsed().as_secs_f64();
         let cpus = std::thread::available_parallelism().ok()?.get() as f64;
         let cpu = seconds * 100. / (cpus * elapsed);
+        Some((cpu, Self::memory()?.WorkingSetSize as f64 / 1048576.))
+    }
+
+    fn memory() -> Option<windows_sys::Win32::System::ProcessStatus::PROCESS_MEMORY_COUNTERS> {
+        use windows_sys::Win32::System::{ProcessStatus::*, Threading::GetCurrentProcess};
         let mut mem = PROCESS_MEMORY_COUNTERS::default();
         let size = std::mem::size_of_val(&mem) as u32;
         if unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut mem, size) } == 0 {
             return None;
         }
-        Some(format!(
-            "CPU  {cpu:.1}%   ·   RAM  {:.1} MiB",
-            mem.WorkingSetSize as f64 / 1048576.
+        Some(mem)
+    }
+
+    pub fn totals() -> Option<(f64, f64)> {
+        Some((
+            Self::ticks()? as f64 / 10_000_000.,
+            Self::memory()?.PeakWorkingSetSize as f64 / 1048576.,
         ))
     }
 }

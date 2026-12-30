@@ -14,8 +14,12 @@ struct Options {
     sub: Option<String>,
     speed: Option<f64>,
     software: bool,
+    new_window: bool,
+    #[cfg(windows)]
+    quality: bool,
     zero_copy: bool,
     auto_hwdec: bool,
+    measure: bool,
     probe: bool,
     headless: bool,
 }
@@ -26,9 +30,13 @@ impl Options {
         let mut args = args.peekable();
         while let Some(arg) = args.next() {
             match arg.as_str() {
+                #[cfg(windows)]
+                "--quality" => o.quality = true,
+                "--new-window" => o.new_window = true,
                 "--software" => o.software = true,
                 "--zero-copy" => o.zero_copy = true,
                 "--auto-hwdec" => o.auto_hwdec = true,
+                "--measure" => o.measure = true,
                 "--probe" => o.probe = true,
                 "--headless" => o.headless = true,
                 "--sub" => o.sub = Some(args.next().ok_or("缺少字幕路径")?),
@@ -47,8 +55,11 @@ impl Options {
         if o.zero_copy && (!cfg!(windows) || o.software || o.auto_hwdec || o.headless) {
             return Err("--zero-copy 仅支持 Windows D3D11 播放".into());
         }
-        if (o.probe || o.sub.is_some()) && o.file.is_none() || o.headless && !o.probe {
-            return Err("swiftplay [视频文件] [--sub 字幕文件] [--speed 1.5] [--software] [--probe [--headless]]".into());
+        if ((o.measure || o.probe || o.sub.is_some()) && o.file.is_none())
+            || (o.headless && !o.probe)
+            || (o.measure && o.probe)
+        {
+            return Err("zplayer [视频文件] [--sub 字幕文件] [--speed 1.5] [--software] [--probe [--headless]]".into());
         }
         Ok(o)
     }
@@ -60,14 +71,12 @@ fn setup(o: &Options) -> Result<Mpv, String> {
     for (k, v) in [
         ("config", "no"),
         ("load-scripts", "no"),
-        ("osc", "no"),
-        ("ytdl", "no"),
         ("input-default-bindings", "no"),
         ("input-vo-keyboard", "yes"),
         ("idle", "yes"),
         ("keep-open", "yes"),
         ("force-window", if o.file.is_some() { "no" } else { "yes" }),
-        ("title", "${?filename:${filename}  ·  }SwiftPlay"),
+        ("title", "${?filename:${filename}  ·  }zplayer"),
         ("autofit", "85%x85%"),
         ("cache", "auto"),
         ("audio-pitch-correction", "yes"),
@@ -84,6 +93,8 @@ fn setup(o: &Options) -> Result<Mpv, String> {
     }
     // Optional built-ins differ across mpv releases.
     for name in [
+        "osc",
+        "ytdl",
         "load-stats-overlay",
         "load-osd-console",
         "load-auto-profiles",
@@ -94,7 +105,7 @@ fn setup(o: &Options) -> Result<Mpv, String> {
     ] {
         let _ = m.option(name, "no");
     }
-    if let Ok(path) = std::env::var("SWIFTPLAY_LOG") {
+    if let Ok(path) = std::env::var("ZPLAYER_LOG") {
         m.option("log-file", &path)?
     }
 
@@ -108,7 +119,7 @@ fn setup(o: &Options) -> Result<Mpv, String> {
         let fonts = dir.with_file_name("ui-fonts");
         if fonts.is_dir() {
             m.option("osd-fonts-dir", &fonts.to_string_lossy())?;
-            m.option("osd-font", "SwiftPlay UI")?;
+            m.option("osd-font", "zplayer UI")?;
         }
         let subs = dir.with_file_name("sub-fonts");
         // Prefer installed Chinese fonts. Only load the portable CJK subset
@@ -118,10 +129,13 @@ fn setup(o: &Options) -> Result<Mpv, String> {
             .is_some_and(|root| root.join("Fonts/msyh.ttc").is_file());
         if native {
             m.option("sub-font", "Microsoft YaHei")?;
-        } else if subs.join("SwiftPlayText.otf").is_file() {
-            m.option("sub-font", "SwiftPlay Text")?;
+        } else if subs.join("zplayerText.otf").is_file() {
+            m.option("sub-font", "zplayer Text")?;
             m.option("sub-fonts-dir", &subs.to_string_lossy())?;
         }
+    }
+    if o.measure {
+        m.option("ao", "null")?;
     }
     if let Some(speed) = o.speed {
         m.option("speed", &speed.to_string())?
@@ -160,22 +174,6 @@ fn load(m: &Mpv, file: &str) -> Result<(), String> {
 fn toast(m: &Mpv, s: &str) {
     let _ = m.cmd(&["show-text", s, "1450"]);
 }
-fn stats(m: &Mpv) -> String {
-    let hw = m.get("hwdec-current");
-    format!(
-        "{} × {}  ·  {}  ·  {}  ·  丢帧 {}",
-        m.get("width"),
-        m.get("height"),
-        m.get("video-format"),
-        if hw.is_empty() || hw == "no" {
-            "软解"
-        } else {
-            &hw
-        },
-        m.get("frame-drop-count")
-    )
-}
-
 impl Ui {
     fn action(&mut self, m: &Mpv, action: Action<'_>) -> Result<(), String> {
         let menu = self.menu;
@@ -222,6 +220,9 @@ impl Ui {
                         }
                     }
                 }
+                "help" => self.help = !self.help,
+                "escape" if self.help => self.help = false,
+                "escape" if self.info && menu == Menu::Closed => self.info = false,
                 "escape" if menu == Menu::Closed => m.cmd(&["set", "fullscreen", "no"])?,
                 "full" => m.cmd(&["cycle", "fullscreen"])?,
                 _ if self.idle => (),
@@ -282,7 +283,7 @@ impl Ui {
                     ])?;
                     toast(m, &format!("字幕偏移  {:+.1} s", m.number("sub-delay")));
                 }
-                "info" => toast(m, &stats(m)),
+                "info" => self.info = !self.info,
                 _ => (),
             },
         }
@@ -304,6 +305,8 @@ impl Ui {
                     }
                 } else if let Some(action) = hit {
                     self.action(m, action)?
+                } else if self.help {
+                    self.help = false
                 } else if self.menu != Menu::Closed {
                     self.menu = Menu::Closed
                 } else if !self.idle {
@@ -322,12 +325,38 @@ fn add_sub(m: &Mpv, path: &str) -> Result<(), String> {
 }
 
 fn run(mut opts: Options, start: Instant) -> Result<(), String> {
+    #[cfg(windows)]
+    let reuse = !(opts.new_window
+        || opts.quality
+        || opts.measure
+        || opts.probe
+        || opts.software
+        || opts.auto_hwdec
+        || opts.zero_copy
+        || opts.speed.is_some()
+        || opts.sub.is_some());
+    #[cfg(windows)]
+    if reuse
+        && opts
+            .file
+            .as_deref()
+            .is_some_and(platform::instance::forward)
+    {
+        return Ok(());
+    }
     let mut m = setup(&opts)?;
+    #[cfg(windows)]
+    let inbox = if reuse {
+        platform::instance::Inbox::open(&m)
+    } else {
+        None
+    };
     let mut ui = Ui::default();
     ui.idle = opts.file.is_none();
     if let Some(path) = &opts.file {
         load(&m, path)?
     }
+    let mut started: Option<Instant> = None;
     let mut hide = Instant::now();
     let mut refresh = hide;
     let mut dirty = true;
@@ -347,12 +376,12 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             ui.visible = false;
             dirty = true;
         }
-        let running = ui.visible && !ui.idle && !paused;
+        let running = (ui.visible || (ui.info && !cfg!(windows))) && !ui.idle && !paused;
         if !opts.probe && ((dirty && now >= frame_due) || (running && now >= refresh)) {
             ui.draw(&m)?;
             dirty = false;
             frame_due = now + Duration::from_millis(33);
-            refresh = now + Duration::from_millis(250);
+            refresh = now + Duration::from_millis(if ui.visible { 250 } else { 1000 });
         }
         // No fixed frame loop. Hidden, paused and idle windows block in mpv.
         let mut wake = if opts.probe {
@@ -369,22 +398,47 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             wake = Some(wake.unwrap_or(hide).min(hide))
         }
         #[cfg(windows)]
-        if let Some(started) = &sample {
-            let done = started.at + Duration::from_secs(1);
-            if now >= done {
-                if let Some(detail) = started.report() {
-                    let _ = m.cmd(&["show-text", &format!("{}\n{detail}", stats(&m)), "3200"]);
+        if ui.info && !ui.idle {
+            if sample.is_none() {
+                sample = platform::Sample::start();
+            }
+            if let Some(prev) = &sample {
+                let done = prev.at + Duration::from_secs(1);
+                if now >= done {
+                    ui.resources = prev.report();
+                    sample = platform::Sample::start();
+                    dirty = true;
+                    continue;
                 }
-                sample = None;
-            } else {
                 wake = Some(wake.unwrap_or(done).min(done));
             }
+        } else {
+            sample = None;
+            ui.resources = None;
         }
         let timeout = wake
             .map(|t| t.saturating_duration_since(Instant::now()).as_secs_f64())
             .unwrap_or(-1.);
-        match m.wait(timeout) {
-            Event::Shutdown if opts.probe => return Err("播放已中止".into()),
+        #[cfg(windows)]
+        let event = if let Some(inbox) = &inbox {
+            inbox.wait(&mut m, timeout)
+        } else {
+            m.wait(timeout)
+        };
+        #[cfg(not(windows))]
+        let event = m.wait(timeout);
+        match event {
+            #[cfg(windows)]
+            Event::Open(path) => {
+                if std::path::Path::new(&path).is_file() {
+                    if let Err(e) = load(&m, &path) {
+                        toast(&m, &e)
+                    }
+                } else {
+                    toast(&m, "无法打开视频文件")
+                }
+            }
+            Event::Shutdown if opts.probe || opts.measure => return Err("播放已中止".into()),
             Event::Shutdown => return Ok(()),
             Event::Start => {
                 entering = true;
@@ -392,6 +446,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 ui.idle = false;
                 ui.menu = Menu::Closed;
                 ui.failure = false;
+                ui.help = false;
                 dirty = true
             }
             Event::Preloaded(id) => {
@@ -430,7 +485,33 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 return Ok(());
             }
             event @ (Event::Change | Event::Restart) => {
+                if opts.measure && !entering && started.is_some() && m.yes("eof-reached") {
+                    let played = started.unwrap_or(now).elapsed().as_secs_f64();
+                    println!(
+                        "play_s={played:.3} duration={} vo_drop={} decoder_drop={} frames={}",
+                        m.get("duration"),
+                        m.get("frame-drop-count"),
+                        m.get("decoder-frame-drop-count"),
+                        m.get("estimated-frame-count")
+                    );
+                    #[cfg(windows)]
+                    if let Some((cpu, peak)) = platform::Sample::totals() {
+                        println!("cpu_s={cpu:.3} peak_working_set_mib={peak:.1}");
+                    }
+                    return Ok(());
+                }
                 if entering && matches!(event, Event::Restart) {
+                    if opts.measure {
+                        started = Some(Instant::now());
+                        let ms = start.elapsed().as_secs_f64() * 1000.;
+                        println!(
+                            "restart_ms={ms:.2} width={} height={} vo={} hwdec={}",
+                            m.get("width"),
+                            m.get("height"),
+                            m.get("current-vo"),
+                            m.get("hwdec-current")
+                        );
+                    }
                     // After opening directly, retain a visible window for subsequent loads.
                     if starting_file {
                         if m.get("current-vo").is_empty() {
@@ -449,7 +530,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::Failed(e) => {
-                if opts.probe {
+                if opts.probe || opts.measure {
                     return Err(e);
                 }
                 if starting_file {
@@ -462,10 +543,6 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 dirty = true;
             }
             Event::Action(key) => {
-                #[cfg(windows)]
-                if key == "info" && !ui.idle {
-                    sample = platform::Sample::start();
-                }
                 ui.visible = true;
                 if let Err(e) = ui.input(&m, &key) {
                     toast(&m, &e)
@@ -491,7 +568,7 @@ fn main() {
             return;
         }
     }
-    let probe = std::env::args().any(|a| a == "--probe");
+    let probe = std::env::args().any(|a| a == "--probe" || a == "--measure");
     if let Err(e) = Options::parse(std::env::args().skip(1)).and_then(|o| run(o, start)) {
         if probe {
             eprintln!("{e}")
@@ -519,6 +596,9 @@ mod tests {
             "--sub",
             "--headless",
             "--probe",
+            "--measure",
+            "--probe --measure a.mp4",
+            "--measure --headless a.mp4",
             "a.mp4 b.mp4",
         ] {
             assert!(parse(arg).is_err(), "{arg}");

@@ -57,6 +57,8 @@ pub enum Event {
     Restart,
     Change,
     Action(String),
+    #[cfg(windows)]
+    Open(String),
     Failed(String),
     Other,
 }
@@ -75,6 +77,8 @@ pub struct Mpv {
     observe: unsafe extern "C" fn(Handle, u64, Str, c_int) -> c_int,
     hook_add: unsafe extern "C" fn(Handle, u64, Str, c_int) -> c_int,
     hook_continue: unsafe extern "C" fn(Handle, u64) -> c_int,
+    #[cfg(windows)]
+    wakeup: unsafe extern "C" fn(Handle, unsafe extern "C" fn(Handle), Handle),
     wait: unsafe extern "C" fn(Handle, f64) -> *const RawEvent,
     _library: Library,
 }
@@ -134,6 +138,8 @@ impl Mpv {
                 observe: symbol!("observe_property"),
                 hook_add: symbol!("hook_add"),
                 hook_continue: symbol!("hook_continue"),
+                #[cfg(windows)]
+                wakeup: symbol!("set_wakeup_callback"),
                 wait: symbol!("wait_event"),
                 _library: lib,
             };
@@ -245,6 +251,10 @@ impl Mpv {
         rc >= 0 && flag != 0
     }
 
+    #[cfg(windows)]
+    pub unsafe fn wake_thread(&self, callback: unsafe extern "C" fn(Handle), thread: u32) {
+        unsafe { (self.wakeup)(self.ctx, callback, thread as usize as Handle) }
+    }
     pub fn wait(&mut self, seconds: f64) -> Event {
         // mpv_wait_event always returns a valid event. Data is owned by mpv
         // until the next wait; copy only the fields we use before returning.

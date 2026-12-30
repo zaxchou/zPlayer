@@ -4,7 +4,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 base = Path(__file__).resolve().parent
-controls = ''.join(p.read_text() for p in (base.parent/'src').glob('*.rs'))
+controls = ''.join(p.read_text() for p in (base.parent/'src').rglob('*.rs'))
 controls += ''.join(map(chr, range(32,127)))+'简体中文繁體中文字幕测试英文默认日语国语英语双声道'
 
 def make(family, chars):
@@ -22,7 +22,7 @@ def make(family, chars):
     cff[0].FullName=family
     font.save(base/(compact+'.otf'))
 
-make('SwiftPlay UI', controls)
+make('zplayer UI', controls)
 cjk = ''.join(bytes([a,b]).decode(enc,errors='ignore')
               for enc in ('gb2312','big5') for a in range(0xa1,0xff) for b in range(0x40,0xff))
-make('SwiftPlay Text', controls+cjk)
+make('zplayer Text', controls+cjk)

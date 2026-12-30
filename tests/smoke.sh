@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-bin=${1:-target/release/swiftplay}
+bin=${1:-target/release/zplayer}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i anullsrc=r=48000 \

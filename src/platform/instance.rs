@@ -1,0 +1,209 @@
+//! Forward Explorer opens to a running copy from the same installation.
+//! One message-only window runs on the player control thread. No polling,
+//! background server, filesystem rendezvous or persistent daemon.
+use super::{VIDEO, wide};
+use crate::mpv::{Event, Mpv};
+use std::{
+    cell::RefCell,
+    ffi::c_void,
+    path::Path,
+    ptr::{null, null_mut},
+};
+use windows_sys::Win32::{
+    Foundation::*,
+    System::{DataExchange::COPYDATASTRUCT, LibraryLoader::GetModuleHandleW, Threading::*},
+    UI::WindowsAndMessaging::*,
+};
+
+const CHANNEL: usize = 0x5a503031;
+const CLASS: &str = "zplayer.open.v1";
+thread_local! {
+    static NEXT:RefCell<Option<String>>=const {RefCell::new(None)};
+}
+
+// Only accept absolute local video paths. Neither URLs nor command strings
+// are part of this protocol. Keep network/device paths out of the receiver.
+fn local_video(file: &str) -> bool {
+    let b = file.as_bytes();
+    b.len() > 3
+        && b[0].is_ascii_alphabetic()
+        && b[1..3] == *b":\\"
+        && !file[3..].contains([':', '\0'])
+        && VIDEO.iter().any(|ext| {
+            file.get(file.len().saturating_sub(ext.len())..)
+                .is_some_and(|s| s.eq_ignore_ascii_case(ext))
+        })
+}
+
+unsafe extern "system" fn receive(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if msg != WM_COPYDATA || l == 0 {
+        return unsafe { DefWindowProcW(hwnd, msg, w, l) };
+    }
+    // Windows marshals this buffer for the duration of a synchronous WM_COPYDATA.
+    let data = unsafe { &*(l as *const COPYDATASTRUCT) };
+    if data.dwData != CHANNEL || data.lpData.is_null() || !(1..=131072).contains(&data.cbData) {
+        return 0;
+    }
+    let bytes =
+        unsafe { std::slice::from_raw_parts(data.lpData.cast::<u8>(), data.cbData as usize) };
+    let Ok(file) = std::str::from_utf8(bytes) else {
+        return 0;
+    };
+    if !local_video(file) {
+        return 0;
+    }
+    NEXT.with(|slot| slot.replace(Some(file.to_owned())));
+    1
+}
+
+pub fn forward(path: &str) -> bool {
+    let Ok(absolute) = std::path::absolute(path) else {
+        return false;
+    };
+    let Some(file) = absolute.to_str().filter(|s| local_video(s)) else {
+        return false;
+    };
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    unsafe {
+        let hwnd = FindWindowExW(HWND_MESSAGE, null_mut(), wide(CLASS).as_ptr(), null());
+        if hwnd.is_null() {
+            return false;
+        }
+        let mut pid = 0;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if process.is_null() {
+            return false;
+        }
+        let mut buf = vec![0u16; 32768];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(process, 0, buf.as_mut_ptr(), &mut len);
+        CloseHandle(process);
+        if ok == 0 || Path::new(&String::from_utf16_lossy(&buf[..len as usize])) != exe {
+            return false;
+        }
+        let data = COPYDATASTRUCT {
+            dwData: CHANNEL,
+            cbData: file.len() as u32,
+            lpData: file.as_ptr().cast_mut().cast(),
+        };
+        AllowSetForegroundWindow(pid);
+        let mut response = 0;
+        SendMessageTimeoutW(
+            hwnd,
+            WM_COPYDATA,
+            0,
+            (&data as *const COPYDATASTRUCT) as isize,
+            SMTO_ABORTIFHUNG | SMTO_BLOCK,
+            350,
+            &mut response,
+        ) != 0
+            && response == 1
+    }
+}
+
+// No borrowed state is passed into libmpv. The thread ID stays valid
+// until after the player is destroyed on this same thread.
+unsafe extern "C" fn wake(thread: *mut c_void) {
+    unsafe {
+        PostThreadMessageW(thread as u32, WM_APP, 0, 0);
+    }
+}
+pub struct Inbox(HWND);
+impl Inbox {
+    pub fn open(m: &Mpv) -> Option<Self> {
+        let name = wide(CLASS);
+        unsafe {
+            let h = GetModuleHandleW(null());
+            let wc = WNDCLASSW {
+                hInstance: h,
+                lpfnWndProc: Some(receive),
+                lpszClassName: name.as_ptr(),
+                ..Default::default()
+            };
+            if RegisterClassW(&wc) == 0 {
+                return None;
+            }
+            let hw = CreateWindowExW(
+                0,
+                name.as_ptr(),
+                null(),
+                0,
+                0,
+                0,
+                0,
+                0,
+                HWND_MESSAGE,
+                null_mut(),
+                h,
+                null(),
+            );
+            if hw.is_null() {
+                return None;
+            }
+            m.wake_thread(wake, GetCurrentThreadId());
+            Some(Self(hw))
+        }
+    }
+    pub fn wait(&self, m: &mut Mpv, timeout: f64) -> Event {
+        unsafe {
+            let mut msg = MSG::default();
+            while PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) != 0 {
+                if msg.message == WM_QUIT {
+                    return Event::Shutdown;
+                }
+                DispatchMessageW(&msg);
+            }
+            if let Some(path) = NEXT.with(|slot| slot.take()) {
+                let win = m.number("window-id") as usize as HWND;
+                if !win.is_null() {
+                    if IsIconic(win) != 0 {
+                        ShowWindowAsync(win, SW_RESTORE);
+                    }
+                    SetForegroundWindow(win);
+                }
+                return Event::Open(path);
+            }
+            let event = m.wait(0.);
+            if matches!(event, Event::Idle) {
+                let ms = if timeout < 0. {
+                    INFINITE
+                } else {
+                    (timeout * 1000.).ceil() as u32
+                };
+                MsgWaitForMultipleObjectsEx(0, null(), ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+            }
+            event
+        }
+    }
+}
+impl Drop for Inbox {
+    fn drop(&mut self) {
+        unsafe {
+            DestroyWindow(self.0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::local_video;
+
+    #[test]
+    fn forward_only_absolute_video_files() {
+        assert!(local_video(r"C:\视频\我的 录像.Mp4"));
+        for other in [
+            r"..\video.mp4",
+            r"C:\subtitle.ass",
+            r"C:\movie.txt:other.mp4",
+            r"\\host\movie.mp4",
+            r"\\?\C:\movie.mp4",
+            "https://example.org/movie.mp4",
+            "C:\\bad\0.mp4",
+        ] {
+            assert!(!local_video(other));
+        }
+    }
+}

@@ -5,7 +5,7 @@ fn main() {
         return;
     }
     println!("cargo:rerun-if-changed=assets/windows.rc");
-    println!("cargo:rerun-if-changed=assets/swiftplay.ico");
+    println!("cargo:rerun-if-changed=assets/zplayer.ico");
     let msvc = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
     let out =
         PathBuf::from(env::var_os("OUT_DIR").unwrap()).join(if msvc { "app.res" } else { "app.o" });

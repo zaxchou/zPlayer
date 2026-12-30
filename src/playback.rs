@@ -1,6 +1,7 @@
 //! Select a rendering path once at startup, and size the decoder on each file.
 use crate::{Options, mpv::Mpv};
 
+#[cfg(not(windows))]
 fn cpu_only_x11() -> bool {
     cfg!(target_os = "linux")
         && std::env::var_os("DISPLAY").is_some()
@@ -19,9 +20,22 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
         m.option("vo", "null")?;
         return m.option("hwdec", "no");
     }
-    if cfg!(windows) {
+    #[cfg(windows)]
+    {
+        // WineD3D can accept a D3D11 swap chain but corrupt the actual video.
+        // Explicit backend choices still win under Wine.
+        let wine = !o.zero_copy && !o.auto_hwdec && crate::platform::is_wine();
         m.option("vo", "gpu,direct3d")?;
-        if o.software {
+        // Use linear texture filtering to reduce intermediate scaling passes.
+        // The default high-quality scaler can allocate several full-size surfaces.
+        if !o.quality {
+            for key in ["scale", "dscale", "cscale"] {
+                m.option(key, "bilinear")?;
+            }
+            m.option("correct-downscaling", "no")?;
+            m.option("linear-downscaling", "no")?;
+        }
+        if o.software || wine {
             m.option("gpu-api", "opengl")?;
             m.option("gpu-sw", "yes")?;
             return m.option("hwdec", "no");
@@ -38,7 +52,9 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
             }
             return Ok(());
         }
-    } else if cpu_only_x11() && !o.auto_hwdec {
+    }
+    #[cfg(not(windows))]
+    if cpu_only_x11() && !o.auto_hwdec {
         // Don't initialize Vulkan, LLVM and VA-API just to discard them.
         m.option("vo", "xv,x11")?;
         m.option("hwdec", "no")?;
@@ -60,8 +76,18 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
 }
 
 fn threads(pixels: f64, fps: f64, speed: f64) -> &'static str {
-    if pixels <= 0. || pixels > 1920. * 1088. || fps <= 0. || fps * speed > 60. {
-        "0" // Let FFmpeg pick for demanding or unknown formats.
+    if pixels <= 0. || fps <= 0. || fps * speed > 60. {
+        "0"
+    } else if pixels > 1920. * 1088. {
+        // Large frame-thread pools add multiple decoded surfaces per core.
+        // Keep full parallelism for high refresh rates or workstations.
+        if fps * speed > 32. || std::thread::available_parallelism().is_ok_and(|n| n.get() > 6) {
+            "0"
+        } else if pixels > 4096. * 2160. {
+            "4"
+        } else {
+            "3"
+        }
     } else if fps * speed > 32. {
         "4"
     } else {
@@ -96,7 +122,7 @@ mod tests {
         assert_eq!(threads(hd, 30., 1.), "2");
         assert_eq!(threads(hd, 30., 2.), "4");
         assert_eq!(threads(hd, 60., 2.), "0");
-        assert_eq!(threads(hd * 4., 24., 1.), "0");
+        assert!(matches!(threads(hd * 4., 24., 1.), "3" | "0"));
         assert_eq!(threads(0., 24., 1.), "0");
         assert_eq!(threads(hd, 0., 1.), "0");
     }

@@ -9,10 +9,10 @@
 [简体中文](../README.md)　·　**English**
 
 [![Release](https://img.shields.io/badge/release-0.6.1-147bb3)](../CHANGELOG.md)
-![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4)
+![Platform](https://img.shields.io/badge/Windows%20%2B%20Linux-x64%20%2F%20ARM64-0078D4)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-5863b1)](../LICENSE)
 
-[Windows builds](https://github.com/zaxchou/zPlayer/releases/latest) · [Measurements](benchmark.md) · [Issues](https://github.com/zaxchou/zPlayer/issues/new/choose) · [Contributing](../CONTRIBUTING.md)
+[Downloads](https://github.com/zaxchou/zPlayer/releases) · [Measurements](benchmark.md) · [Issues](https://github.com/zaxchou/zPlayer/issues/new/choose) · [Contributing](../CONTRIBUTING.md)
 
 <img src="player-light.png" alt="zPlayer playing Earthrise with the light theme and English controls" width="100%">
 
@@ -20,17 +20,21 @@
 
 ## Start watching
 
-1. Choose the standard ZIP or Mini 7z under **Assets** on the [latest GitHub release](https://github.com/zaxchou/zPlayer/releases/latest). Mini relies on your system for subtitle fonts. Use the standard ZIP if Chinese subtitles appear blank. Both editions include the same player.
-2. Unpack the chosen folder and start **zPlayer.exe**. Keep the DLL and fonts alongside the program. Press **F4** and choose **English** in the first row to switch from Simplified Chinese. Drag in a movie or press **Ctrl+O**.
+1. Choose your architecture on [GitHub Releases](https://github.com/zaxchou/zPlayer/releases). Intel and AMD PCs use x64 (amd64). Windows on Snapdragon and 64-bit ARM Linux use arm64 (aarch64).
+2. Windows Setup installs for the current user and adds a Start menu shortcut. Alternatively, extract the portable ZIP and keep the DLL beside **zPlayer.exe**. Select English in **F4**. Open a video with **Ctrl+O** or drag it into the window.
 3. For Explorer integration, press **F2**, select Yes and choose zPlayer for the extensions you want in Windows Default Apps. Registration is per-user and the builds are unsigned. To remove it, choose another default and then press F2 and select No.
+
+On Debian 12 or Ubuntu 24.04 and later, install the matching DEB with `sudo apt install ./zplayer_0.8.0_amd64.deb` (use arm64 on ARM). The portable tar.xz needs glibc 2.35+, libmpv.so.2 and Zenity. Install `libmpv2 zenity`, extract the archive and run `./zPlayer/zplayer`. Linux upgrades are manual.
+
+All editions use system fonts. Install the corresponding language fonts on Windows or `fonts-noto-cjk` on Linux if CJK text is missing.
 
 ## Windows updates
 
-Starting with 0.6.0, Windows checks GitHub Releases about a minute after launch and then daily. It automatically downloads newer stable builds and checks the SHA-256 digest supplied by GitHub. Press **F5** to check manually or confirm installation when the update is ready. Turn off automatic downloads in **F4**. Installation closes the player, rechecks the archive, replaces the packaged files and restarts the player. Both editions use the standard ZIP. Mini skips the extra subtitle font.
+Starting with 0.6.0, Windows checks GitHub Releases about a minute after launch and then daily. It automatically downloads newer stable builds and checks the SHA-256 digest supplied by GitHub. Press **F5** to check manually or confirm installation when the update is ready. Turn off automatic downloads in **F4**. Installation closes the player, rechecks the archive, replaces the packaged files and restarts the player. Setup and portable editions download the ZIP matching the player architecture.
 
 Upgrade manually once from 0.4 or 0.5, or if 0.6.0 cannot verify the download. Use a dedicated writable folder and close other instances before installing. Private releases require the official GitHub CLI installed in its default Windows location and signed in with read access to the repository. Public releases use the GitHub API directly. The Windows PowerShell helper runs under your account. The player does not send video paths or playback history.
 
-## Playlist · 0.7.0 preview
+## Playlist
 
 Select multiple videos with **Ctrl+O** to play them in sequence. Press **L** to toggle the playlist. Dropping videos appends them while the playlist is open and replaces the queue when it is closed. **Ctrl+L** adds files, and **Page Up / Page Down** switches between items.
 
@@ -72,6 +76,6 @@ On a CPU-only Linux host we alternated six starts each of versions 0.5 and 0.6 w
 
 ## Build
 
-Use Rust 1.85 or newer and `cargo build --release --locked`. Windows needs the Windows SDK resource compiler. Put the [pinned libmpv DLL](https://github.com/immuch360/libmpv-builds/releases/tag/libmpv-windows-20261113-2) next to the executable and copy the UI and optional subtitle fonts from assets to ui-fonts and sub-fonts respectively. On Debian 13 install libmpv2, fonts-noto-cjk and zenity.
+Use Rust 1.85 or newer and `cargo build --release --locked`. Windows needs the Windows SDK resource compiler. Put the [pinned libmpv DLL](https://github.com/immuch360/libmpv-builds/releases/tag/libmpv-windows-20261113-2) next to the executable for the corresponding architecture. On Debian 13 install libmpv2, fonts-noto-cjk and zenity.
 
 The source is licensed under [AGPL-3.0-only](../LICENSE). Third-party components retain their own licenses. The presentation takes inspiration from [Argus](https://github.com/Ray-lea/Argus). Screenshot footage uses [Earthrise](https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg), NASA / Bill Anders, cropped for widescreen with sample subtitles.

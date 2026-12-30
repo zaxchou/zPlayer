@@ -1,5 +1,13 @@
 # zPlayer 操作指南
 
+## 选择版本与安装
+
+Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将程序安装到当前用户的 `%LOCALAPPDATA%\Programs\zPlayer`，开始菜单可直接打开。从系统「已安装的应用」卸载会保留个人偏好和续播记录。ZIP 版解压后运行 zPlayer.exe，程序与 libmpv-2.dll 必须在同一目录。两个包都可按 F2 注册视频关联。
+
+在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_0.8.0_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
+
+程序使用系统字体。若中文有缺字，Windows 请安装相应语言的补充字体，Debian 和 Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。
+
 ## 设置 · F4
 
 在首页或播放时按 **F4**，也可点击「设置」。再次按 F4 或 Esc 收起。修改会立即生效，退出后保留。
@@ -37,8 +45,8 @@
 0.6.0 起支持便携版自动下载更新。建议使用 0.6.1 或更新版本。0.4、0.5 以及更新校验失败的 0.6.0 需要从 [Releases](https://github.com/zaxchou/zPlayer/releases/latest) 手动升级一次。完整解压到独立、可写的目录。保留 zPlayer.exe 的文件名和目录结构，不要将个人文件放进程序的源码、字体和依赖目录。
 
 1. 启动约 60 秒后在后台检查 GitHub 最新正式版。已是最新版时 24 小时后再检查，失败时 6 小时后重试。F4 可关闭后续自动检查，F5 可立即检查。自动检查仅在运行期间调度，无常驻服务。
-2. 有新版本时自动下载官方标准 ZIP 到 `%LOCALAPPDATA%\zPlayer\updates`，对照 GitHub Releases API 的 SHA-256 摘要校验。已有同一份完好缓存就复用。忽略草稿、预发布和旧版本。
-3. 看到「新版已下载」后按 F5，确认后保存进度、关闭播放器、再次校验并安装，完成后重新启动。点击「否」可稍后安装。两个版本共用标准 ZIP，Mini 跳过备用字幕字体。
+2. 有新版本时自动下载匹配当前程序架构的便携 ZIP 到 `%LOCALAPPDATA%\zPlayer\updates`，对照 GitHub Releases API 的 SHA-256 摘要校验。已有同一份完好缓存就复用。忽略草稿、预发布和旧版本。
+3. 看到「新版已下载」后按 F5，确认后保存进度、关闭播放器、再次校验并安装，完成后重新启动。点击「否」可稍后安装。Setup 和 ZIP 版共用同架构的便携更新包，更新会保留安装版的卸载程序。
 4. 若更新失败，先关闭其他窗口，检查网络、目录写入权限与 Windows PowerShell 5.1。文件被占用等替换异常会尝试恢复原文件。若恢复也失败，请保留程序目录的 `.zplayer-*` 备份，另行解压完整包。更新不改动用户配置和历史。
 
 **私有仓库**　需要有权访问 zaxchou/zPlayer 的 GitHub 账号。在 Windows 默认安装位置安装官方 [GitHub CLI](https://cli.github.com/)，通过 `gh auth login` 登录 github.com。播放器通过 CLI 读取私有发布，未内置访问令牌。仓库公开后可直接使用 GitHub API。公开检查和下载会连接 GitHub 及其附件分发域名，不发送视频路径与进度。程序未做代码签名，摘要校验依赖对 GitHub 和发布者账号的信任。

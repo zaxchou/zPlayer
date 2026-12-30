@@ -107,7 +107,8 @@ jobs:
           $exe = if ($arch -eq 'arm64') { 'target/aarch64-pc-windows-msvc/release/zplayer.exe' } else { 'target/release/zplayer.exe' }
           curl.exe -fLsS --retry 3 -o backend.7z "https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/mpv-dev-$cpu-20261113-git-0b7ed67.7z"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $extra = if ($arch -eq 'x64') { @('--legacy') } else { @() }
+          $extra = @()
+          if ($arch -eq 'x64') { $extra += '--legacy' }
           python tools/package.py $exe backend.7z dist --arch $arch --makensis $nsis @extra
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Expand-Archive -Path (Get-Item dist/*-portable.zip).FullName -DestinationPath portable

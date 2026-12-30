@@ -9,7 +9,7 @@
 **简体中文**　·　[English](docs/README.en.md)
 
 [![版本](https://img.shields.io/badge/release-0.6.1-147bb3)](https://github.com/zaxchou/zPlayer/releases/latest)
-[![平台](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4)](#快速开始)
+[![平台](https://img.shields.io/badge/Windows%20%2B%20Linux-x64%20%2F%20ARM64-0078D4)](#快速开始)
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-b55229)](#源码构建)
 [![许可](https://img.shields.io/badge/license-AGPL--3.0-5863b1)](LICENSE)
 
@@ -21,16 +21,22 @@
 
 ## 快速开始
 
-1. 打开 [GitHub Releases 最新版](https://github.com/zaxchou/zPlayer/releases/latest)，在 Assets 中下载 ZIP 或 Mini 7z。首次使用推荐标准 ZIP。
-2. 完整解压到固定目录，双击 **zPlayer.exe**。把视频拖进窗口，或按 <kbd>Ctrl</kbd> + <kbd>O</kbd> 打开。无需安装 Rust、mpv 或额外的解码包。
-3. 想用双击打开 MP4 或 MKV，按 <kbd>F2</kbd> 注册，再在 Windows「默认应用」中为需要的格式选择 **zPlayer**。支持 23 种扩展名，仅注册当前用户。
+从 [GitHub Releases](https://github.com/zaxchou/zPlayer/releases) 选择 **0.8.0** 对应系统和处理器的包。Intel、AMD 电脑通常选 x64，骁龙 Windows 电脑和运行 64 位 ARM Linux 的设备选 ARM64。Linux 上可用 `uname -m` 查看架构。
 
-| Windows x64 便携包 | 适合谁 |
-| --- | --- |
-| **Mini · 7z** | 系统已有中文字体，希望下载体积更小 |
-| **标准 · ZIP** | 希望直接用资源管理器解压，或需要备用中文字幕字体 |
+| 平台 | 安装版 | 免安装版 |
+| --- | --- | --- |
+| Windows x64 | `Windows-x64-setup.exe` | `Windows-x64-portable.zip` |
+| Windows ARM64 | `Windows-arm64-setup.exe` | `Windows-arm64-portable.zip` |
+| Linux x86_64 | `amd64.deb` | `Linux-x64-portable.tar.xz` |
+| Linux aarch64 | `arm64.deb` | `Linux-arm64-portable.tar.xz` |
 
-两包的播放核心相同。Mini 版依赖系统字幕字体，若已选中字幕但中文未显示，请使用标准版。程序未签名，每版附 SHA256SUMS.txt。可查看 [历史版本](https://github.com/zaxchou/zPlayer/releases) 或 [持续集成](https://github.com/zaxchou/zPlayer/actions/workflows/check.yml)。
+**Windows**　Setup 为当前用户安装并创建开始菜单快捷方式。ZIP 完整解压后打开 **zPlayer.exe**，请将 `libmpv-2.dll` 留在同一目录。按 **F2** 注册，再到系统「默认应用」选择要关联的格式。Windows 构建未签名，可用发行页的 SHA256SUMS.txt 核对下载。
+
+**Linux**　建议使用 Ubuntu 24.04 或 Debian 12 及更新版本。用 `sudo apt install ./zplayer_0.8.0_amd64.deb` 安装并自动解析依赖。ARM64 换用 arm64 包。解压版需系统提供 `libmpv.so.2` 和文件选择器，可先运行 `sudo apt install libmpv2 zenity`，解压后启动 `./zPlayer/zplayer`。
+
+各包都使用系统字体。Windows 可在「可选功能」添加简体中文补充字体，Linux 可安装 `fonts-noto-cjk`。旧版 Mini 和标准版现已合并。
+
+将视频拖进窗口或按 **Ctrl+O** 打开。查看[使用指南](docs/guide.md)或[构建测试](https://github.com/zaxchou/zPlayer/actions/workflows/check.yml)。
 
 ## 窗口和更新
 
@@ -45,7 +51,7 @@
 
 若 0.6.0 无法通过更新校验，请手动下载 0.6.1。0.4 和 0.5 需手动升级一次。私有仓库需要已登录且有仓库读取权限的 GitHub CLI，详见[升级与故障处理](docs/guide.md)。仓库公开后可直接访问 GitHub。
 
-## 播放列表 · 0.7.0 预览
+## 播放列表
 
 **Ctrl+O** 多选视频即可按顺序连播。按 **L** 展开列表，点选任意一项即可播放。列表展开时拖入视频会追加，收起时拖入会立即换片。随时可按 **Ctrl+L** 追加，按 **Page Up / Page Down** 切换上一项或下一项。
 
@@ -143,18 +149,15 @@
 
 需要 Rust 1.85 或更新版本。运行 `cargo test --locked`、`cargo clippy --all-targets --locked -- -D warnings` 检查代码。
 
-- **Windows x64** 在装有 Windows SDK 和 rc.exe 的 VS 开发者终端中运行 `cargo build --release --locked`。将 Cargo 生成的 `target\release\zplayer.exe` 以 `zPlayer.exe` 的名称放到已解压的发行目录，或在同级放置下方指定的 `libmpv-2.dll`、`ui-fonts\zplayerUI.otf` 和可选的 `sub-fonts\zplayerText.otf`。源码包中的字体文件在 assets 中。便携包附带的源码共用 ui-fonts 和 sub-fonts 中的字体。
-- **Linux 交叉构建** 安装 MinGW-w64、windres 和 Rust 的 x86_64-pc-windows-gnu 目标，运行 `cargo build --release --locked --target x86_64-pc-windows-gnu`。
-- **Linux 本地构建** 在 Debian 13 上安装 `libmpv2 zenity fonts-noto-cjk`，运行 `cargo build --release --locked` 和 `target/release/zplayer /path/to/movie.mp4`。zenity 用于文件选择器。
-
-组装便携包需要 Python 3.11+、7-Zip 和 Cargo 本地依赖缓存。在源码根目录运行 `python tools/package.py target/release/zplayer.exe mpv-dev-x86_64-20261113-git-0b7ed67.7z dist`。脚本检查后端原始压缩包哈希，并收集许可证、源代码和两种字体配置。
+- **Windows** 安装 Windows SDK 和 Visual Studio 的 C++ 工具，运行 `cargo build --release --locked`。在 x64 上构建 ARM64 还需安装 ARM64 C++ 工具并添加 `aarch64-pc-windows-msvc` 目标。将对应架构的 `libmpv-2.dll` 与程序放在一起。
+- **Linux** 安装 `libmpv2 zenity`，运行 `cargo build --release --locked` 和 `target/release/zplayer /path/to/movie.mp4`。Linux 上交叉构建 Windows x64 可用 MinGW-w64 和 `x86_64-pc-windows-gnu`，Windows ARM64 则用 LLVM-MinGW 和 `aarch64-pc-windows-gnullvm`。
+- **打包** 需要 Python 3.11+ 和 Cargo 本地依赖缓存。Windows 另需 7-Zip 和 NSIS 3，运行 `python tools/package.py target/release/zplayer.exe mpv-dev-x86_64-20261113-git-0b7ed67.7z dist --arch x64`。Linux 需 dpkg-deb，运行 `python3 tools/linux.py target/release/zplayer dist --arch x64`。ARM64 请用对应架构的输入文件和 `--arch arm64`。参见[完整构建流程](.github/workflows/check.yml)。
 
 ## 参考与许可
 
 界面的深色导航、蓝色选中标记、按颜色区分的指标和文档布局参考 [Argus](https://github.com/Ray-lea/Argus) 的 [GPUI 布局](https://github.com/Ray-lea/Argus/blob/v0.10.1/src-gpui/src/frontend/layout.rs) 和[主题实现](https://github.com/Ray-lea/Argus/blob/v0.10.1/src-gpui/src/frontend/theme.rs)。Rust 与 libmpv 集成及交互设计参考 [Lumiere](https://github.com/vgarleanu/lumiere) 和 [RVP](https://github.com/woffko/rvp)。zPlayer 的标志和界面独立绘制。
 
-zPlayer 源码按 [AGPL-3.0-only](LICENSE) 提供。第三方组件保留各自许可。便携包中的 licenses 目录包含构建信息和许可声明。
+zPlayer 源码按 [AGPL-3.0-only](LICENSE) 提供。第三方组件保留各自许可。Windows 包的 `licenses.zip` 内有构建信息和许可声明，`source.zip` 包含播放器源码。
 
-- [Windows 后端构建](https://github.com/immuch360/libmpv-builds/releases/tag/libmpv-windows-20261113-2) 使用未修改的 [libmpv-2.dll 原始包](https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/mpv-dev-x86_64-20261113-git-0b7ed67.7z)，对应 [源码包](https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/libmpv-windows-20261113-2-sources.tar.xz)。原始 7z 的 SHA-256 为 `c774ffc6b8891e3891cfc62550c9553e402881311ee44751f06691e5b869aeaf`。
-- zplayer UI 和 zplayer Text 是 [Noto Sans CJK SC](https://github.com/notofonts/noto-cjk) 的改名子集，遵循 SIL OFL 1.1。生成脚本见 [assets/font.py](assets/font.py)。
+- [Windows 后端构建](https://github.com/immuch360/libmpv-builds/releases/tag/libmpv-windows-20261113-2) 使用未修改的 [libmpv-2.dll 原始包](https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/mpv-dev-x86_64-20261113-git-0b7ed67.7z)，对应 [源码包](https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/libmpv-windows-20261113-2-sources.tar.xz)。两种架构的原始 7z 摘要见[打包脚本](tools/package.py)，打包前会核验 SHA-256 以及程序和 DLL 的架构。
 - 播放截图使用 NASA / Bill Anders 的 [Earthrise（地出）](https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg)，阿波罗 8 号任务 AS08-14-2383。原图裁为宽屏，字幕为演示用文案。

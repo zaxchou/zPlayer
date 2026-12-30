@@ -41,12 +41,24 @@ def package(exe, dest, arch):
         desktop = share / 'applications/zplayer.desktop'
         desktop.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / 'assets/zplayer.desktop', desktop)
+        # Packaging under a restrictive umask must still produce readable
+        # system files and traversable directories for non-root users.
+        tree.chmod(0o755)
+        for item in tree.rglob('*'):
+            item.chmod(0o755 if item.is_dir() or item == binary else 0o644)
+
+        def owner(info):
+            info.uid = info.gid = 0
+            info.uname = info.gname = "root"
+            return info
+
         with tarfile.open(tar, 'x:xz') as out:
-            out.add(binary, 'zPlayer/zplayer')
-            out.add(icon, 'zPlayer/zplayer.svg')
-            out.add(doc, 'zPlayer/docs')
+            out.add(binary, 'zPlayer/zplayer', filter=owner)
+            out.add(icon, 'zPlayer/zplayer.svg', filter=owner)
+            out.add(doc, 'zPlayer/docs', filter=owner)
         control = tree / 'DEBIAN/control'
         control.parent.mkdir()
+        control.parent.chmod(0o755)
         size = sum((p.stat().st_size + 1023) // 1024 for p in tree.rglob('*') if p.is_file())
         control.write_text(f"""Package: zplayer
 Version: {VERSION}
@@ -60,6 +72,7 @@ Depends: libc6 (>= 2.35), libgcc-s1, libmpv2, zenity
 Description: Lightweight local video player with playlists and subtitles
  Rust desktop player using the distribution's libmpv and system fonts.
 """, encoding="utf-8")
+        control.chmod(0o644)
         subprocess.run(['dpkg-deb', '--root-owner-group', '--build', tree, deb], check=True)
 
 

@@ -285,7 +285,8 @@ impl Ui {
                     }
                 }
                 "play" if self.idle && m.number("playlist-count") > 0. => {
-                    self.list.edit(m, 0, playlist::Edit::Play)?;
+                    self.list
+                        .edit(m, self.list.pending.unwrap_or(0), playlist::Edit::Play)?;
                 }
                 "playlist" => {
                     self.list.show(m, !self.list.open);
@@ -324,10 +325,12 @@ impl Ui {
                 }
                 "shuffle" => {
                     m.cmd(&["playlist-shuffle"])?;
+                    self.list.pending = None;
                     self.list.changed = true;
                 }
                 "others" => {
                     m.cmd(&["playlist-clear"])?;
+                    self.list.pending = None;
                     self.list.changed = true;
                 }
                 "loop-all" => {
@@ -623,8 +626,9 @@ fn add_sub(m: &Mpv, path: &str) -> Result<(), String> {
     m.cmd(&["set", "sub-visibility", "yes"])
 }
 
-fn save_session(m: &Mpv, prefs: &settings::Settings) {
-    if !prefs.clear_playlist && playlist::save_session(m).is_err() {
+fn save_session(m: &Mpv, ui: &Ui) {
+    let prefs = &ui.prefs;
+    if !prefs.clear_playlist && playlist::save_session(m, ui.list.pending).is_err() {
         platform::error(prefs.lang.tr("无法保存播放列表"));
     }
 }
@@ -710,7 +714,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         }
         #[cfg(windows)]
         ui.updater.arm(ui.prefs.auto_update);
-        if ui.idle && !ui.prefs.clear_playlist && playlist::restore_session(&m)? {
+        if ui.idle && !ui.prefs.clear_playlist && ui.list.restore_session(&m)? {
             ui.list.show(&m, true);
         }
         if ui.prefs.remember_volume && ui.prefs.volume != 100 {
@@ -882,6 +886,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 ui.seeks = Default::default();
                 motion = false;
+                ui.list.pending = None;
                 ui.list.changed = true;
                 entering = true;
                 ui.dragging = false;
@@ -1061,7 +1066,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             Event::Motion => (),
             Event::Action(key, _) if key == "quit" => {
                 if interactive {
-                    save_session(&m, &ui.prefs);
+                    save_session(&m, &ui);
                     remember(&m, &mut ui.prefs, &mut current_video, loaded);
                 }
                 m.cmd(&["quit"])?;
@@ -1088,7 +1093,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 #[cfg(windows)]
                 if ui.updater.installing {
-                    save_session(&m, &ui.prefs);
+                    save_session(&m, &ui);
                     remember(&m, &mut ui.prefs, &mut current_video, loaded);
                     m.cmd(&["quit"])?;
                     ui.updater.installing = false;

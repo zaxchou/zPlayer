@@ -7,6 +7,9 @@ use crate::{
 use std::{fs, io, path::Path};
 
 const SESSION: &str = "playlist.txt";
+// A marker before the active row survives duplicates and skipped missing files.
+// Older releases ignore the marker because it isn't an absolute path.
+const CURRENT: &str = "#zPlayer-current";
 
 fn local_path(file: &str) -> bool {
     !file.is_empty()
@@ -24,23 +27,22 @@ pub fn clear_session() -> io::Result<()> {
     }
 }
 
-pub fn save_session(m: &Mpv) -> io::Result<()> {
-    let paths = m
-        .playlist_paths()
-        .ok_or_else(|| io::Error::other("playlist"))?;
+pub fn save_session(m: &Mpv, pending: Option<usize>) -> io::Result<()> {
+    let current = position(m).or(pending);
     let mut data = String::new();
-    for file in paths {
-        if !local_path(&file) {
-            continue;
+    let mut index = 0;
+    m.playlist_paths(|file| {
+        if local_path(file) {
+            if current == Some(index) && !data.is_empty() {
+                data.push_str(CURRENT);
+                data.push('\n');
+            }
+            append_path(&mut data, file)?;
         }
-        let Ok(path) = std::path::absolute(file) else {
-            continue;
-        };
-        if let Some(name) = path.to_str().filter(|name| local_path(name)) {
-            data.push_str(name);
-            data.push('\n');
-        }
-    }
+        index += 1;
+        Some(())
+    })
+    .ok_or_else(|| io::Error::other("playlist"))?;
     if data.is_empty() {
         clear_session()
     } else {
@@ -48,21 +50,27 @@ pub fn save_session(m: &Mpv) -> io::Result<()> {
     }
 }
 
-pub fn restore_session(m: &Mpv) -> Result<bool, String> {
-    let Ok(data) = settings::directory().and_then(|dir| fs::read_to_string(dir.join(SESSION)))
-    else {
-        return Ok(false);
-    };
-    let mut restored = false;
+fn restore_rows(
+    data: &str,
+    mut load: impl FnMut(&str) -> Result<bool, String>,
+) -> Result<(usize, Option<usize>), String> {
+    let mut count = 0;
+    let mut selected = None;
+    let mut marked = false;
     for file in data.lines() {
-        let path = Path::new(file);
-        if local_path(file) && path.is_absolute() && path.is_file() {
-            // append (not append-play) keeps the idle home screen silent.
-            m.loadfile(file, true)?;
-            restored = true;
+        if file == CURRENT {
+            marked = true;
+            continue;
         }
+        if local_path(file) && load(file)? {
+            if marked {
+                selected = Some(count);
+            }
+            count += 1;
+        }
+        marked = false;
     }
-    Ok(restored)
+    Ok((count, selected))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -79,6 +87,8 @@ pub struct Playlist {
     pub looping: bool,
     pub count: usize,
     pub current: Option<usize>,
+    pub pending: Option<usize>,
+    cached_first: usize,
     pub first: usize,
     pub names: Vec<String>,
     pub changed: bool,
@@ -101,6 +111,23 @@ pub fn position(m: &Mpv) -> Option<usize> {
 }
 
 impl Playlist {
+    pub fn restore_session(&mut self, m: &Mpv) -> Result<bool, String> {
+        let Ok(data) = settings::directory().and_then(|dir| fs::read_to_string(dir.join(SESSION)))
+        else {
+            return Ok(false);
+        };
+        let (count, selected) = restore_rows(&data, |file| {
+            let path = Path::new(file);
+            if !path.is_absolute() || !path.is_file() {
+                return Ok(false);
+            }
+            m.loadfile(file, true)?;
+            Ok(true)
+        })?;
+        self.pending = selected;
+        Ok(count > 0)
+    }
+
     pub fn show(&mut self, m: &Mpv, open: bool) {
         self.open = open;
         self.follow = open;
@@ -120,36 +147,70 @@ impl Playlist {
             self.first.saturating_sub(1)
         };
         self.follow = false;
-        self.changed = true;
     }
+
     pub fn refresh(&mut self, m: &Mpv, page: usize) {
-        if !self.changed && self.page == page {
-            return;
-        }
-        self.changed = false;
-        self.page = page;
-        self.count = m.number("playlist-count") as usize;
-        let current = position(m);
-        if let Some(index) = current {
-            if self.follow || self.current != current {
-                if index < self.first {
-                    self.first = index;
-                }
-                if index >= self.first + page {
-                    self.first = index + 1 - page;
+        if self.changed || self.page != page {
+            self.changed = false;
+            self.page = page;
+            self.count = m.number("playlist-count") as usize;
+            let current = position(m).or(self.pending);
+            if let Some(index) = current {
+                if self.follow || self.current != current {
+                    if index < self.first {
+                        self.first = index;
+                    }
+                    if index >= self.first + page {
+                        self.first = index + 1 - page;
+                    }
                 }
             }
+            self.current = current;
+            self.follow = false;
+            self.first = self.first.min(self.count.saturating_sub(page));
+            self.names.clear();
+        } else if self.cached_first == self.first {
+            return;
         }
-        self.current = current;
-        self.follow = false;
-        self.first = self.first.min(self.count.saturating_sub(page));
-        self.names.clear();
-        for i in self.first..self.count.min(self.first + page) {
+        self.fill_rows(|i| {
             let path = m.get(&format!("playlist/{i}/filename"));
-            let name = path.rsplit(['/', '\\']).next().unwrap_or_default();
-            self.names.push(display_name(name));
-        }
+            display_name(path.rsplit(['/', '\\']).next().unwrap_or_default())
+        });
     }
+
+    // Wheel motion normally exposes one new row. Cache only the overlap,
+    // discarding everything on queue changes, resizes or large jumps.
+    fn fill_rows(&mut self, mut name: impl FnMut(usize) -> String) {
+        let end = self.count.min(self.first + self.page);
+        let old_end = self.cached_first + self.names.len();
+        if self.first >= old_end || self.cached_first >= end {
+            self.names.clear();
+        } else if self.first > self.cached_first {
+            self.names.drain(..self.first - self.cached_first);
+        } else if self.first < self.cached_first {
+            self.names.truncate(end - self.cached_first);
+            for i in (self.first..self.cached_first).rev() {
+                self.names.insert(0, name(i));
+            }
+        }
+        self.names
+            .extend((self.first + self.names.len()..end).map(name));
+        self.cached_first = self.first;
+    }
+
+    fn adjust_pending(&mut self, index: usize, op: Edit) {
+        let Some(selected) = self.pending else { return };
+        self.pending = match op {
+            Edit::Remove if index == selected => None,
+            Edit::Remove if index < selected => Some(selected - 1),
+            Edit::Earlier if index == selected => Some(selected - 1),
+            Edit::Earlier if index == selected + 1 => Some(index),
+            Edit::Later if index == selected => Some(selected + 1),
+            Edit::Later if index + 1 == selected => Some(index),
+            _ => Some(selected),
+        };
+    }
+
     pub fn edit(&mut self, m: &Mpv, index: usize, op: Edit) -> Result<(), String> {
         let n = m.number("playlist-count") as usize;
         if index >= n {
@@ -168,59 +229,64 @@ impl Playlist {
                 m.cmd(&["playlist-move", &id, &(index + 2).to_string()])
             }
             Edit::Remove if position(m) != Some(index) => m.cmd(&["playlist-remove", &id]),
-            _ => Ok(()),
-        }
+            _ => return Ok(()),
+        }?;
+        self.adjust_pending(index, op);
+        Ok(())
     }
 }
 
 /// Bound both the ASS text length and the visual width of a row. Keep the
 /// extension and episode number at the end of long names.
 fn display_name(name: &str) -> String {
-    let chars: Vec<_> = name
-        .chars()
-        .map(|c| match c {
-            '{' => '｛',
-            '}' => '｝',
-            '\\' => '＼',
-            c if c.is_control() => ' ',
-            c => c,
-        })
-        .collect();
-    let width = |c: &char| {
-        if c.is_ascii() && !c.is_ascii_uppercase() {
+    let clean = |c: char| match c {
+        '{' => '｛',
+        '}' => '｝',
+        '\\' => '＼',
+        c if c.is_control() => ' ',
+        c => c,
+    };
+    let mut result = String::with_capacity(name.len().min(120));
+    let mut prefix = 0;
+    let mut width = 0;
+    for c in name.chars().map(clean) {
+        width += if c.is_ascii() && !c.is_ascii_uppercase() {
             1
         } else {
             2
-        }
-    };
-    if chars.iter().map(width).sum::<usize>() <= 40 {
-        return chars.into_iter().collect();
-    }
-    let mut result = String::new();
-    let mut budget = 26;
-    for c in &chars {
-        if budget < width(c) {
+        };
+        if width > 40 {
+            result.truncate(prefix);
+            result.push('…');
+            let tail = name.char_indices().rev().nth(5).unwrap().0;
+            result.extend(name[tail..].chars().map(clean));
             break;
         }
-        budget -= width(c);
-        result.push(*c);
+        result.push(c);
+        if width <= 26 {
+            prefix = result.len();
+        }
     }
-    result.push('…');
-    result.extend(&chars[chars.len() - 6..]);
     result
 }
 
-fn encode(files: impl Iterator<Item = String>) -> Option<String> {
-    let mut out = String::from("#EXTM3U\n");
-    for file in files {
-        if file.is_empty() || file.contains(['\r', '\n']) || file.contains("://") {
-            return None;
-        }
-        let path = std::path::absolute(&file).ok()?;
-        out.push_str(path.to_str()?);
-        out.push('\n');
+fn append_path(out: &mut String, file: &str) -> Option<()> {
+    if file.is_empty() || file.contains(['\0', '\n', '\r']) || file.contains("://") {
+        return None;
     }
-    Some(out)
+    let path;
+    let name = if Path::new(file).is_absolute() {
+        file
+    } else {
+        path = std::path::absolute(file).ok()?;
+        path.to_str()?
+    };
+    if name.contains(['\n', '\r']) {
+        return None;
+    }
+    out.push_str(name);
+    out.push('\n');
+    Some(())
 }
 
 pub fn save(m: &Mpv, lang: Language) -> Result<bool, String> {
@@ -239,14 +305,72 @@ pub fn save(m: &Mpv, lang: Language) -> Result<bool, String> {
         return Err(lang.tr("请保存为 .m3u8").into());
     }
     let error = lang.tr("无法保存列表");
-    let data = encode((0..n).map(|i| m.get(&format!("playlist/{i}/filename")))).ok_or(error)?;
-    std::fs::write(path, data).map_err(|_| error)?;
+    // The queue may change while the native file picker is open.
+    let mut data = String::from("#EXTM3U\n");
+    let n = m.number("playlist-count") as usize;
+    for i in 0..n {
+        let file = m.get(&format!("playlist/{i}/filename"));
+        append_path(&mut data, &file).ok_or(error)?;
+    }
+    if data == "#EXTM3U\n" {
+        return Err(lang.tr("列表为空").into());
+    }
+    settings::write(Path::new(path), &data).map_err(|_| error)?;
     Ok(true)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn scroll_reuses_overlap_and_invalidates_when_a_page_jumps() {
+        let mut q = Playlist {
+            count: 25,
+            page: 5,
+            ..Default::default()
+        };
+        for (first, reads) in [(0, 5), (1, 1), (3, 2), (0, 3), (10, 5), (10, 0), (9, 1)] {
+            q.first = first;
+            let mut calls = 0;
+            q.fill_rows(|i| {
+                calls += 1;
+                i.to_string()
+            });
+            assert_eq!(calls, reads);
+            assert_eq!(
+                q.names,
+                (first..first + 5)
+                    .map(|i| i.to_string())
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
+
+    #[test]
+    fn restored_selection_tracks_missing_files_duplicates_and_edits() {
+        let input = format!("a\nmissing\n{CURRENT}\na\nb\n");
+        let load = |file: &str| Ok(file != "missing");
+        let (count, pending) = restore_rows(&input, load).unwrap();
+        assert_eq!((count, pending), (3, Some(1)));
+        assert_eq!(
+            restore_rows(&format!("{CURRENT}\nmissing\na"), load).unwrap(),
+            (1, None)
+        );
+        assert_eq!(restore_rows("a\nb", load).unwrap(), (2, None));
+        let mut q = Playlist {
+            pending,
+            ..Default::default()
+        };
+        q.adjust_pending(0, Edit::Later);
+        assert_eq!(q.pending, Some(0));
+        q.adjust_pending(1, Edit::Earlier);
+        assert_eq!(q.pending, Some(1));
+        q.adjust_pending(0, Edit::Remove);
+        assert_eq!(q.pending, Some(0));
+        q.adjust_pending(0, Edit::Remove);
+        assert_eq!(q.pending, None);
+    }
+
     #[test]
     fn safe_titles_preserve_extensions() {
         let s = display_name("{xxx}这是一个很长很长很长很长很长很长的文件标题 05.mp4");
@@ -255,12 +379,14 @@ mod tests {
     }
     #[test]
     fn local_playlist_is_utf8_and_rejects_extra_lines() {
-        let s = encode(["中文 1.mp4".into(), "two.mp4".into()].into_iter()).unwrap();
+        let mut s = String::from("#EXTM3U\n");
+        append_path(&mut s, "中文 1.mp4").unwrap();
+        append_path(&mut s, "two.mp4").unwrap();
         assert!(
             s.starts_with("#EXTM3U\n") && s.ends_with("two.mp4\n") && s.contains("中文 1.mp4\n")
         );
-        assert!(encode(["a\nb".into()].into_iter()).is_none());
-        assert!(encode(["https://example.org/clip".into()].into_iter()).is_none());
+        assert!(append_path(&mut s, "a\nb").is_none());
+        assert!(append_path(&mut s, "https://example.org/clip").is_none());
     }
     #[test]
     fn session_excludes_streams_and_ambiguous_records() {

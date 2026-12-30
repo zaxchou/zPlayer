@@ -19,10 +19,26 @@ pub fn directory() -> io::Result<PathBuf> {
 }
 
 pub(crate) fn write(path: &Path, data: &str) -> io::Result<()> {
-    fs::create_dir_all(path.parent().unwrap())?;
-    let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
-    fs::write(&tmp, data)?;
-    fs::rename(tmp, path)
+    use std::io::Write;
+    // Work beside the destination so the final rename stays on one volume.
+    // Never open an existing path for writing, including a stale temp file.
+    let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    fs::create_dir_all(parent)?;
+    for suffix in 0..16 {
+        let tmp = parent.join(format!(".zplayer-{}-{suffix}.tmp", std::process::id()));
+        let mut file = match fs::File::create_new(&tmp) {
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            other => other?,
+        };
+        let result = file.write_all(data.as_bytes());
+        drop(file);
+        let result = result.and_then(|_| fs::rename(&tmp, path));
+        if result.is_err() {
+            let _ = fs::remove_file(tmp);
+        }
+        return result;
+    }
+    Err(io::ErrorKind::AlreadyExists.into())
 }
 
 #[derive(Default, Debug, Clone, Copy, PartialEq)]
@@ -214,6 +230,24 @@ pub fn remember(id: u64, pos: f64, duration: f64) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn replace_without_overwriting_stale_temp_files() {
+        let pid = std::process::id();
+        let dir = std::env::temp_dir().join(format!("zplayer-save-{pid}"));
+        fs::create_dir(&dir).unwrap();
+        let stale = dir.join(format!(".zplayer-{pid}-0.tmp"));
+        let path = dir.join("列表.m3u8");
+        fs::write(&stale, "other").unwrap();
+        write(&path, "old").unwrap();
+        write(&path, "new").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+        assert_eq!(fs::read_to_string(&stale).unwrap(), "other");
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
+        fs::remove_file(path).unwrap();
+        fs::remove_file(stale).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
+
     #[test]
     fn history_lookup_skips_bad_records_and_stops_at_limit() {
         let data = format!(

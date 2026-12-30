@@ -61,15 +61,20 @@ impl Ui {
         let names = std::mem::take(&mut self.list.names);
         for (row, name) in names.iter().enumerate() {
             let i = self.list.first + row;
-            let playing = current == Some(i);
+            let selected = current == Some(i);
+            let playing = selected && !self.idle;
             let top = y + 66 + row as i32 * 47;
             let rect = Rect(x + 12, top, 586, 43);
-            if playing || rect.has(self.mouse) {
-                self.panel(rect, 8, if playing { Selected } else { Hover }, 0);
+            if selected || rect.has(self.mouse) {
+                self.panel(rect, 8, if selected { Selected } else { Hover }, 0);
             }
-            if playing {
+            if selected {
                 self.panel(Rect(rect.0, top + 10, 4, 23), 2, Accent, 0);
-                self.path(x + 31, top + 12, Accent, 0, PLAYING);
+                if playing {
+                    self.path(x + 31, top + 12, Accent, 0, PLAYING);
+                } else {
+                    self.icon(x + 38, top + 21, Accent, icons::PLAY);
+                }
             } else {
                 self.label(x + 38, top + 21, 18, Muted, &format!("{:02}", i + 1));
             }
@@ -78,7 +83,7 @@ impl Ui {
                 x + 66,
                 top + 21,
                 21,
-                if playing { Accent } else { Text },
+                if selected { Accent } else { Text },
                 name,
             );
             self.targets

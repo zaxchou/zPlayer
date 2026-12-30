@@ -500,26 +500,26 @@ impl Mpv {
         }
     }
 
-    // Read the entire queue only on explicit opt-in at exit, with one mpv call.
-    pub fn playlist_paths(&self) -> Option<Vec<String>> {
+    // One consistent snapshot for both export and opt-in session persistence.
+    // Paths are borrowed from mpv only while visiting the list. Never keep a
+    // second owned copy of all filenames alongside the serialized output.
+    pub fn playlist_paths(&self, mut visit: impl FnMut(&str) -> Option<()>) -> Option<()> {
         self.with_node(c"playlist", |list| {
-            list.elements()
-                .iter()
-                .filter_map(|item| {
-                    let mut path = None;
-                    item.fields(|key, node| {
-                        if key == b"filename" && node.format == STRING {
-                            // SAFETY: the tagged string is valid until with_node returns.
-                            path = unsafe { CStr::from_ptr(node.value.string) }
-                                .to_str()
-                                .ok()
-                                .map(str::to_owned);
-                        }
-                    });
-                    path
-                })
-                .collect()
-        })
+            if list.format != ARRAY {
+                return None;
+            }
+            for item in list.elements() {
+                let mut path = None;
+                item.fields(|key, node| {
+                    if key == b"filename" && node.format == STRING {
+                        // SAFETY: the tagged string is valid until with_node returns.
+                        path = unsafe { CStr::from_ptr(node.value.string) }.to_str().ok();
+                    }
+                });
+                visit(path?)?;
+            }
+            Some(())
+        })?
     }
 
     pub fn pointer(&self) -> (f64, f64) {

@@ -39,7 +39,7 @@ start() {
     ZPLAYER_LOG="$log" "$bin" "$@" &
     pid=$!
     wait_for 'playback restart complete'
-    win=$(xdotool search --onlyvisible --name 'zPlayer' | head -1)
+    win=$(timeout 8s xdotool search --sync --onlyvisible --name 'zPlayer' | head -1)
     xdotool windowfocus "$win"
 }
 stop() {
@@ -113,7 +113,7 @@ log="$tmp/restore.log"
 ZPLAYER_LOG="$log" "$bin" &
 pid=$!
 wait_for 'drag-and-drop=append'
-win=$(xdotool search --onlyvisible --name 'zPlayer' | head -1)
+win=$(timeout 8s xdotool search --sync --onlyvisible --name 'zPlayer' | head -1)
 xdotool windowfocus "$win"
 sleep .4
 if grep -q 'Playing:' "$log"; then echo 'Unexpected autoplay'; exit 1; fi
@@ -127,6 +127,29 @@ wait_for 'playback restart complete'
 xdotool key Next
 wait_for "Playing: $tmp/Music 1.flac"
 stop
+# Select a real video for persistence. CI hosts can lack audio devices and
+# consequently unload an audio-only file immediately after opening it.
+start select "$tmp/B 2.mp4" "$tmp/missing.mp4"
+xdotool key Next
+wait_for "Playing: $tmp/missing.mp4"
+stop
+# Reopening twice without playing must retain the last active item. No autoplay.
+printf '%s\n' "$tmp/B 2.mp4" '#zPlayer-current' "$tmp/missing.mp4" | diff - "$session"
+for round in idle continue; do
+    log="$tmp/$round.log"
+    ZPLAYER_LOG="$log" "$bin" &
+    pid=$!
+    wait_for 'drag-and-drop=append'
+    win=$(timeout 8s xdotool search --sync --onlyvisible --name 'zPlayer' | head -1)
+    xdotool windowfocus "$win"
+    sleep .3
+    if grep -q 'Playing:' "$log"; then echo 'Unexpected autoplay'; exit 1; fi
+    if [[ "$round" == continue ]]; then
+        xdotool key space
+        wait_for "Playing: $tmp/missing.mp4"
+    fi
+    stop
+done
 start explicit "$tmp/A.mp4"
 stop
 printf '%s\n' "$tmp/A.mp4" | diff - "$session"

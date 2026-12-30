@@ -5,7 +5,7 @@ const RAIL: i32 = 196;
 const INSET: i32 = 22;
 
 impl Ui {
-    fn wide_home(&self) -> bool {
+    pub(super) fn wide_home(&self) -> bool {
         self.idle && self.size.0 >= 870
     }
 
@@ -13,11 +13,27 @@ impl Ui {
         (self.size.0 + if self.wide_home() { RAIL } else { 0 }) / 2
     }
 
+    // Align idle pages with the drop area. Keep overlays compact over video.
+    pub(super) fn page_width(&self) -> i32 {
+        if !self.idle {
+            return 616;
+        }
+        (self.size.0 - if self.wide_home() { RAIL } else { 0 } - 2 * INSET).min(1100)
+    }
+
+    pub(super) fn page_top(&self, height: i32) -> i32 {
+        if self.idle {
+            76
+        } else {
+            (self.size.1 - height) / 2
+        }
+    }
+
     fn navigation(&mut self) {
         let (w, h) = self.size;
         let wide = self.wide_home();
         if wide {
-            self.panel(Rect(0, 0, RAIL, h), 0, self.blend(Canvas, Tint, 42), 0);
+            self.panel(Rect(0, 0, RAIL, h), 0, self.blend(Canvas, Tint, 28), 0);
             self.panel(Rect(RAIL, 0, 1, h), 0, Edge, 70);
             self.panel(Rect(INSET, h - 176, RAIL - 2 * INSET, 1), 0, Edge, 0);
         }
@@ -26,7 +42,7 @@ impl Ui {
         let mut status = "就绪";
         for (i, (name, key, active, icon, shortcut)) in [
             (
-                "播放",
+                "主页",
                 "home",
                 !self.help && !self.settings && !self.list.open,
                 icons::VIDEO_CLIP,
@@ -140,6 +156,8 @@ impl Ui {
 
     fn quick_settings(&mut self, panel: Rect) {
         let y = panel.1 + panel.3 / 2;
+        self.home_surface(panel, 14);
+        let inner = panel.inset(6);
         for (i, (title, key, icon, color, on)) in [
             ("跳转步长", "settings", icons::FAST_FORWARD, Accent, None),
             (
@@ -160,15 +178,16 @@ impl Ui {
         .into_iter()
         .enumerate()
         {
-            let slot = Rect(panel.0, panel.1, panel.2 + 12, panel.3).column(i, 3);
-            let cell = Rect(slot.0, slot.1, slot.2 - 12, slot.3);
+            let cell = inner.column(i, 3);
             self.targets.push((cell, Action::Key(key)));
-            self.home_surface(cell, 14);
-            if cell.has(self.mouse) {
-                self.panel(cell.inset(1), 13, Hover, 0);
+            if i > 0 {
+                self.panel(Rect(cell.0, y - 18, 1, 36), 0, Edge, 0);
             }
-            let small = cell.2 < 259;
-            let pad = if small { 12 } else { 15 };
+            if cell.has(self.mouse) {
+                self.panel(cell.inset(2), 9, Hover, 0);
+            }
+            let small = cell.2 < 254;
+            let pad = if small { 12 } else { 16 };
             let left = cell.0 + pad;
             let right = cell.0 + cell.2 - pad;
             if !small {
@@ -187,7 +206,7 @@ impl Ui {
 
     // Keep the shadow and outline out of the opaque center. At 4K two
     // full-size masks behind this panel otherwise consume millions of pixels.
-    fn home_surface(&mut self, panel: Rect, radius: i32) {
+    pub(super) fn home_surface(&mut self, panel: Rect, radius: i32) {
         let Rect(x, y, w, h) = panel;
         let top = Rect(x, y, w, 2 * radius);
         let bottom = Rect(x, y + h - top.3, w, top.3);
@@ -203,6 +222,43 @@ impl Ui {
             self.panel(Rect(side, y + radius, 2, h - 2 * radius), 0, Edge, 0);
         }
         self.panel(panel.inset(1), radius - 1, Surface, 0);
+    }
+
+    // A small film frame drawn directly at output DPI. Derive the landscape
+    // from skin colors so high-contrast and custom palettes carry through.
+    pub(super) fn film_frame(&mut self, x: i32, y: i32, color: Paint) {
+        let sky = self.blend(Surface, color, 26);
+        self.panel(
+            Rect(x - 45, y - 46, 90, 28),
+            10,
+            self.blend(Surface, Purple, 24),
+            0,
+        );
+        self.panel(
+            Rect(x - 54, y - 39, 108, 28),
+            11,
+            self.blend(Surface, Purple, 48),
+            0,
+        );
+        self.panel(Rect(x - 64, y - 32, 128, 80), 14, Surface, 0);
+        self.panel(Rect(x - 62, y - 30, 124, 76), 12, sky, 0);
+        self.circle(x + 37, y - 11, 8, Surface);
+        self.path(
+            x - 62,
+            y - 2,
+            self.blend(color, Purple, 57),
+            0,
+            "m 0 0 b 31 0 61 37 124 34 l 124 36 b 124 43 119 48 112 48 l 12 48 b 5 48 0 43 0 36",
+        );
+        self.path(
+            x - 62,
+            y - 1,
+            color,
+            0,
+            "m 0 34 b 64 34 78 0 124 0 l 124 35 b 124 42 119 47 112 47 l 12 47 b 5 47 0 42 0 35",
+        );
+        self.circle(x, y + 8, 21, Surface);
+        self.icon(x + 1, y + 8, color, icons::PLAY);
     }
 
     pub(super) fn home(&mut self) {
@@ -244,18 +300,15 @@ impl Ui {
             let mid = panel.1 + panel.3 / 2;
             let spacious = panel.3 >= 336 && !self.failure;
             let icon_y = mid - if spacious { 78 } else { 59 };
-            let illustration = Rect(x - 58, icon_y - 48, 116, 96);
-            let open = Rect(x - 103, mid + if spacious { 68 } else { 49 }, 206, 46);
+            let illustration = Rect(x - 64, icon_y - 48, 128, 96);
+            let open = Rect(x - 112, mid + if spacious { 66 } else { 49 }, 224, 46);
             let hovered = open.has(self.mouse) || illustration.has(self.mouse);
             let fill = if hovered {
                 self.blend(Accent, Text, 12)
             } else {
                 Accent
             };
-            // Same 24-unit Fluent path as the toolbar. ASS p2 draws at 4x p4.
-            let folder = if hovered { fill } else { Folder };
-            // The open folder spans x=2..23 in the 24-unit viewBox.
-            self.draw_icon(x - 2, icon_y, folder, icons::FOLDER_OPEN, 2);
+            self.film_frame(x, icon_y, if hovered { fill } else { Folder });
             self.targets.push((illustration, Action::Key("open")));
             if self.failure {
                 self.label(
@@ -267,17 +320,18 @@ impl Ui {
                 );
             } else {
                 let title = self.prefs.lang.tr("拖入视频或音乐");
-                self.label(x, icon_y + 71, 30, Text, &format!("{{\\b1}}{title}"));
+                self.label(x, icon_y + 78, 32, Text, &format!("{{\\b1}}{title}"));
                 if spacious {
-                    self.label(x, icon_y + 105, 20, Muted, "拖入多个文件可创建播放列表");
+                    self.label(x, icon_y + 112, 21, Muted, "拖入多个文件可创建播放列表");
                 }
             }
             self.targets.push((open, Action::Key("open")));
             let cy = open.1 + open.3 / 2;
             self.panel(open, 9, fill, 0);
-            self.label(x - 37, cy, 23, OnAccent, "打开文件");
-            self.panel(Rect(x + 19, cy - 12, 68, 24), 5, OnAccent, 218);
-            self.label(x + 53, cy, 18, OnAccent, "Ctrl + O");
+            self.icon(x - 83, cy, OnAccent, icons::FOLDER_OPEN);
+            self.label(x - 18, cy, 23, OnAccent, "打开文件");
+            self.panel(Rect(x + 30, cy - 12, 68, 24), 5, OnAccent, 218);
+            self.label(x + 64, cy, 18, OnAccent, "Ctrl + O");
             if cards {
                 self.quick_settings(Rect(left, bottom + 14, width, 82));
             }

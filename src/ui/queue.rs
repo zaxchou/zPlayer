@@ -6,20 +6,42 @@ const PLAYING: &str = "m 0 7 l 3 7 3 18 0 18 m 6 1 l 9 1 9 18 6 18 m 12 5 l 15 5
 
 impl Ui {
     pub(super) fn queue(&mut self, m: &Mpv) {
-        let (w, h) = self.size;
-        let height = if self.idle { h - 128 } else { h - 40 };
-        let page = ((height - 126) / 47).clamp(4, 12);
-        let height = 126 + page * 47;
-        let x = if self.idle {
-            self.page_center() - 308
-        } else {
-            w - 636
-        };
-        let y = (h - height) / 2 + if self.idle { 18 } else { 0 };
-        let sheet = Rect(x, y, 616, height);
-        self.sheet_header(sheet, icons::TEXT_BULLET_LIST_LTR, "播放列表", "playlist");
+        // Reserve room below the floating list for subtitles when possible.
+        let available = self.size.1 - if self.idle { 128 } else { 118 };
+        let page = ((available - 126) / 47).clamp(4, 12);
         self.list.refresh(m, page as usize);
+        self.queue_sheet(page);
+    }
+
+    fn queue_sheet(&mut self, page: i32) {
         let n = self.list.count;
+        let rows = if self.idle {
+            page
+        } else {
+            (n as i32).clamp(4, page)
+        };
+        let height = 126 + rows * 47;
+        let width = self.page_width();
+        let x = if self.idle {
+            self.page_center() - width / 2
+        } else {
+            self.size.0 - width - 20
+        };
+        let right = x + width;
+        let mid_x = x + width / 2;
+        let y = if self.idle { self.page_top(height) } else { 20 };
+        let sheet = Rect(x, y, width, height);
+        self.sheet_header(
+            sheet,
+            icons::VIDEO_CLIP_MULTIPLE,
+            if self.wide_home() {
+                "媒体文件"
+            } else {
+                "播放列表"
+            },
+            "playlist",
+        );
+
         let current = self.list.current;
         let label = if let Some(i) = current {
             format!("{} / {n}", i + 1)
@@ -30,13 +52,13 @@ impl Ui {
         self.label(x + 224, y + 28, 18, Muted, &label);
         if n > 0 {
             self.button(
-                Rect(x + 313, y + 10, 117, 36),
+                Rect(right - 303, y + 10, 117, 36),
                 "保存列表",
                 Action::Key("save-list"),
                 false,
             );
         }
-        let add = Rect(x + 442, y + 10, 96, 36);
+        let add = Rect(right - 174, y + 10, 96, 36);
         self.targets.push((add, Action::Key("append")));
         self.panel(
             add,
@@ -48,14 +70,14 @@ impl Ui {
             },
             0,
         );
-        self.icon(x + 465, y + 28, OnAccent, icons::ADD);
-        self.label(x + 503, y + 28, 22, OnAccent, "添加");
+        self.icon(right - 151, y + 28, OnAccent, icons::ADD);
+        self.label(right - 113, y + 28, 22, OnAccent, "添加");
         if n == 0 {
             let mid = y + height / 2;
-            self.panel(Rect(x + 282, mid - 65, 52, 52), 16, Selected, 0);
-            self.icon(x + 308, mid - 39, Accent, icons::VIDEO_CLIP_MULTIPLE);
-            self.label(x + 308, mid + 16, 26, Text, "列表为空");
-            self.label(x + 308, mid + 50, 21, Muted, "拖入文件或点击添加");
+            self.film_frame(mid_x, mid - 36, Folder);
+            self.label(mid_x, mid + 44, 26, Text, "列表为空");
+            self.label(mid_x, mid + 76, 21, Muted, "拖入文件或点击添加");
+            return;
         }
         // Borrow cached titles separately from the mutable painter.
         let names = std::mem::take(&mut self.list.names);
@@ -64,7 +86,10 @@ impl Ui {
             let selected = current == Some(i);
             let playing = selected && !self.idle;
             let top = y + 66 + row as i32 * 47;
-            let rect = Rect(x + 12, top, 586, 43);
+            let rect = Rect(x + 12, top, width - 30, 43);
+            // Register the whole row, including gaps between edit buttons,
+            // so hover only invalidates when crossing an actual boundary.
+            self.targets.push((rect, Action::Key("close")));
             if selected || rect.has(self.mouse) {
                 self.panel(rect, 8, if selected { Selected } else { Hover }, 0);
             }
@@ -79,15 +104,44 @@ impl Ui {
                 self.label(x + 38, top + 21, 18, Muted, &format!("{:02}", i + 1));
             }
 
+            // Use the cached name. The format column gives way to the row
+            // controls on hover, without moving the title or querying mpv.
+            let format = name.rsplit_once('.').filter(|(base, ext)| {
+                !base.is_empty()
+                    && (1..=5).contains(&ext.len())
+                    && ext.bytes().all(|c| c.is_ascii_alphanumeric())
+            });
+            let title = if let Some((stem, ext)) = format {
+                if !rect.has(self.mouse) {
+                    self.panel(
+                        Rect(right - 99, top + 9, 66, 25),
+                        7,
+                        if selected { Surface } else { Canvas },
+                        0,
+                    );
+                    self.label(
+                        right - 66,
+                        top + 21,
+                        17,
+                        if selected { Accent } else { Muted },
+                        &ext.to_ascii_uppercase(),
+                    );
+                }
+                stem
+            } else {
+                name
+            };
             self.left(
                 x + 66,
                 top + 21,
                 21,
                 if selected { Accent } else { Text },
-                name,
+                title,
             );
-            self.targets
-                .push((Rect(x + 12, top, 466, 43), Action::Item(i, Edit::Play)));
+            self.targets.push((
+                Rect(x + 12, top, width - 150, 43),
+                Action::Item(i, Edit::Play),
+            ));
             for (j, (op, icon, visible)) in [
                 (Edit::Earlier, icons::CHEVRON_UP, i > 0),
                 (Edit::Later, icons::CHEVRON_DOWN, i + 1 < n),
@@ -99,7 +153,7 @@ impl Ui {
                 if !visible {
                     continue;
                 }
-                let r = Rect(x + 481 + j as i32 * 39, top + 4, 36, 35);
+                let r = Rect(right - 135 + j as i32 * 39, top + 4, 36, 35);
                 self.targets.push((r, Action::Item(i, op)));
                 if !rect.has(self.mouse) {
                     continue;
@@ -116,28 +170,100 @@ impl Ui {
             let track = page * 47 - 4;
             let thumb = (track * page / (n as i32)).max(16);
             let offset = (track - thumb) * self.list.first as i32 / (n as i32 - page);
-            self.panel(Rect(x + 604, y + 66, 4, track), 2, Edge, 0);
-            self.panel(Rect(x + 604, y + 66 + offset, 4, thumb), 2, Muted, 0);
+            self.panel(Rect(right - 12, y + 66, 4, track), 2, Edge, 0);
+            self.panel(Rect(right - 12, y + 66 + offset, 4, thumb), 2, Muted, 0);
         }
         let bottom = y + height - 52;
-        self.panel(Rect(x + 16, bottom - 8, 584, 1), 0, Edge, 0);
-        for (left, width, title, key, enabled) in [
-            (12, 108, "上一个", "previous", n > 1),
-            (121, 94, "下一个", "next", n > 1),
-            (220, 96, "打乱", "shuffle", n > 1),
-            (321, 125, "列表循环", "loop-all", true),
-            (450, 154, "清除其他", "others", n > 1),
-        ] {
-            let r = Rect(x + left, bottom, width, 40);
-            if enabled {
-                self.button(
-                    r,
-                    title,
-                    Action::Key(key),
-                    key == "loop-all" && self.list.looping,
-                );
-            } else {
-                self.label(r.0 + width / 2, bottom + 20, 22, Muted, title);
+        self.panel(Rect(x + 26, bottom - 8, width - 52, 1), 0, Edge, 0);
+        if self.idle {
+            // A restored playlist has a pending item, not an active mpv track.
+            // Share Space's handler and never offer actions requiring playback.
+            let r = Rect(x + 26, bottom + 2, 132, 36);
+            self.targets.push((r, Action::Key("play")));
+            self.panel(r, 8, if r.has(self.mouse) { Hover } else { Selected }, 0);
+            self.icon(r.0 + 32, bottom + 20, Accent, icons::PLAY);
+            self.label(r.0 + 80, bottom + 20, 22, Accent, "播放");
+        } else if n > 1 {
+            self.panel(Rect(x + 18, bottom, 200, 40), 9, Canvas, 0);
+            self.panel(Rect(x + 118, bottom + 10, 1, 20), 0, Edge, 0);
+            self.button(
+                Rect(x + 18, bottom, 100, 40),
+                "上一个",
+                Action::Key("previous"),
+                false,
+            );
+            self.button(
+                Rect(x + 119, bottom, 99, 40),
+                "下一个",
+                Action::Key("next"),
+                false,
+            );
+            self.button(
+                Rect(right - 160, bottom, 146, 40),
+                "清除其他",
+                Action::Key("others"),
+                false,
+            );
+        }
+        let end = right - if self.idle { 18 } else { 164 };
+        if n > 1 {
+            self.button(
+                Rect(end - 230, bottom, 96, 40),
+                "打乱",
+                Action::Key("shuffle"),
+                false,
+            );
+        }
+        let toggle = Rect(end - 134, bottom, 134, 40);
+        self.targets.push((toggle, Action::Key("loop-all")));
+        if toggle.has(self.mouse) {
+            self.panel(toggle, 8, Hover, 0);
+        }
+        self.label(end - 90, bottom + 20, 21, Text, "列表循环");
+        self.switch(end - 8, bottom + 20, self.list.looping);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn restored_queue_has_play_without_inactive_transport_or_clear() {
+        for idle in [true, false] {
+            for size in [(660, 464), (870, 520), (1100, 680), (1920, 1080)] {
+                let mut ui = Ui {
+                    size,
+                    idle,
+                    ..Default::default()
+                };
+                ui.list.open = true;
+                ui.list.names = vec!["One.mp4".into(), "Two.flac".into()];
+                ui.list.count = 2;
+                ui.list.current = Some(1);
+                ui.queue_sheet(4);
+                for key in ["play", "previous", "next", "others", "shuffle", "loop-all"] {
+                    let target = ui.targets.iter().find(|(_, a)| *a == Action::Key(key));
+                    let enabled = match key {
+                        "play" => idle,
+                        "shuffle" | "loop-all" => true,
+                        _ => !idle,
+                    };
+                    assert_eq!(target.is_some(), enabled, "{key}");
+                    if let Some(&(Rect(x, y, w, h), action)) = target {
+                        ui.mouse = (x + w / 2, y + h / 2);
+                        assert_eq!(ui.hit(), Some(action));
+                    }
+                }
+                let &(Rect(x, y, _, _), _) = ui
+                    .targets
+                    .iter()
+                    .find(|(_, a)| *a == Action::Item(1, Edit::Play))
+                    .unwrap();
+                ui.mouse = (x + 25, y + 15);
+                assert!(!ui.hover_changed((x + 30, y + 19)));
+                assert!(ui.hover_changed((x + 25, y - 30)));
+                assert!(ui.ass.contains("FLAC"));
             }
         }
     }

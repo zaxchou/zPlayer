@@ -5,6 +5,10 @@ impl Language {
             return text;
         }
         let (tw, en) = match text {
+            "主页" => ("首頁", "Home"),
+            "外观与播放" => ("外觀與播放", "Appearance & playback"),
+            "播放与字幕" => ("播放與字幕", "Playback & subtitles"),
+            "媒体文件" => ("媒體檔案", "Media"),
             "配色文件" => ("配色檔案", "Skin folder"),
             "配色已刷新" => ("配色已重新整理", "Colors reloaded"),
             "无法打开配色文件夹" => ("無法開啟配色資料夾", "Cannot open the skin folder"),

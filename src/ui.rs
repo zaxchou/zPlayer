@@ -280,13 +280,11 @@ impl Ui {
         if previous == self.mouse {
             return false;
         }
-        // Playlist rows also highlight the space between their individual buttons.
-        (self.list.open && !self.modal_open())
-            || self.targets.iter().any(|&(rect, action)| {
-                let over = rect.has(self.mouse);
-                over != rect.has(previous)
-                    || (over && matches!(action, Action::Seek(_)) && previous.0 != self.mouse.0)
-            })
+        self.targets.iter().any(|&(rect, action)| {
+            let over = rect.has(self.mouse);
+            over != rect.has(previous)
+                || (over && matches!(action, Action::Seek(_)) && previous.0 != self.mouse.0)
+        })
     }
 
     pub fn edit_skin(&self) -> std::io::Result<()> {
@@ -440,7 +438,11 @@ impl Ui {
     }
     fn sheet_header(&mut self, panel: Rect, icon: &str, title: &str, action: &'static str) {
         let y = panel.1 + 28;
-        self.floating(panel, 16);
+        if self.idle {
+            self.home_surface(panel, 16);
+        } else {
+            self.floating(panel, 16);
+        }
         self.targets.push((panel, Action::Key("close")));
         self.icon(panel.0 + 38, y, Accent, icon);
         self.heading(panel.0 + 62, y, title);
@@ -450,11 +452,24 @@ impl Ui {
 
     fn shortcuts(&mut self) {
         let x = self.page_center();
-        let pitch = ((self.size.1 - if self.idle { 232 } else { 136 }) / 8).clamp(27, 43);
+        let width = self.page_width();
+        let half = width / 2;
+        let pitch = ((self.size.1 - if self.idle { 242 } else { 136 }) / 8)
+            .clamp(27, if self.idle { 54 } else { 43 });
         let height = 120 + pitch * 8;
-        let top = (self.size.1 - height) / 2 + if self.idle { 14 } else { 0 };
-        let panel = Rect(x - 308, top, 616, height);
-        self.sheet_header(panel, icons::KEYBOARD, "键盘快捷键", "help");
+        let top = self.page_top(height);
+        let panel = Rect(x - half, top, width, height);
+        self.sheet_header(
+            panel,
+            icons::KEYBOARD,
+            if self.wide_home() {
+                "播放与字幕"
+            } else {
+                "键盘快捷键"
+            },
+            "help",
+        );
+        self.panel(Rect(x, top + 70, 1, height - 132), 0, Edge, 0);
         for (i, (name, key, second)) in [
             ("打开文件", "Ctrl + O", ""),
             ("播放 / 暂停", "Space", ""),
@@ -476,10 +491,11 @@ impl Ui {
         .into_iter()
         .enumerate()
         {
-            let x = x - 282 + (i as i32 / 8) * 296;
+            let x = x - half + 26 + (i as i32 / 8) * (half - 12);
+            let offset = half - 144;
             let y = top + 62 + pitch / 2 + (i as i32 % 8) * pitch;
             let key_height = (pitch - 5).min(27);
-            self.left(x, y, 20, Muted, name);
+            self.left(x, y, 21, Text, name);
             let mut cap = |offset, width, text: &str, size| {
                 self.panel(
                     Rect(x + offset, y - key_height / 2, width, key_height),
@@ -490,23 +506,23 @@ impl Ui {
                 self.label(x + offset + width / 2, y, size, Accent, text);
             };
             if second.is_empty() {
-                cap(164, 104, key, 19);
+                cap(offset, 104, key, 19);
             } else {
                 let size = if key == "," { 25 } else { 21 };
-                cap(164, 50, key, size);
-                cap(218, 50, second, size);
+                cap(offset, 50, key, size);
+                cap(offset + 54, 50, second, size);
             }
         }
         let y = top + height - 27;
-        let row = Rect(x - 293, y - 21, 586, 42);
+        let row = Rect(x - half + 15, y - 21, width - 30, 42);
         self.targets.push((row, Action::Key("keyboard-toolbar")));
-        self.panel(Rect(x - 282, y - 24, 564, 1), 0, Edge, 0);
+        self.panel(Rect(x - half + 26, y - 24, width - 52, 1), 0, Edge, 0);
         if row.has(self.mouse) {
             self.panel(row, 8, Hover, 0);
         }
-        self.left(x - 282, y, 21, Text, "键盘操作时隐藏工具栏");
-        self.left(x + 183, y, 20, Muted, "F3");
-        self.switch(x + 282, y, !self.prefs.keyboard_toolbar);
+        self.left(x - half + 26, y, 21, Text, "键盘操作时隐藏工具栏");
+        self.left(x + half - 125, y, 20, Muted, "F3");
+        self.switch(x + half - 26, y, !self.prefs.keyboard_toolbar);
     }
 
     fn preferences_row(&mut self, r: Rect, items: &[(&str, &'static str, bool)]) {
@@ -538,17 +554,29 @@ impl Ui {
     fn preferences(&mut self) {
         use crate::settings::Language::*;
         let x = self.page_center();
-        let available = self.size.1 - if self.idle { 124 } else { 24 };
+        let width = self.page_width();
+        let left = x - width / 2 + 26;
+        let right = left + width - 52;
+        let available = self.size.1 - if self.idle { 122 } else { 24 };
         let rows = if cfg!(windows) { 7 } else { 6 };
-        let pitch = ((available - 68) / rows).clamp(38, 60);
+        let pitch = ((available - 68) / rows).clamp(38, if self.idle { 74 } else { 60 });
         let height = 68 + pitch * rows;
-        let top = (self.size.1 - height) / 2 + if self.idle { 14 } else { 0 };
-        let panel = Rect(x - 308, top, 616, height);
+        let top = self.page_top(height);
+        let panel = Rect(left - 26, top, width, height);
         let header = top + 28;
         let row_y = |row: i32| top + 56 + pitch * row + pitch / 2;
-        self.sheet_header(panel, icons::SETTINGS, "设置", "settings");
-        let skin_button = Rect(x + 16, header - 18, 140, 36);
-        let reload = Rect(x + 160, header - 18, 64, 36);
+        self.sheet_header(
+            panel,
+            icons::SETTINGS,
+            if self.wide_home() && width >= 780 {
+                "外观与播放"
+            } else {
+                "设置"
+            },
+            "settings",
+        );
+        let skin_button = Rect(right - 266, header - 18, 140, 36);
+        let reload = Rect(right - 122, header - 18, 72, 36);
         for (r, action, icon, label) in [
             (skin_button, "edit-skin", icons::COLOR, "配色文件"),
             (reload, "reload-skin", icons::ARROW_SYNC, "F6"),
@@ -560,21 +588,28 @@ impl Ui {
             self.icon(r.0 + 18, header, Accent, icon);
             self.left(r.0 + 36, header, 19, Muted, label);
         }
-        for (i, (label, icon)) in [
-            ("界面语言", icons::TRANSLATE),
-            ("主题", icons::DARK_THEME),
-            ("跳转步长", icons::FAST_FORWARD),
+        for (i, (label, icon, color)) in [
+            ("界面语言", icons::TRANSLATE, Accent),
+            ("主题", icons::DARK_THEME, Purple),
+            ("跳转步长", icons::FAST_FORWARD, Green),
         ]
         .into_iter()
         .enumerate()
         {
             let cy = row_y(i as i32);
-            self.icon(x - 270, cy, Muted, icon);
-            self.left(x - 246, cy, 21, Text, label);
+            if pitch >= 48 {
+                self.panel(Rect(left - 4, cy - 17, 34, 34), 9, color, 225);
+            }
+            self.icon(left + 13, cy, color, icon);
+            self.left(left + 44, cy, 21, Text, label);
         }
+        let control = |index| {
+            let span = (width - 242).min(458);
+            Rect(right - span, row_y(index) - 19, span, 38)
+        };
         let lang = self.prefs.lang;
         self.preferences_row(
-            Rect(x - 92, row_y(0) - 19, 374, 38),
+            control(0),
             &[
                 ("简体中文", "hans", lang == Hans),
                 ("繁體中文", "hant", lang == Hant),
@@ -582,7 +617,7 @@ impl Ui {
             ],
         );
         self.preferences_row(
-            Rect(x - 92, row_y(1) - 19, 374, 38),
+            control(1),
             &[
                 ("深色", "dark", !self.prefs.light),
                 ("浅色", "light", self.prefs.light),
@@ -590,7 +625,7 @@ impl Ui {
         );
         let jump = self.prefs.jump;
         self.preferences_row(
-            Rect(x - 92, row_y(2) - 19, 374, 38),
+            control(2),
             &[
                 ("3 s", "s3", jump == 3),
                 ("5 s", "s5", jump == 5),
@@ -598,53 +633,85 @@ impl Ui {
                 ("30 s", "s30", jump == 30),
             ],
         );
-        self.panel(Rect(x - 282, row_y(3) - pitch / 2, 564, 1), 0, Hover, 0);
-        for (i, (name, k, on)) in [
-            ("记住播放位置", "resume", self.prefs.resume),
-            ("记住音量", "remember-volume", self.prefs.remember_volume),
+        let split = row_y(3) - pitch / 2;
+        self.panel(Rect(left, split, right - left, 1), 0, Edge, 0);
+        self.panel(Rect(x, split + 14, 1, 3 * pitch - 28), 0, Edge, 0);
+        let col = |index| {
+            if index == 0 {
+                (left, x - 22)
+            } else {
+                (x + 22, right)
+            }
+        };
+        for (i, (name, k, on, icon)) in [
+            ("记住播放位置", "resume", self.prefs.resume, icons::HISTORY),
+            (
+                "记住音量",
+                "remember-volume",
+                self.prefs.remember_volume,
+                icons::SPEAKER_2,
+            ),
             (
                 "键盘隐藏工具栏",
                 "keyboard-toolbar",
                 !self.prefs.keyboard_toolbar,
+                icons::KEYBOARD_OFF,
             ),
-            ("单片循环", "repeat", self.prefs.repeat),
+            ("单片循环", "repeat", self.prefs.repeat, icons::ARROW_SYNC),
             #[cfg(windows)]
-            ("D3D11 零拷贝", "zero-copy", self.prefs.zero_copy),
+            (
+                "D3D11 零拷贝",
+                "zero-copy",
+                self.prefs.zero_copy,
+                icons::VIDEO_CLIP,
+            ),
             (
                 "退出时清空列表",
                 "clear-playlist",
                 self.prefs.clear_playlist,
+                icons::TEXT_BULLET_LIST_LTR,
             ),
         ]
         .into_iter()
         .enumerate()
         {
-            let left = x - 282 + i as i32 % 2 * 300;
+            let (left, right) = col(i % 2);
             let row = row_y(3 + i as i32 / 2);
-            let r = Rect(left - 8, row - 19, 280, 38);
+            let r = Rect(left - 8, row - 19, right - left + 16, 38);
             self.targets.push((r, Action::Key(k)));
             if r.has(self.mouse) {
                 self.panel(r, 8, Hover, 0);
             }
-            self.left(left, row, 21, Text, name);
-            self.switch(left + 264, row, on);
+            let pad = if width >= 720 {
+                self.icon(left + 13, row, Muted, icon);
+                44
+            } else {
+                0
+            };
+            self.left(left + pad, row, 21, Text, name);
+            self.switch(right, row, on);
         }
         #[cfg(windows)]
         {
             let row = row_y(6);
-            let r = Rect(x - 290, row - 19, 280, 38);
+            let r = Rect(left - 8, row - 19, x - left - 6, 38);
             self.targets.push((r, Action::Key("auto-update")));
             if r.has(self.mouse) {
                 self.panel(r, 8, Hover, 0);
             }
-            self.left(x - 282, row, 21, Text, "自动下载更新");
-            self.switch(x - 18, row, self.prefs.auto_update);
-            self.panel(Rect(x - 282, row_y(6) - pitch / 2, 564, 1), 0, Edge, 0);
-            let b = Rect(x + 18, row_y(6) - 19, 264, 38);
+            self.left(left, row, 21, Text, "自动下载更新");
+            self.switch(x - 22, row, self.prefs.auto_update);
+            self.panel(
+                Rect(left, row_y(6) - pitch / 2, right - left, 1),
+                0,
+                Edge,
+                0,
+            );
+            let b = Rect(x + 22, row_y(6) - 19, right - x - 22, 38);
             self.surface(b, 8);
             self.button(b, self.updater.button(), Action::Key("update"), false);
             if !self.updater.ready() && !self.updater.status.is_empty() {
-                self.label(x - 83, header, 18, Accent, self.updater.status);
+                self.label(right - 356, header, 17, Accent, self.updater.status);
             }
         }
     }
@@ -745,6 +812,17 @@ impl Ui {
         let paused = m.controls.paused || m.controls.ended;
         self.floating(Rect(16, h - 116, w - 32, 100), 20);
         if !layout.compact {
+            self.panel(
+                Rect(
+                    layout.settings.0,
+                    row - 21,
+                    layout.playlist.0 + layout.playlist.2 - layout.settings.0,
+                    42,
+                ),
+                9,
+                Canvas,
+                0,
+            );
             self.panel(Rect(tools[1].0 - 4, row - 11, 1, 22), 0, Edge, 0);
         }
         self.targets.push((bar, Action::Seek(0.)));
@@ -780,16 +858,11 @@ impl Ui {
         };
         self.circle(bar.0 + played, track_y, radius + 2, Surface);
         self.circle(bar.0 + played, track_y, radius, Accent);
-        if (self.dragging || bar.has(self.mouse)) && self.menu == Menu::Closed {
-            let x = self.mouse.0.clamp(76, w - 76);
-            self.panel(Rect(x - 58, h - 235, 116, 38), 10, Canvas, 0);
-            self.label(
-                x,
-                h - 216,
-                22,
-                Text,
-                &clock(duration * self.seek_percent() / 100.),
-            );
+        // Keep the seek preview within the existing overlay and clear of
+        // subtitles. Never query the decoder for a hover position.
+        let preview = (self.dragging || bar.has(self.mouse)) && self.menu == Menu::Closed;
+        if preview && !self.dragging {
+            self.circle(self.mouse.0, track_y, 4, Muted);
         }
         self.targets.push((play, Action::Key("play")));
         let cx = play.0 + play.2 / 2;
@@ -850,7 +923,16 @@ impl Ui {
             if selected || hovered {
                 self.panel(rect, 9, if selected { Selected } else { Hover }, 0);
             } else if key == "speed" {
-                self.surface(rect, 9);
+                self.panel(
+                    rect,
+                    9,
+                    if (speed - 1.).abs() < 0.001 {
+                        Canvas
+                    } else {
+                        Selected
+                    },
+                    0,
+                );
             }
             let color = if selected || key == "speed" {
                 Accent
@@ -892,36 +974,89 @@ impl Ui {
         }
         if show_time {
             let muted_color = self.color(Muted);
+            let time = if preview {
+                duration * self.seek_percent() / 100.
+            } else {
+                pos
+            };
             let stamp = if compact && duration >= 3600. {
-                clock(pos)
+                clock(time)
             } else {
                 format!(
                     "{}  {{\\1c&H{muted_color:06X}&}}/  {}",
-                    clock(pos),
+                    clock(time),
                     clock(duration)
                 )
             };
-            self.left(cx + 44, row, if compact { 20 } else { 22 }, Text, &stamp);
+            if preview {
+                self.panel(
+                    Rect(
+                        cx + 32,
+                        row - 18,
+                        match (compact, duration >= 3600.) {
+                            (true, true) => 90,
+                            (true, false) => 116,
+                            (false, true) => 184,
+                            (false, false) => 122,
+                        },
+                        36,
+                    ),
+                    8,
+                    Selected,
+                    0,
+                );
+            }
+            self.left(
+                cx + 44,
+                row,
+                if compact { 20 } else { 22 },
+                if preview { Accent } else { Text },
+                &stamp,
+            );
         }
         match self.menu {
             Menu::Closed => (),
             Menu::Speed => {
-                let menu = layout.popup(352, 166, 4);
-                self.menu_top = Some(menu.1);
-                self.floating(menu, 16);
-                for (i, s) in SPEEDS.iter().enumerate() {
-                    let i = i as i32;
-                    self.button(
-                        Rect(menu.0 + 10 + i % 4 * 84, menu.1 + 11 + i / 4 * 50, 80, 44),
-                        &format!("{s}×"),
-                        Action::Speed(*s),
-                        (s - speed).abs() < 0.001,
-                    );
-                }
+                self.speed_menu(&layout, speed);
             }
             Menu::Subs | Menu::Audio => self.tracks(m, &layout),
         }
         next_progress(pos, duration, speed, bar.2)
+    }
+    fn speed_menu(&mut self, layout: &Layout, speed: f64) {
+        let menu = layout.popup(352, 206, 4);
+        self.targets.push((menu, Action::Key("close")));
+        self.menu_top = Some(menu.1);
+        self.floating(menu, 16);
+        self.icon(menu.0 + 28, menu.1 + 25, Accent, icons::FAST_FORWARD);
+        self.left(menu.0 + 50, menu.1 + 25, 21, Text, "调整倍速");
+        self.label(menu.0 + 302, menu.1 + 25, 20, Accent, &format!("{speed}×"));
+        self.panel(Rect(menu.0 + 16, menu.1 + 48, 320, 1), 0, Edge, 0);
+        for (i, &s) in SPEEDS.iter().enumerate() {
+            let i = i as i32;
+            let r = Rect(menu.0 + 12 + i % 4 * 84, menu.1 + 56 + i / 4 * 48, 76, 40);
+            let selected = (s - speed).abs() < 0.001;
+            self.targets.push((r, Action::Speed(s)));
+            self.panel(
+                r,
+                8,
+                if selected {
+                    Accent
+                } else if r.has(self.mouse) {
+                    Hover
+                } else {
+                    Canvas
+                },
+                0,
+            );
+            self.label(
+                r.0 + 38,
+                r.1 + 20,
+                21,
+                if selected { OnAccent } else { Text },
+                &format!("{s}×"),
+            );
+        }
     }
     fn tracks(&mut self, m: &Mpv, layout: &Layout) {
         let sub = self.menu == Menu::Subs;
@@ -1173,10 +1308,31 @@ mod tests {
                     right = r.0 + r.2;
                 }
                 for index in 2..=4 {
-                    let Rect(x, y, width, height) = layout.popup(352, 166, index);
+                    let Rect(x, y, width, height) = layout.popup(352, 206, index);
                     assert!(x >= 16 && x + width <= w - 16 && y >= 0 && y + height < layout.bar.1);
                 }
             }
+        }
+    }
+    #[test]
+    fn speed_choices_hit_the_rendered_cells_and_leave_space_for_controls() {
+        for size in [(660, 360), (999, 400), (1000, 480), (1920, 1080)] {
+            let mut ui = Ui {
+                size,
+                ..Default::default()
+            };
+            let layout = Layout::new(size);
+            ui.speed_menu(&layout, 1.25);
+            let mut rates = Vec::new();
+            for &(Rect(x, y, w, h), action) in &ui.targets {
+                assert!(x >= 0 && y >= 0 && x + w <= size.0 && y + h < layout.bar.1);
+                if let Action::Speed(rate) = action {
+                    rates.push(rate);
+                    ui.mouse = (x + w / 2, y + h / 2);
+                    assert_eq!(ui.hit(), Some(action));
+                }
+            }
+            assert_eq!(rates, SPEEDS);
         }
     }
     #[test]

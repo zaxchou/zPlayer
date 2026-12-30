@@ -64,10 +64,8 @@ eval "$(xdotool getwindowgeometry --shell "$win")"
 scale=$(( (2000 + WIDTH * 1000 / 1100) / 3 ))
 if (( scale > WIDTH * 1000 / 660 )); then scale=$(( WIDTH * 1000 / 660 )); fi
 if (( scale > HEIGHT * 1000 / 360 )); then scale=$(( HEIGHT * 1000 / 360 )); fi
-page=$(( (HEIGHT * 1000 / scale - 166) / 47 ))
-if (( page < 4 )); then page=4; fi
-if (( page > 12 )); then page=12; fi
-row=$(( HEIGHT / 2 + (87 + 3 * 47 - (126 + page * 47) / 2) * scale / 1000 ))
+# The floating list is pinned 20 logical pixels from the top right.
+row=$(( (20 + 87 + 3 * 47) * scale / 1000 ))
 click() {
     xdotool mousemove --window "$win" "$((WIDTH - $1 * scale / 1000))" "$row"
     sleep 0.15
@@ -135,7 +133,7 @@ wait_for "Playing: $tmp/missing.mp4"
 stop
 # Reopening twice without playing must retain the last active item. No autoplay.
 printf '%s\n' "$tmp/B 2.mp4" '#zPlayer-current' "$tmp/missing.mp4" | diff - "$session"
-for round in idle continue; do
+for round in idle button continue; do
     log="$tmp/$round.log"
     ZPLAYER_LOG="$log" "$bin" &
     pid=$!
@@ -144,7 +142,14 @@ for round in idle continue; do
     xdotool windowfocus "$win"
     sleep .3
     if grep -q 'Playing:' "$log"; then echo 'Unexpected autoplay'; exit 1; fi
-    if [[ "$round" == continue ]]; then
+    if [[ "$round" == button ]]; then
+        # At 1100x680 the logical scale is 1 and the restored list has 9 rows.
+        xdotool windowsize --sync "$win" 1100 680
+        sleep .3
+        xdotool mousemove --window "$win" 310 593 click 1
+        wait_for "Playing: $tmp/missing.mp4"
+        wait_for 'playback restart complete'
+    elif [[ "$round" == continue ]]; then
         xdotool key space
         wait_for "Playing: $tmp/missing.mp4"
     fi

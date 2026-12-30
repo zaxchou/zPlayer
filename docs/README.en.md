@@ -2,9 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Fast, small and beautifully simple.** A Rust video player for Windows. Our test video started in **0.3 s**. The x64 installer is **about 13 MB**. Pick a light or dark theme and skip ahead without covering subtitles.
+**Fast, small and beautifully simple.** A Rust video player for Windows. Our test video started in **0.3 s**. The x64 installer is **about 13 MB**. Choose a light or dark theme. <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
 
-[Download stable 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/windows-players.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
+Seek with one hand. Hold ← or → to preview, then release for an accurate jump. Use F3 to toggle automatic toolbar hiding and keep subtitles in view.
+
+[Download stable 0.8.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/windows-players.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　**English**　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -13,24 +15,26 @@
 
 ## Choose your download
 
-| 0.8.0 | Installer | Portable |
+| 0.8.1 | Installer | Portable |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zplayer_0.8.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zplayer_0.8.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/SHA256SUMS.txt)
 
-On Windows, install for your account or extract the entire ZIP. Launch `zPlayer.exe` with `libmpv-2.dll` beside it. Press **F2** to register the player, then choose file types in Default apps. Windows builds are unsigned. Check the hashes.
+On Windows, install for your account or extract the entire ZIP. Launch `zPlayer.exe` with `libmpv-2.dll` beside it. Press **F2** and choose Yes after upgrading. Select zPlayer separately for music and video in Windows Default apps. Windows builds are unsigned. Check the hashes.
+
+Turn off **Clear list on exit** in F4 to save local file paths and restore your playlist without autoplay.
 
 On Linux, use Debian 12 or Ubuntu 24.04 or later. For ARM64, replace amd64 with arm64 below. The portable archive needs system packages libmpv2 and Zenity.
 
 ```sh
-sudo apt install ./zplayer_0.8.0_amd64.deb
+sudo apt install ./zplayer_0.8.1_amd64.deb
 ```
 
-On Windows, stable updates download from GitHub in the background. Press F5 to install after verification, or disable automatic downloads in F4. To switch from a 0.8.0 preview, download the stable package manually.
+On Windows, stable updates download from GitHub in the background. Press F5 to install after verification, or disable automatic downloads in F4.
 
 The app supports English, Simplified Chinese and Traditional Chinese. ARM64 packages are cross-compiled. Playback on physical ARM64 hardware remains untested.
 

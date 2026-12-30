@@ -2,17 +2,19 @@
 
 [![zPlayer · 快、小、美 · 测试视频约 0.3 秒看到画面 · Windows 安装包约 13 MB · 明暗双主题](docs/brand/cover-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer · 用 Rust 和 libmpv 打造的开源视频播放器**
+**zPlayer · 用 Rust 和 libmpv 打造的开源影音播放器**
 
-**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
+**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 
 | 快 · 约 0.3 秒看到画面 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
 | :---: | :---: | :---: |
-| 同一段无音轨视频，zPlayer 用了约 0.28 秒，PotPlayer 用了约 1.10 秒。 | Windows 安装包约为 PotPlayer 的四分之一，已包含解码库。 | [浅色](docs/brand/prefs-light.png)与[深色](docs/brand/queue-dark.png)一键切换。快进时底栏自动收起，字幕看得清。 |
+| 同一段无音轨视频，zPlayer 用了约 0.28 秒，PotPlayer 用了约 1.10 秒。 | Windows 安装包约为 PotPlayer 的四分之一，已包含解码库。 | [浅色](docs/brand/prefs-light.png)与[深色](docs/brand/queue-dark.png)一键切换。 |
 
-<sub>以上为 Windows x64 正式版数据。测试视频为 1080p，预热后各测 6 次，取中位数，实际速度随电脑和视频而变。</sub>
+**单手快进快退，工具栏不挡字幕。** 点按 ← 或 → 跳一步，按住连续预览，松开精确定位。移动鼠标就能唤回工具栏。
 
-[下载正式版 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/windows-players.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
+<sub>封面和上表使用 zPlayer 0.8.0 的 Windows x64 实测数据。测试视频为 1080p，预热后各测 6 次，取中位数，实际速度随电脑和视频而变。</sub>
+
+[下载正式版 0.8.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/windows-players.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 **简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
 [Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)
@@ -21,24 +23,26 @@
 
 ## 选择下载包
 
-| 0.8.0 | 安装版 | 免安装版 |
+| 0.8.1 | 安装版 | 免安装版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zplayer_0.8.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zplayer_0.8.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/SHA256SUMS.txt)
 
-Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，双击 `zPlayer.exe`，保留同目录的 `libmpv-2.dll`。按 **F2** 注册后，在系统设置中选择默认格式。Windows 包未签名，请核对校验和。
+Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，双击 `zPlayer.exe`，保留同目录的 `libmpv-2.dll`。Windows 包未签名，请核对校验和。
+
+**关联格式**　安装或升级后，按 **F2 → 是** 添加或修复 23 种视频、20 种音频格式的关联。在 Windows 10 的「默认应用」里，分别为「音乐播放器」和「视频播放器」选择 zPlayer。Windows 11 可以按文件类型选择。系统会保留你的选择，直到你手动更改。
 
 Linux 推荐 Debian 12 或 Ubuntu 24.04 及以上。使用下方命令安装，ARM64 请将 amd64 改为 arm64。解压版需要系统提供 libmpv2 和 Zenity。
 
 ```sh
-sudo apt install ./zplayer_0.8.0_amd64.deb
+sudo apt install ./zplayer_0.8.1_amd64.deb
 ```
 
-Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 确认安装。按 F4 可关闭自动下载。已安装 0.8.0 预览版的用户可手动换用正式包。
+Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 确认安装。按 F4 可关闭自动下载。
 
 应用界面支持简体中文、繁体中文和英语。ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
 
@@ -64,7 +68,7 @@ Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 确认安
 
 | 快捷键 | 操作 |
 | --- | --- |
-| **Ctrl+O** | 打开或拖入视频。多选可连续播放。 |
+| **Ctrl+O** | 打开或拖入视频和音乐，多选可连续播放。 |
 | **L · Ctrl+L · Ctrl+Shift+S** | 显示播放列表、追加文件、导出 M3U8。 |
 | **← → · F3** | 单击精确跳转，连按预览关键帧，松手后精确定位。用 F3 切换键盘操作时是否隐藏底栏。 |
 | **J · V · A** | 换字幕、开关字幕、换音轨。同目录的同名字幕会自动加载。 |
@@ -73,6 +77,8 @@ Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 确认安
 | **I** | 查看解码方式和丢帧。Windows 优先使用 D3D11VA，实验性零拷贝需在 F4 开启并重启。 |
 
 [完整操作指南](docs/guide.md) · [参与开发](CONTRIBUTING.md) · [skin.ini](assets/skin.ini) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/workflows/check.yml)
+
+**保留播放列表**　按 **F4** 关闭「退出时清空列表」。正常退出时会把本地文件路径以明文保存在 `playlist.txt` 中。下次单独打开 zPlayer 时会恢复列表，等待你选择播放。直接双击文件会优先播放新文件。重新打开清空选项即可删除自动保存的列表。
 
 正常关窗或切换视频时会保存进度。最近 128 个视频的记录只保留在本机，不记录明文路径。按 **F4** 可关闭续播。按 **F1** 查看快捷键，按 **Page Up / Page Down** 切换影片。
 
@@ -93,7 +99,7 @@ Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 确认安
 <details>
 <summary><b>如何迁移或移除文件关联？</b></summary>
 
-升级自 SwiftPlay 时建议先用旧版 F2 取消旧注册。移动 zPlayer 后，在新目录重新注册。删除前先在系统里选择其他默认播放器，再按 F2 选「否」并确认。不会修改 Windows 的 UserChoice。
+升级自 SwiftPlay 时建议先用旧版 F2 取消旧注册。移动 zPlayer 后，在新目录按 F2 选「是」修复关联。删除前先在系统里选择其他默认播放器，再按 F2 选「否」并确认。不会修改 Windows 的 UserChoice。
 </details>
 
 ## 源码构建

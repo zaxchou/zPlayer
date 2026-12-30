@@ -2,9 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**快、小、美。** 用 Rust 打造的 Windows 影片播放器。測試影片約 **0.3 秒** 開始播放，x64 安裝檔約 **13 MB**。深淺雙主題，快轉時自動隱藏工具列。
+**快、小、美。** 用 Rust 打造的 Windows 影片播放器。測試影片約 **0.3 秒** 開始播放，x64 安裝檔約 **13 MB**。可切換深淺雙主題。 <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
 
-[下載正式版 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[測試方式](benchmarks/windows-players.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
+單手按住 ← 或 → 連續預覽，放開精確定位。按 F3 切換自動隱藏工具列，字幕不被擋住。
+
+[下載正式版 0.8.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[測試方式](benchmarks/windows-players.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　**繁體中文**　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -13,24 +15,26 @@
 
 ## 選擇下載檔案
 
-| 0.8.0 | 安裝版 | 免安裝版 |
+| 0.8.1 | 安裝版 | 免安裝版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zplayer_0.8.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zplayer_0.8.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/SHA256SUMS.txt)
 
-Windows 可安裝於目前的使用者帳戶，或完整解壓縮 ZIP 後執行 `zPlayer.exe`，請將 `libmpv-2.dll` 留在相同資料夾。按 **F2** 註冊後，至系統設定選擇預設應用程式。Windows 版本未簽章，請核對雜湊值。
+Windows 可安裝於目前的使用者帳戶，或完整解壓縮 ZIP 後執行 `zPlayer.exe`，請將 `libmpv-2.dll` 留在相同資料夾。升級後按 **F2** 選「是」，再到 Windows 預設應用程式分別選擇音樂和影片播放器。Windows 版本未簽章，請核對雜湊值。
+
+在 F4 關閉「結束時清空清單」，即可在本機儲存檔案路徑，下次啟動時還原清單，不會自動播放。
 
 Linux 建議使用 Debian 12 或 Ubuntu 24.04 以上版本。ARM64 請將下方的 amd64 改為 arm64。免安裝版需要系統提供 libmpv2 與 Zenity。
 
 ```sh
-sudo apt install ./zplayer_0.8.0_amd64.deb
+sudo apt install ./zplayer_0.8.1_amd64.deb
 ```
 
-Windows 可在背景從 GitHub 下載並驗證正式版，按 F5 確認安裝。按 F4 可關閉自動下載。使用 0.8.0 預覽版請手動下載正式版。
+Windows 可在背景從 GitHub 下載並驗證正式版，按 F5 確認安裝。按 F4 可關閉自動下載。
 
 介面支援繁體中文、簡體中文與英文。ARM64 版本經交叉編譯，尚未在實體 ARM64 裝置驗證播放。
 

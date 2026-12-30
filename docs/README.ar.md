@@ -4,9 +4,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**سريع وخفيف وأنيق.** مشغّل فيديو لنظام Windows مبني بلغة Rust. بدأ تشغيل مقطع الاختبار خلال **0.3 ثانية**. حجم مثبّت x64 نحو **13 ميغابايت** مع مظهرين فاتح وداكن.
+**سريع وخفيف وأنيق.** مشغّل فيديو لنظام Windows مبني بلغة Rust. بدأ تشغيل مقطع الاختبار خلال **0.3 ثانية**. حجم مثبّت x64 نحو **13 ميغابايت** مع مظهرين فاتح وداكن. <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
 
-[تنزيل الإصدار المستقر 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[سجل التغييرات](../CHANGELOG.md)　·　[منهجية القياس](benchmarks/windows-players.md)　·　[الإبلاغ عن مشكلة](https://github.com/zaxchou/zPlayer/issues/new/choose)
+تنقّل بيد واحدة. اضغط مطولًا على ← أو → للمعاينة ثم اترك المفتاح للانتقال بدقة. يتيح F3 إخفاء الشريط تلقائيًا لتظل الترجمة ظاهرة.
+
+[تنزيل الإصدار المستقر 0.8.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[سجل التغييرات](../CHANGELOG.md)　·　[منهجية القياس](benchmarks/windows-players.md)　·　[الإبلاغ عن مشكلة](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　**العربية**
@@ -15,24 +17,26 @@
 
 ## اختر الحزمة
 
-| 0.8.0 | المثبّت | النسخة المحمولة |
+| 0.8.1 | المثبّت | النسخة المحمولة |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zplayer_0.8.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zplayer_0.8.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/SHA256SUMS.txt)
 
-في Windows ثبّت البرنامج لحسابك أو فك ضغط ملف ZIP بالكامل. شغّل `zPlayer.exe` واترك `libmpv-2.dll` في المجلد نفسه. اضغط **F2** للتسجيل ثم اختر الصيغ في التطبيقات الافتراضية. ملفات Windows غير موقّعة، فتحقّق من قيم التجزئة.
+في Windows ثبّت البرنامج لحسابك أو فك ضغط ملف ZIP بالكامل. شغّل `zPlayer.exe` واترك `libmpv-2.dll` في المجلد نفسه. بعد التحديث اضغط **F2** واختر نعم. حدّد مشغّل الموسيقى ومشغّل الفيديو كلًا على حدة في التطبيقات الافتراضية في Windows. ملفات Windows غير موقّعة، فتحقّق من قيم التجزئة.
+
+عطّل مسح القائمة عند الخروج من خلال F4 لحفظ مسارات الملفات المحلية واستعادة القائمة دون تشغيل تلقائي.
 
 نوصي باستخدام Debian 12 أو Ubuntu 24.04 أو أحدث. لمعمارية ARM64 استبدل amd64 بـ arm64 في الأمر أدناه. تحتاج النسخة المحمولة إلى libmpv2 وZenity.
 
 ```sh
-sudo apt install ./zplayer_0.8.0_amd64.deb
+sudo apt install ./zplayer_0.8.1_amd64.deb
 ```
 
-في Windows تُنزّل التحديثات المستقرة من GitHub وتُفحص في الخلفية. اضغط F5 لتأكيد التثبيت. يمكنك تعطيل التنزيل التلقائي من F4. إذا كنت تستخدم النسخة التجريبية من 0.8.0 فنزّل الإصدار المستقر يدويًا.
+في Windows تُنزّل التحديثات المستقرة من GitHub وتُفحص في الخلفية. اضغط F5 لتأكيد التثبيت. يمكنك تعطيل التنزيل التلقائي من F4.
 
 تدعم الواجهة الإنجليزية والصينية المبسطة والتقليدية. أُعدّت حزم ARM64 بالترجمة المتقاطعة ولم يُختبر التشغيل بعد على أجهزة ARM64 فعلية.
 

@@ -322,13 +322,13 @@
   </g>
 </g>
 <text x="218" y="187" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="105" font-weight="700" fill="#f9fcff" letter-spacing="-5" text-anchor="start">zPlayer</text>
-<text x="92" y="283" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="31" font-weight="600" fill="#79efff" letter-spacing="2" text-anchor="start">WINDOWS     /     RUST     /     0.8.0</text>
+<text x="92" y="283" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="31" font-weight="600" fill="#79efff" letter-spacing="2" text-anchor="start">WINDOWS     /     RUST     /     OPEN SOURCE</text>
 <text x="82" y="470" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="149" font-weight="700" fill="#f9fcff" letter-spacing="0" text-anchor="start">快</text>
 <circle cx="271" cy="423" r="13" fill="#79efff"/>
 <text x="314" y="470" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="149" font-weight="700" fill="#f9fcff" letter-spacing="0" text-anchor="start">小</text>
 <circle cx="503" cy="423" r="13" fill="#79efff"/>
 <text x="547" y="470" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="149" font-weight="700" fill="#f9fcff" letter-spacing="0" text-anchor="start">美</text>
-<text x="93" y="571" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="48" font-weight="500" fill="#cde2ff" letter-spacing="-1.5" text-anchor="start">为 Windows 打造的开源播放器</text>
+<text x="93" y="571" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="48" font-weight="500" fill="#cde2ff" letter-spacing="-1.5" text-anchor="start">单手快进快退，工具栏不挡字幕</text>
 <defs>
 <clipPath id="frame">
 <rect x="795" y="70" width="1044" height="587.54" rx="27" fill="white" opacity="1"/>

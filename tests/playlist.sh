@@ -61,8 +61,7 @@ wait_for '#EXTM3U' "$list"
 printf '%s\n' '#EXTM3U' "$tmp/A.mp4" "$tmp/B 2.mp4" "$tmp/B 2.mp4" "$tmp/C 中文.mp4" | diff - "$list"
 # Move the final item up and remove the duplicate without touching playback.
 eval "$(xdotool getwindowgeometry --shell "$win")"
-scale=$(( WIDTH * 1000 / 1100 ))
-if (( scale < 750 )); then scale=750; fi
+scale=$(( (2000 + WIDTH * 1000 / 1100) / 3 ))
 if (( scale > WIDTH * 1000 / 660 )); then scale=$(( WIDTH * 1000 / 660 )); fi
 if (( scale > HEIGHT * 1000 / 360 )); then scale=$(( HEIGHT * 1000 / 360 )); fi
 page=$(( (HEIGHT * 1000 / scale - 166) / 47 ))

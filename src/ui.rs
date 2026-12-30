@@ -85,6 +85,23 @@ pub fn font() -> &'static str {
     "Noto Sans CJK SC"
 }
 
+// ASS uses logical coordinates. libass rasterizes the paths and glyphs at
+// the actual output resolution. Keep a single isotropic scale for hit testing.
+fn logical_size(w: f64, h: f64, display_scale: f64, idle: bool) -> (i32, i32) {
+    // Some backends have no DPI property, including before video initialization.
+    let dpi = if display_scale.is_finite() && display_scale > 0. {
+        display_scale
+    } else {
+        1.
+    };
+    // At 1100 logical pixels use the system scale. Let window width account
+    // for a third of the zoom so larger windows also gain usable space.
+    let scale = ((2. * dpi + w / 1100.) / 3.)
+        .min(w / 660.)
+        .min(h / if idle { 464. } else { 360. });
+    ((w / scale).round() as i32, (h / scale).round() as i32)
+}
+
 struct Layout {
     size: (i32, i32),
     compact: bool,
@@ -157,6 +174,7 @@ pub struct Ui {
     menu_top: Option<i32>,
     track_menu: Option<TrackMenu>,
     pixels: (f64, f64),
+    pointer_pixels: (f64, f64),
 }
 
 // The time label changes once per media second. On a long film the thumb
@@ -222,11 +240,15 @@ impl Ui {
         (100. * f64::from(self.mouse.0 - bar.0) / f64::from(bar.2.max(1))).clamp(0., 100.)
     }
     pub fn pointer(&mut self, m: &Mpv) {
+        self.pointer_pixels = m.pointer();
+        self.map_pointer();
+    }
+    fn map_pointer(&mut self) {
         let (w, h) = self.pixels;
         if w == 0. || h == 0. {
             return;
         }
-        let (x, y) = m.pointer();
+        let (x, y) = self.pointer_pixels;
         self.mouse = (
             (x * self.size.0 as f64 / w) as i32,
             (y * self.size.1 as f64 / h) as i32,
@@ -589,11 +611,24 @@ impl Ui {
         } else {
             hw
         };
+        let dpi = m.controls.display_scale;
+        let window_label;
+        let window = if w >= 1100 && dpi.is_finite() && dpi > 0. {
+            window_label = format!("{} {:.0}%", self.prefs.lang.tr("窗口"), dpi * 100.);
+            &window_label
+        } else {
+            "窗口"
+        };
         let values = [
             (
-                "分辨率",
-                format!("{} × {}", m.get("width"), m.get("height")),
+                "片源",
+                format!("{}×{}", m.get("width"), m.get("height")),
                 Accent,
+            ),
+            (
+                window,
+                format!("{:.0}×{:.0}", self.pixels.0, self.pixels.1),
+                Green,
             ),
             (
                 "解码",
@@ -634,9 +669,9 @@ impl Ui {
             if i > 0 {
                 self.panel(Rect(x, 36, 1, 48), 0, Edge, 0);
             }
-            let x = x + if w < 880 { 9 } else { 20 };
+            let x = x + if w < 1000 { 8 } else { 16 };
             self.circle(x + 4, 43, 4, *color);
-            self.left(x + 18, 43, if w < 880 { 16 } else { 19 }, Muted, key);
+            self.left(x + 18, 43, if w < 1000 { 15 } else { 19 }, Muted, key);
             self.left(x, 76, ((w - 32) / n / 6).clamp(15, 27), Text, value);
         }
     }
@@ -926,15 +961,16 @@ impl Ui {
         if w < 1. || h < 1. {
             return Ok(refresh);
         }
-        self.pixels = (w, h);
         self.menu_top = None;
-        let scale = (w / 1100.)
-            .clamp(0.75, 2.)
-            .min(w / 660.)
-            .min(h / if self.idle { 464. } else { 360. });
-        let size = ((w / scale).round() as i32, (h / scale).round() as i32);
+        let size = logical_size(w, h, m.controls.display_scale, self.idle);
         let resized = self.size != size;
+        let viewport_changed = resized || self.pixels != (w, h);
         self.size = size;
+        self.pixels = (w, h);
+        if viewport_changed {
+            // Reuse the last motion sample instead of querying mpv during resize.
+            self.map_pointer();
+        }
         if self.idle {
             self.home()
         } else if self.visible {
@@ -980,6 +1016,62 @@ mod tests {
         assert_eq!(ms(1., 1500., 1.), 500);
         assert_eq!(ms(0., f64::NAN, 1.), 1000);
         assert_eq!(ms(f64::NAN, 1., 1.), 250);
+    }
+
+    #[test]
+    fn equivalent_dpi_scaled_windows_have_the_same_layout() {
+        for idle in [false, true] {
+            let layout = |factor: f64, dpi| logical_size(1280. * factor, 720. * factor, dpi, idle);
+            for scale in [1., 1.25, 1.5, 1.75, 2., 2.5, 3., 4.] {
+                assert_eq!(layout(scale, scale), layout(1., 1.));
+            }
+            for unavailable in [0., -1., f64::NAN, f64::INFINITY] {
+                assert_eq!(layout(1., unavailable), layout(1., 1.));
+            }
+            // A DPI change alone must enlarge controls, even above 200%.
+            assert!(layout(3., 2.5).0 < layout(3., 2.).0);
+            assert!(layout(3., 2.).0 < layout(3., 1.).0);
+        }
+    }
+
+    #[test]
+    fn resized_panels_and_hit_targets_fit_portrait_ultrawide_and_small_windows() {
+        for (width, height) in [
+            (450, 800),
+            (640, 360),
+            (1280, 720),
+            (1366, 768),
+            (1080, 1920),
+            (1920, 1080),
+            (2560, 1440),
+            (3440, 1440),
+            (3840, 2160),
+            (7680, 4320),
+        ] {
+            for dpi in [1., 1.25, 1.5, 2., 2.5, 3., 4.] {
+                for idle in [false, true] {
+                    let size = logical_size(width.into(), height.into(), dpi, idle);
+                    let (w, h) = size;
+                    assert!(w >= 660 && h >= if idle { 464 } else { 360 });
+                    let mut ui = Ui {
+                        size,
+                        idle,
+                        ..Default::default()
+                    };
+                    if idle {
+                        ui.home();
+                    }
+                    ui.preferences();
+                    ui.shortcuts();
+                    for (Rect(x, y, a, b), action) in ui.targets {
+                        assert!(
+                            x >= 0 && y >= 0 && x + a <= w && y + b <= h,
+                            "{action:?} outside {size:?} at {width}x{height} {dpi}x"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]

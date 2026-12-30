@@ -58,8 +58,7 @@ open_file scrub
 xdotool key space
 eval "$(xdotool getwindowgeometry --shell "$win")"
 # Scale the timeline exactly like the player at the fixture window's size.
-scale=$(( WIDTH * 1000 / 1100 ))
-if (( scale < 750 )); then scale=750; fi
+scale=$(( (2000 + WIDTH * 1000 / 1100) / 3 ))
 if (( scale > WIDTH * 1000 / 660 )); then scale=$(( WIDTH * 1000 / 660 )); fi
 if (( scale > HEIGHT * 1000 / 360 )); then scale=$(( HEIGHT * 1000 / 360 )); fi
 y=$(( HEIGHT - 96 * scale / 1000 ))

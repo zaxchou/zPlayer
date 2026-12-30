@@ -1,0 +1,27 @@
+name: Windows display and resource comparison
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and test the current Windows UI
+        run: |
+          cargo test --locked ui::tests::
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --locked --release
+      - name: Prepare matched x64 builds with the same libmpv
+        run: |
+          curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip
+          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne '6cdc167977963933c1b917f1d08d6b042c37c47ad4f7b8c96cb60ae14e90d9d9') { throw 'Invalid baseline' }
+          Expand-Archive baseline.zip baseline
+          New-Item -Type Directory candidate
+          Copy-Item baseline/zPlayer/libmpv-2.dll candidate
+          Copy-Item target/release/zplayer.exe candidate/zPlayer.exe
+      - name: Measure resize, idle and playback on the same desktop
+        run: ./tests/display.ps1

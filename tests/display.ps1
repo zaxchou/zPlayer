@@ -1,0 +1,108 @@
+# Run on a disposable native Windows desktop. Each trial starts a fresh process.
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Viewport {
+    [StructLayout(LayoutKind.Sequential)]
+    struct Rect { public int left, top, right, bottom; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w, out Rect r);
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr w, out Rect r);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w, IntPtr z, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr w);
+    [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    public static void Resize(IntPtr w, int x, int y) {
+        Rect a, b;
+        if (!GetWindowRect(w, out a) || !GetClientRect(w, out b) ||
+            !SetWindowPos(w, IntPtr.Zero, 0, 0, x+a.right-a.left-b.right, y+a.bottom-a.top-b.bottom, 4))
+            throw new Exception("Resize failed");
+        if (!GetClientRect(w, out b) || b.right != x || b.bottom != y)
+            throw new Exception("Unexpected client size " + b.right + "x" + b.bottom);
+    }
+}
+'@
+$env:APPDATA = Join-Path $env:RUNNER_TEMP 'display-test'
+New-Item -ItemType Directory -Force "$env:APPDATA/zPlayer" | Out-Null
+"language=en`ntheme=light`nresume=false`nauto_update=false" | Set-Content "$env:APPDATA/zPlayer/settings.ini" -Encoding ascii
+$bins = @{'0.8.1' = 'baseline/zPlayer/zPlayer.exe'; 'candidate' = 'candidate/zPlayer.exe'}
+$rows = @()
+function Measure-Window($build) {
+    $sizes = @()
+    $env:ZPLAYER_LOG = Join-Path $env:RUNNER_TEMP "display-$build.log"
+    $app = Start-Process -FilePath (Resolve-Path $bins[$build]).Path -PassThru
+    try {
+        for ($n = 0; $n -lt 100; $n++) {
+            Start-Sleep -Milliseconds 100
+            $app.Refresh()
+            if ($app.HasExited) { throw 'Player exited' }
+            $hwnd = $app.MainWindowHandle
+            if ($hwnd -ne [IntPtr]::Zero) { break }
+        }
+        if ($hwnd -eq [IntPtr]::Zero) { throw 'Missing window' }
+        $dpi = [Viewport]::GetDpiForWindow($hwnd)
+        Write-Host "$build DPI=$dpi"
+        Start-Sleep -Milliseconds 900
+        $app.Refresh()
+        $startCpu = $app.TotalProcessorTime.TotalMilliseconds
+        $sizes = '640x360','1280x720','1366x768','1920x1080','1080x1920','2560x1440','3440x1440','3840x2160'
+        foreach ($size in $sizes) {
+            $w, $h = $size.Split('x')
+            [Viewport]::Resize($hwnd, [int]$w, [int]$h)
+            Start-Sleep -Milliseconds 500
+        }
+        Start-Sleep -Milliseconds 750
+        $app.Refresh()
+        $resize = $app.TotalProcessorTime.TotalMilliseconds - $startCpu
+        $peak = $app.PeakWorkingSet64
+        $before = $app.TotalProcessorTime.TotalMilliseconds
+        Start-Sleep -Milliseconds 2000
+        $app.Refresh()
+        $idle = $app.TotalProcessorTime.TotalMilliseconds - $before
+        if ($app.HasExited) { throw 'Window closed during test' }
+        return [ordered]@{
+            resize_cpu_ms = $resize
+            resize_peak_MiB = $peak / 1MB
+            idle_cpu_ms = $idle
+            idle_ws_MiB = $app.WorkingSet64 / 1MB
+            idle_private_MiB = $app.PrivateMemorySize64 / 1MB
+        }
+    } finally {
+        if (!$app.HasExited) {
+            $null = $app.CloseMainWindow()
+            if (!$app.WaitForExit(5000)) { $app.Kill(); $app.WaitForExit() }
+        }
+        $log = Get-Content $env:ZPLAYER_LOG -Raw
+        foreach ($size in $sizes) {
+            if (!$log.Contains("Window size: $size ")) { throw "Missing output size $size" }
+        }
+        Remove-Item Env:ZPLAYER_LOG
+    }
+}
+function Measure-Playback($build) {
+    $exe = (Resolve-Path $bins[$build]).Path
+    $lines = & $exe --measure .github/compare/video-only.mp4
+    if ($LASTEXITCODE -or !($lines -match 'restart_ms=')) { throw 'Playback failed' }
+    Write-Host ($lines -join ' ')
+    $values = @{}
+    foreach ($entry in ($lines -split '\s+')) {
+        $key, $value = $entry -split '=', 2
+        if ($key) { $values[$key] = $value }
+    }
+    if (!$values.play_cpu_pct -or !$values.peak_working_set_mib -or [double]$values.play_s -lt 7) { throw 'Incomplete measurement' }
+    return [ordered]@{play_cpu_pct = [double]$values.play_cpu_pct; play_peak_MiB = [double]$values.peak_working_set_mib}
+}
+$null = [Viewport]::SetThreadDpiAwarenessContext([IntPtr](-4))
+foreach ($build in '0.8.1','candidate','candidate','0.8.1','0.8.1','candidate') {
+    $result = Measure-Window $build
+    Write-Host "$build $($result | ConvertTo-Json -Compress)"
+    $play = Measure-Playback $build
+    foreach ($key in $play.Keys) { $result[$key] = $play[$key] }
+    $rows += [pscustomobject]@{build=$build; values=$result}
+}
+foreach ($key in $rows[0].values.Keys) {
+    $medians = foreach ($build in '0.8.1','candidate') {
+        $samples = $rows | Where-Object build -eq $build | ForEach-Object { $_.values[$key] } | Sort-Object
+        [Math]::Round($samples[1],2)
+    }
+    Write-Host "MEDIAN $key baseline=$($medians[0]) candidate=$($medians[1])"
+}

@@ -63,6 +63,7 @@ const MAP: c_int = 8;
 const WATCHED: &[(&str, c_int)] = &[
     ("osd-width", DOUBLE),
     ("osd-height", DOUBLE),
+    ("display-hidpi-scale", DOUBLE),
     ("duration", DOUBLE),
     ("speed", DOUBLE),
     ("volume", DOUBLE),
@@ -173,6 +174,7 @@ struct Property {
 
 #[derive(Default)]
 pub struct Controls {
+    pub display_scale: f64,
     pub width: f64,
     pub height: f64,
     pub duration: f64,
@@ -190,6 +192,7 @@ impl Controls {
         match key {
             "osd-width" => self.width = number,
             "osd-height" => self.height = number,
+            "display-hidpi-scale" => self.display_scale = number,
             "duration" => self.duration = number,
             "speed" => self.speed = value.unwrap_or(1.),
             "volume" => self.volume = number,

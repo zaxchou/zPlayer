@@ -21,7 +21,7 @@ user.IsWindowVisible.argtypes = (wt.HWND,)
 callback = ct.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
 monitor = (user.GetSystemMetrics(0), user.GetSystemMetrics(1))
 dc = user.GetDC(None)
-clip = Path(__file__).with_name("first.mp4").resolve()
+clip = Path(__file__).with_name("video-only.mp4").resolve()
 players = {
     "zPlayer": ["zPlayer/zPlayer.exe"],
     "PotPlayer": ["pot/PotPlayerMini64.exe"],

@@ -23,7 +23,7 @@ def check(exe, directory):
     for index, video in enumerate(clips):
         modes = [[], ['--zero-copy']]
         if index == 0:
-            modes.append(['--low-latency'])
+            modes.extend([['--low-latency'], ['--speed', '2']])
         for flags in (modes if index % 2 == 0 else reversed(modes)):
             measure(exe, video, flags)
     for video in clips:
@@ -42,7 +42,7 @@ def measure(exe, video, flags, seek=False):
             raise RuntimeError(f'Windowed playback failed for {video.name}: {result.stderr[:200]}')
         if seek:
             rows = [line for line in result.stdout.splitlines() if line.startswith("target_s=")]
-            if len(rows) != 3 or any(float(dict(kv.split('=', 1) for kv in row.split())['error_ms']) > 40
+            if len(rows) != 3 or any(not 0 <= float(dict(kv.split('=', 1) for kv in row.split())['error_ms']) <= 40
                                      for row in rows):
                 raise RuntimeError(f'Inaccurate seek in {video.name}')
         elif 'play_s=' not in result.stdout:
@@ -56,7 +56,7 @@ def measure(exe, video, flags, seek=False):
                 raise RuntimeError('Inconsistent CPU units')
         # All five generated samples are 24 or 30 fps. This checks the actual
         # configured option even on runners without a hardware decoder.
-        workers = 1 if '--low-latency' in flags else 2
+        workers = 1 if '--low-latency' in flags else 4 if '--speed' in flags else 2
         if f'hwdec_threads={workers} ' not in result.stdout:
             raise RuntimeError('Native decoder worker count mismatch')
         if '--low-latency' in flags and 'swapchain_depth=1 ' not in result.stdout:

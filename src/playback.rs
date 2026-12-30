@@ -104,8 +104,11 @@ pub fn surface(m: &Mpv) -> &'static str {
 // MiB at UHD. Let high-rate streams keep libavcodec's throughput policy.
 fn uhd_threads(pixels: f64, cores: usize) -> &'static str {
     match (cores, pixels > 4096. * 2160.) {
-        (0..=4, _) | (5..=6, false) => "3",
-        (5..=6, true) => "4",
+        (0..=6, false) => "3",
+        // On a 4-vCPU Windows runner, using three workers saved memory but
+        // slowed 8K HEVC seeks. Keep four for the D3D11 software fallback.
+        (0..=4, true) if cfg!(target_os = "linux") => "3",
+        (0..=6, true) => "4",
         (_, false) => "6",
         (7..=10, true) => "8",
         (_, true) => "12",
@@ -230,7 +233,10 @@ mod tests {
             assert_eq!(d3d_threads(fps, true), "1");
         }
         assert_eq!(uhd_threads(uhd, 4), "3");
-        assert_eq!(uhd_threads(4. * uhd, 4), "3");
+        assert_eq!(
+            uhd_threads(4. * uhd, 4),
+            if cfg!(target_os = "linux") { "3" } else { "4" }
+        );
         assert_eq!(uhd_threads(4. * uhd, 6), "4");
         assert_eq!(uhd_threads(uhd, 32), "6");
         assert_eq!(uhd_threads(4. * uhd, 32), "12");

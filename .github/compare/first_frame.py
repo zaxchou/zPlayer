@@ -3,6 +3,7 @@ import ctypes as ct
 from ctypes import wintypes as wt
 from itertools import permutations
 from pathlib import Path
+import math
 import statistics
 import subprocess
 import time
@@ -28,15 +29,28 @@ players = {
 }
 
 
-def center(pid):
+def center(pid, diagnose=False):
     rect = wt.RECT()
     owner = wt.DWORD()
     windows = []
 
     @callback
+    def describe(handle, _):
+        value = ct.create_unicode_buffer(256)
+        user.GetClassNameW(wt.HWND(handle), value, 255)
+        kind = value.value
+        user.GetWindowTextW(wt.HWND(handle), value, 255)
+        if value.value and user.IsWindowVisible(handle):
+            print("Player window", kind, value.value[:128])
+        return True
+
+    @callback
     def collect(handle, _):
         user.GetWindowThreadProcessId(handle, ct.byref(owner))
         if owner.value == pid and user.IsWindowVisible(handle):
+            if diagnose:
+                describe(handle, 0)
+                user.EnumChildWindows(wt.HWND(handle), describe, 0)
             user.GetWindowRect(handle, ct.byref(rect))
             width = rect.right - rect.left
             height = rect.bottom - rect.top
@@ -66,6 +80,7 @@ def measure(name):
             if pos and green(*pos) and green(pos[0] + 40, pos[1]):
                 return round((time.perf_counter() - start) * 1000)
             time.sleep(.005)
+        center(proc.pid, diagnose=True)
         print("No visible frame", name, proc.poll(), pos,
               hex(gdi.GetPixel(dc, *pos)) if pos else "")
     finally:
@@ -81,9 +96,15 @@ results = {}
 for player in players:
     warmup = measure(player)
     print("Warmup", player, warmup)
+    if warmup is None and player == "PotPlayer":
+        players[player] = ["pot/PotPlayer64.exe"]
+        warmup = measure(player)
+        print("Warmup PotPlayer64", warmup)
     if warmup is not None:
         results[player] = []
-for order in permutations(results):
+# Balance each player across every position, including two-player runs.
+orders = list(permutations(results)) if results else []
+for order in orders * (6 // math.factorial(len(results))):
     for player in order:
         ms = measure(player)
         print(player, ms)

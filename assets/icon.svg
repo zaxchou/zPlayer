@@ -1,6 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect x="4" y="4" width="248" height="248" rx="56" fill="#202328"/>
-  <path fill="#45c9ff" d="M54 55H177L110 160H69L116 87H54Z"/>
-  <path fill="#82deff" d="M65 172H180V203H45Z"/>
-  <path fill="#fff" d="M156 105L212 137L156 169Z"/>
+  <defs>
+    <linearGradient id="sky" x1=".16" y1=".06" x2=".92" y2=".99">
+      <stop stop-color="#009aff"/><stop offset=".51" stop-color="#0089ed"/><stop offset="1" stop-color="#0056b8"/>
+    </linearGradient>
+    <linearGradient id="shadow" x1=".12" y1=".77" x2=".6" y2=".25">
+      <stop stop-color="#344af8"/><stop offset="1" stop-color="#001087"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".64" y1=".1" x2=".17" y2=".88">
+      <stop stop-color="#00ecf5"/><stop offset=".44" stop-color="#009cff"/><stop offset="1" stop-color="#4300fa"/>
+    </linearGradient>
+    <linearGradient id="rim" x1=".91" y1=".14" x2=".17" y2=".9">
+      <stop stop-color="#00f3ff"/><stop offset=".55" stop-color="#005ef7"/><stop offset="1" stop-color="#2900c6"/>
+    </linearGradient>
+    <clipPath id="shape">
+      <path clip-rule="evenodd" d="M62 128L33 104C20 93 14 83 14 65C14 23 48 -10 91 12L207 73C230 86 242 102 242 127C242 150 229 165 206 178L85 244C63 256 42 251 31 239C11 219 7 187 27 162C35 152 49 140 62 128Z M90 77L66 102H128L65 161L50 183H161L185 157H122L183 99L197 77Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#shape)">
+    <path fill="url(#sky)" d="M0 0H256V256H0Z"/>
+    <path fill="url(#shadow)" d="M13 81C20 43 49 53 122 76L131 84L52 143L3 103Z"/>
+    <path fill="url(#fold)" d="M7 170L101 94H136L69 179L116 177L51 256H0Z"/>
+    <path fill="url(#rim)" d="M183 60C207 75 214 95 201 118C194 131 170 147 140 160L76 178C45 188 24 217 34 247L90 268L256 175V75Z"/>
+  </g>
 </svg>

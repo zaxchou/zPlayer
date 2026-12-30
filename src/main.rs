@@ -123,14 +123,10 @@ fn setup(o: &Options) -> Result<Mpv, String> {
         // Avoid probing JACK and SDL for several seconds on hosts without sound.
         m.option("ao", "pipewire,pulse,alsa")?;
     } else if cfg!(windows) {
-        // DirectWrite handles fallback, including script-specific system fonts.
-        m.option("osd-font", "Microsoft YaHei UI")?;
-        if std::env::var_os("WINDIR")
-            .map(std::path::PathBuf::from)
-            .is_some_and(|root| root.join("Fonts/msyh.ttc").is_file())
-        {
-            m.option("sub-font", "Microsoft YaHei")?;
-        }
+        // A missing default family can disable the entire ASS overlay in Wine.
+        let font = ui::font();
+        m.option("osd-font", font)?;
+        m.option("sub-font", font.trim_end_matches(" UI"))?;
     }
     if o.measure {
         m.option("ao", "null")?;

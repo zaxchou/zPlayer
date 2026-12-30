@@ -8,7 +8,7 @@
 
 [简体中文](../README.md)　·　**English**
 
-[![Release](https://img.shields.io/badge/release-0.6.1-147bb3)](../CHANGELOG.md)
+[![Release](https://img.shields.io/badge/preview-0.8.0-147bb3)](../CHANGELOG.md)
 ![Platform](https://img.shields.io/badge/Windows%20%2B%20Linux-x64%20%2F%20ARM64-0078D4)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-5863b1)](../LICENSE)
 

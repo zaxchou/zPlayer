@@ -8,12 +8,12 @@
 
 **简体中文**　·　[English](docs/README.en.md)
 
-[![版本](https://img.shields.io/badge/release-0.6.1-147bb3)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![版本](https://img.shields.io/badge/preview-0.8.0-147bb3)](https://github.com/zaxchou/zPlayer/releases)
 [![平台](https://img.shields.io/badge/Windows%20%2B%20Linux-x64%20%2F%20ARM64-0078D4)](#快速开始)
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-b55229)](#源码构建)
 [![许可](https://img.shields.io/badge/license-AGPL--3.0-5863b1)](LICENSE)
 
-[下载播放器](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[使用指南](docs/guide.md)　·　[性能实测](#性能实测)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)　·　[参与开发](CONTRIBUTING.md)
+[下载播放器](https://github.com/zaxchou/zPlayer/releases)　·　[版本记录](CHANGELOG.md)　·　[使用指南](docs/guide.md)　·　[性能实测](#性能实测)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)　·　[参与开发](CONTRIBUTING.md)
 
 <img src="docs/player.png" alt="zPlayer 正在播放地出，画面下方显示中文字幕、进度、音轨和倍速控件" width="100%">
 
@@ -21,7 +21,7 @@
 
 ## 快速开始
 
-从 [GitHub Releases](https://github.com/zaxchou/zPlayer/releases) 选择 **0.8.0** 对应系统和处理器的包。Intel、AMD 电脑通常选 x64，骁龙 Windows 电脑和运行 64 位 ARM Linux 的设备选 ARM64。Linux 上可用 `uname -m` 查看架构。
+从 [GitHub Releases](https://github.com/zaxchou/zPlayer/releases) 选择 **0.8.0 预览版** 对应系统和处理器的包。Intel、AMD 电脑通常选 x64，骁龙 Windows 电脑和运行 64 位 ARM Linux 的设备选 ARM64。Linux 上可用 `uname -m` 查看架构。
 
 | 平台 | 安装版 | 免安装版 |
 | --- | --- | --- |
@@ -43,7 +43,7 @@
 <table>
 <tr>
 <td width="50%"><a href="docs/home.png"><img src="docs/home.png" alt="浅色首页"></a><br><strong>浅色</strong> · 常用偏好直接切换</td>
-<td width="50%"><a href="docs/dark.png"><img src="docs/dark.png" alt="深色首页"></a><br><strong>深色</strong> · 窄窗口自动收起侧栏</td>
+<td width="50%"><a href="docs/dark.png"><img src="docs/dark.png" alt="深色首页"></a><br><strong>深色</strong> · 深色首页和系统字体</td>
 </tr>
 </table>
 

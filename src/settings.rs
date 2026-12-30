@@ -88,6 +88,13 @@ impl Settings {
             return Self::parse(&data);
         }
         Self {
+            // Make first-run controls readable without optional CJK language packs.
+            #[cfg(windows)]
+            lang: match crate::ui::font() {
+                "Microsoft JhengHei UI" => Language::Hant,
+                "Microsoft YaHei UI" | "Noto Sans CJK SC" => Language::Hans,
+                _ => Language::English,
+            },
             keyboard_toolbar: fs::read(root.join("keyboard-toolbar")).is_ok_and(|v| v == b"1"),
             ..Self::default()
         }

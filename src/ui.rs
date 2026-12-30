@@ -59,11 +59,30 @@ const BLUE: &str = "FFC945";
 const WHITE: &str = "FCF8F6";
 const MUTED: &str = "BFB4AC";
 const HOVER: &str = "48413B";
-const FONT: &str = if cfg!(windows) {
-    "Microsoft YaHei UI"
-} else {
+pub fn font() -> &'static str {
+    #[cfg(windows)]
+    {
+        static FONT: std::sync::OnceLock<&str> = std::sync::OnceLock::new();
+        FONT.get_or_init(|| {
+            let root = std::path::PathBuf::from(std::env::var_os("WINDIR").unwrap_or_default())
+                .join("Fonts");
+            for (file, name) in [
+                ("msyh.ttc", "Microsoft YaHei UI"),
+                ("msjh.ttc", "Microsoft JhengHei UI"),
+                ("NotoSansCJK-Regular.ttc", "Noto Sans CJK SC"),
+                ("segoeui.ttf", "Segoe UI"),
+                ("DejaVuSans.ttf", "DejaVu Sans"),
+            ] {
+                if root.join(file).is_file() {
+                    return name;
+                }
+            }
+            "Arial"
+        })
+    }
+    #[cfg(not(windows))]
     "Noto Sans CJK SC"
-};
+}
 
 const FOLDER: &str = "m 0 1 l 9 1 12 4 22 4 22 19 0 19 m 2 3 l 2 17 20 17 20 6 11 6 8 3";
 const AUDIO: &str = "m 0 8 l 3 8 3 13 0 13 m 5 4 l 8 4 8 17 5 17 m 10 0 l 13 0 13 21 10 21 m 15 5 l 18 5 18 16 15 16 m 20 8 l 23 8 23 13 20 13";
@@ -236,17 +255,19 @@ impl Ui {
     fn left(&mut self, x: i32, y: i32, size: i32, color: &str, text: &str) {
         let color = self.color(color);
         let text = self.prefs.lang.tr(text);
+        let family = font();
         let _ = writeln!(
             self.ass,
-            r"{{\an4\pos({x},{y})\fn{FONT}\fs{size}\bord0\shad0\1c&H{color}&\q2}}{text}"
+            r"{{\an4\pos({x},{y})\fn{family}\fs{size}\bord0\shad0\1c&H{color}&\q2}}{text}"
         );
     }
     fn label(&mut self, x: i32, y: i32, size: i32, color: &str, text: &str) {
         let color = self.color(color);
         let text = self.prefs.lang.tr(text);
+        let family = font();
         let _ = writeln!(
             self.ass,
-            r"{{\an5\pos({x},{y})\fn{FONT}\fs{size}\bord0\shad0\1c&H{color}&\q2}}{text}"
+            r"{{\an5\pos({x},{y})\fn{family}\fs{size}\bord0\shad0\1c&H{color}&\q2}}{text}"
         );
     }
     fn button(&mut self, r: Rect, text: &str, action: Action<'static>, selected: bool) {
@@ -296,14 +317,8 @@ impl Ui {
             }
             self.panel(Rect(rail, 0, 1, h), 0, EDGE, 0);
         }
-        self.path(
-            23,
-            20,
-            BLUE,
-            0,
-            "m 2 0 l 27 0 13 21 5 21 15 6 2 6 m 4 24 l 27 24 27 30 0 30",
-        );
-        self.path(45, 30, WHITE, 0, "m 0 0 l 12 6 0 12");
+        // The 32px mark uses flat ribbon faces in the same 256-unit grid as icon.svg.
+        self.ass.push_str(include_str!("../assets/brand.ass"));
         self.left(68, 34, 30, WHITE, "{\\b1}zPlayer");
         for (i, (name, key, active, icon)) in [
             (

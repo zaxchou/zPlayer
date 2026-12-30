@@ -716,6 +716,16 @@ impl Ui {
         }
     }
 
+    fn metrics_rect(&self, count: usize) -> Rect {
+        let width = self.size.0 - 32;
+        Rect(
+            16,
+            16,
+            width,
+            if width < count as i32 * 124 { 132 } else { 88 },
+        )
+    }
+
     fn metrics(&mut self, m: &Mpv) {
         let w = self.size.0;
         let hw = m.get("hwdec-current");
@@ -777,21 +787,54 @@ impl Ui {
                 Fixed(0xA2D3CD),
             ),
         ];
-        let n = values.len() as i32;
-        let panel = Rect(16, 16, w - 32, 88);
+        self.metrics_panel(&values);
+    }
+
+    fn metrics_panel(&mut self, values: &[(&str, String, Paint)]) {
+        let panel = self.metrics_rect(values.len());
+        // Seven Windows metrics need two balanced rows on a narrow display.
+        // The Linux panel has five cells and normally fits on a single line.
+        let split = panel.3 == 132;
+        let columns = if split {
+            values.len().div_ceil(2)
+        } else {
+            values.len()
+        };
+        let height = if split { panel.3 / 2 } else { panel.3 };
         self.floating(panel, 16);
         self.targets.push((panel, Action::Key("info")));
-        for (i, (key, value, color)) in values.iter().enumerate() {
-            let x = panel.column(i, values.len()).0;
-            if i > 0 {
-                self.panel(Rect(x, 36, 1, 48), 0, Edge, 0);
+        for (row, entries) in values.chunks(columns).enumerate() {
+            let top = panel.1 + row as i32 * height;
+            if row != 0 {
+                self.panel(Rect(32, top, panel.2 - 32, 1), 0, Edge, 0);
             }
-            let x = x + if w < 1000 { 8 } else { 16 };
-            self.circle(x + 4, 43, 4, *color);
-            self.left(x + 18, 43, if w < 1000 { 15 } else { 19 }, Muted, key);
-            self.left(x, 76, ((w - 32) / n / 6).clamp(15, 27), Text, value);
+            for (i, (key, value, color)) in entries.iter().enumerate() {
+                let Rect(x, _, span, _) = panel.column(i, entries.len());
+                let pad = if span >= 150 { 16 } else { 10 };
+                if i > 0 {
+                    self.panel(Rect(x, top + 12, 1, height - 24), 0, Edge, 0);
+                }
+                let title = top + if split { 19 } else { 27 };
+                let size = ((span - 2 * pad) / 6).clamp(16, if split { 22 } else { 27 });
+                self.circle(x + pad + 4, title, 4, *color);
+                self.left(
+                    x + pad + 18,
+                    title,
+                    if split || span < 150 { 17 } else { 19 },
+                    Muted,
+                    key,
+                );
+                self.left(
+                    x + pad,
+                    top + if split { 44 } else { 60 },
+                    size,
+                    Text,
+                    value,
+                );
+            }
         }
     }
+
     fn controls(&mut self, m: &Mpv) -> Duration {
         let layout = Layout::new(self.size);
         let Layout {
@@ -1185,7 +1228,13 @@ impl Ui {
             self.preferences();
         } else if self.help {
             self.shortcuts();
-        } else if self.info && !self.idle && self.menu_top.is_none_or(|top| top >= 115) {
+        } else if self.info
+            && !self.idle
+            && self.menu_top.is_none_or(|top| {
+                let panel = self.metrics_rect(if cfg!(windows) { 7 } else { 5 });
+                top >= panel.1 + panel.3 + 10
+            })
+        {
             self.metrics(m);
         }
         let sub_pos = if self.visible && !self.idle {
@@ -1314,6 +1363,31 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn windows_metrics_wrap_without_covering_menus() {
+        let values = [
+            ("片源", "7680×4320".into(), Accent),
+            ("窗口", "3840×2160".into(), Green),
+            ("解码", "d3d11va-copy".into(), Purple),
+            ("源帧率", "120.00 fps".into(), Accent),
+            ("输出丢帧", "10000".into(), Green),
+            ("CPU", "100.0%".into(), Purple),
+            ("工作集", "12345 MiB".into(), Accent),
+        ];
+        for width in [660, 899, 900, 1100, 1920] {
+            let mut ui = Ui {
+                size: (width, 360),
+                ..Default::default()
+            };
+            ui.metrics_panel(&values);
+            let panel = ui.targets[0].0;
+            assert_eq!(panel.3, if width < 900 { 132 } else { 88 });
+            assert!(panel.1 + panel.3 < Layout::new(ui.size).bar.1);
+            assert!(ui.ass.contains("d3d11va-copy"));
+            assert!(ui.ass.contains("12345 MiB"));
+        }
+    }
+
     #[test]
     fn speed_choices_hit_the_rendered_cells_and_leave_space_for_controls() {
         for size in [(660, 360), (999, 400), (1000, 480), (1920, 1080)] {

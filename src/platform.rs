@@ -10,6 +10,12 @@ const VIDEO: &[&str] = &[
 ];
 
 #[cfg(windows)]
+const AUDIO: &[&str] = &[
+    ".mp3", ".wav", ".wma", ".flac", ".m4a", ".aac", ".ogg", ".opus", ".oga", ".ape", ".aif",
+    ".aiff", ".alac", ".mka", ".mp2", ".ac3", ".dts", ".wv", ".m4b", ".weba",
+];
+
+#[cfg(windows)]
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
@@ -82,20 +88,21 @@ fn selected_files(buf: &[u16]) -> Vec<String> {
 pub fn pick(mode: Dialog, lang: crate::settings::Language) -> Result<Vec<String>, String> {
     use windows_sys::Win32::UI::Controls::Dialogs::*;
     let title = lang.tr(match mode {
-        Dialog::Videos => "打开视频",
+        Dialog::Videos => "打开文件",
         Dialog::Subtitle => "选择字幕",
         Dialog::SaveList => "保存列表",
     });
     let label = wide(title);
     let pattern = VIDEO
         .iter()
+        .chain(AUDIO)
         .map(|ext| format!("*{ext}"))
         .collect::<Vec<_>>()
         .join(";");
     let filter = match mode {
         Dialog::Videos => wide(&format!(
             "{} / M3U8\0{pattern};*.m3u8;*.m3u\0{}\0*.*\0",
-            lang.tr("视频"),
+            lang.tr("视频和音乐"),
             lang.tr("所有文件")
         )),
         Dialog::Subtitle => wide(&format!(
@@ -155,7 +162,7 @@ pub fn pick(mode: Dialog, lang: crate::settings::Language) -> Result<Vec<String>
     let title = match mode {
         Dialog::Videos => {
             cmd.args(["--multiple", "--separator=\n"]);
-            "打开视频"
+            "打开文件"
         }
         Dialog::Subtitle => "选择字幕",
         Dialog::SaveList => {

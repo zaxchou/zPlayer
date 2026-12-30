@@ -12,9 +12,75 @@ foreach ($name in @('zPlayer.exe','libmpv-2.dll','README.md','source.zip','licen
         throw "Setup does not match portable package: $name"
     }
 }
+# Test the real window, not the icon stored in the executable.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class PlayerWindow {
+    [DllImport("user32.dll")]
+    public static extern IntPtr SendMessageW(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
+}
+'@
+$player = Start-Process "$folder\zPlayer.exe" -PassThru
+try {
+    for ($i=0; $i -lt 100; $i++) {
+        Start-Sleep -Milliseconds 125
+        $player.Refresh()
+        if ($player.HasExited) { throw 'Window closed during icon test' }
+        $hwnd = $player.MainWindowHandle
+        if ($hwnd -ne [IntPtr]::Zero) {
+            $big = [PlayerWindow]::SendMessageW($hwnd, 127, [IntPtr]1, [IntPtr]0)
+            $small = [PlayerWindow]::SendMessageW($hwnd, 127, [IntPtr]0, [IntPtr]0)
+            if ($big -ne [IntPtr]::Zero -and $small -ne [IntPtr]::Zero) { break }
+        }
+    }
+    if ($i -eq 100) { throw 'Missing large or small WM_GETICON handle' }
+} finally {
+    if (!$player.HasExited) {
+        $null = $player.CloseMainWindow()
+        if (!$player.WaitForExit(5000)) { $player.Kill(); $player.WaitForExit() }
+    }
+}
+$classes = 'HKCU:\Software\Classes'
+$caps = 'HKCU:\Software\zPlayer\Capabilities'
+$apps = 'HKCU:\Software\RegisteredApplications'
+$cmd = '"' + $folder + '\zPlayer.exe" "%1"'
+function Set-PlayerTypes([string]$flag) {
+    if ((Start-Process "$folder\zPlayer.exe" -ArgumentList $flag -PassThru -Wait).ExitCode) {
+        throw "Failed $flag"
+    }
+}
+function Test-PlayerTypes {
+    if ((Get-Item $apps).GetValue('zPlayer') -ne 'Software\zplayer\Capabilities') { throw 'Missing registration' }
+    $types = Get-Item "$caps\FileAssociations"
+    if ($types.ValueCount -ne 43) { throw 'Missing extensions' }
+    foreach ($ext in '.mp3','.m4a','.flac','.wav','.wma','.mp4','.mkv','.mov') {
+        $prog = if ($ext -in '.mp4','.mkv','.mov') { 'zplayer.Video' } else { 'zplayer.Audio' }
+        if ($types.GetValue($ext) -ne $prog -or
+            (Get-Item "$classes\$prog\shell\open\command").GetValue('') -ne $cmd -or
+            (Get-Item "$classes\$ext\OpenWithProgids").GetValueNames() -notcontains $prog -or
+            (Get-Item "$classes\Applications\zPlayer.exe\SupportedTypes").GetValueNames() -notcontains $ext) {
+            throw "Broken association for $ext"
+        }
+    }
+}
+Set-PlayerTypes '--register'
+Test-PlayerTypes
+Remove-ItemProperty "$caps\FileAssociations" -Name '.mp3'
+Set-PlayerTypes '--register'
+Test-PlayerTypes
+Set-PlayerTypes '--unregister'
+if ((Test-Path $caps) -or (Test-Path "$classes\zplayer.Audio") -or (Test-Path "$classes\zplayer.Video")) {
+    throw 'Association removal failed'
+}
+Set-PlayerTypes '--register'
 Set-Content "$folder\keep.txt" 'personal'
 if ((Start-Process "$folder\Uninstall.exe" -ArgumentList '/S' -Wait -PassThru).ExitCode) { throw 'Uninstall failed' }
 for ($i=0; $i -lt 60 -and (Test-Path $key); $i++) { Start-Sleep -Milliseconds 250 }
 if ((Test-Path $key) -or (Test-Path "$folder\zPlayer.exe") -or !(Test-Path "$folder\keep.txt")) {
     throw 'Incomplete or destructive uninstall'
+}
+
+if ((Test-Path $caps) -or (Test-Path "$classes\zplayer.Audio") -or (Test-Path "$classes\zplayer.Video")) {
+    throw 'Uninstall left associations behind'
 }

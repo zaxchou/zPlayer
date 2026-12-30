@@ -455,6 +455,28 @@ impl Mpv {
         }
     }
 
+    // Read the entire queue only on explicit opt-in at exit, with one mpv call.
+    pub fn playlist_paths(&self) -> Option<Vec<String>> {
+        self.with_node(c"playlist", |list| {
+            list.elements()
+                .iter()
+                .filter_map(|item| {
+                    let mut path = None;
+                    item.fields(|key, node| {
+                        if key == b"filename" && node.format == STRING {
+                            // SAFETY: the tagged string is valid until with_node returns.
+                            path = unsafe { CStr::from_ptr(node.value.string) }
+                                .to_str()
+                                .ok()
+                                .map(str::to_owned);
+                        }
+                    });
+                    path
+                })
+                .collect()
+        })
+    }
+
     pub fn pointer(&self) -> (f64, f64) {
         self.with_node(c"mouse-pos", |node| {
             let mut point = (-1., -1.);

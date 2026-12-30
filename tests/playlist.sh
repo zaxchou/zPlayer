@@ -99,3 +99,34 @@ xdotool key ctrl+shift+s
 wait_for '#EXTM3U' "$list"
 printf '%s\n' '#EXTM3U' "$tmp/B 2.mp4" "$tmp/C 中文.mp4" "$tmp/A.mp4" "$tmp/B 2.mp4" | diff - "$list"
 stop
+
+# List persistence is opt-in and independent of manual exports and resume.
+session="$XDG_CONFIG_HOME/zPlayer/playlist.txt"
+test ! -e "$session"
+printf 'resume=false\nclear_playlist=false\n' > "$XDG_CONFIG_HOME/zPlayer/settings.ini"
+ffmpeg -loglevel error -f lavfi -i anullsrc=r=44100 -t 8 "$tmp/Music 1.flac"
+start mixed "$tmp/B 2.mp4" "$tmp/Music 1.flac" "$tmp/C 中文.mp4"
+stop
+printf '%s\n' "$tmp/B 2.mp4" "$tmp/Music 1.flac" "$tmp/C 中文.mp4" | diff - "$session"
+mv "$tmp/C 中文.mp4" "$tmp/missing.mp4"
+log="$tmp/restore.log"
+ZPLAYER_LOG="$log" "$bin" &
+pid=$!
+wait_for 'drag-and-drop=append'
+win=$(xdotool search --onlyvisible --name 'zPlayer' | head -1)
+xdotool windowfocus "$win"
+sleep .4
+if grep -q 'Playing:' "$log"; then echo 'Unexpected autoplay'; exit 1; fi
+mv "$list" "$list.before-restore"
+xdotool key ctrl+shift+s
+wait_for '#EXTM3U' "$list"
+printf '%s\n' '#EXTM3U' "$tmp/B 2.mp4" "$tmp/Music 1.flac" | diff - "$list"
+xdotool key space
+wait_for "Playing: $tmp/B 2.mp4"
+wait_for 'playback restart complete'
+xdotool key Next
+wait_for "Playing: $tmp/Music 1.flac"
+stop
+start explicit "$tmp/A.mp4"
+stop
+printf '%s\n' "$tmp/A.mp4" | diff - "$session"

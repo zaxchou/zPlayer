@@ -393,7 +393,7 @@ impl Ui {
         );
         self.panel(Rect(x - 282, y - 70, 564, 1), 0, Hover, 0);
         for (i, (name, key)) in [
-            ("打开视频", "Ctrl + O"),
+            ("打开文件", "Ctrl + O"),
             ("播放 / 暂停", "Space"),
             ("前后跳转", "←  →"),
             ("音量", "↑  ↓"),
@@ -457,7 +457,7 @@ impl Ui {
         use crate::settings::Language::*;
         let x = self.page_center();
         let available = self.size.1 - if self.idle { 124 } else { 24 };
-        let rows = if cfg!(windows) { 7 } else { 5 };
+        let rows = if cfg!(windows) { 7 } else { 6 };
         let pitch = ((available - 68) / rows).clamp(38, 60);
         let height = 68 + pitch * rows;
         let top = (self.size.1 - height) / 2 + if self.idle { 14 } else { 0 };
@@ -538,6 +538,11 @@ impl Ui {
             ("单片循环", "repeat", self.prefs.repeat),
             #[cfg(windows)]
             ("D3D11 零拷贝", "zero-copy", self.prefs.zero_copy),
+            (
+                "退出时清空列表",
+                "clear-playlist",
+                self.prefs.clear_playlist,
+            ),
         ]
         .into_iter()
         .enumerate()
@@ -554,7 +559,6 @@ impl Ui {
         }
         #[cfg(windows)]
         {
-            self.left(x + 18, row_y(5), 18, Muted, "实验性 · 重启后生效");
             let row = row_y(6);
             let r = Rect(x - 290, row - 19, 280, 38);
             self.targets.push((r, Action::Key("auto-update")));
@@ -745,7 +749,7 @@ impl Ui {
                 volume.as_str(),
                 "音量",
             ),
-            (tools[1], "open", icons::FOLDER_OPEN, "打开", "打开视频"),
+            (tools[1], "open", icons::FOLDER_OPEN, "打开", "打开文件"),
             (tools[2], "audio", icons::HEADPHONES, "音轨", "音轨"),
             (tools[3], "subs", icons::CLOSED_CAPTION, "字幕", "字幕"),
             (tools[4], "speed", "", rate.as_str(), "调整倍速"),

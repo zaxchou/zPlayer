@@ -2,15 +2,15 @@
 
 ## 选择版本与安装
 
-Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将程序安装到当前用户的 `%LOCALAPPDATA%\Programs\zPlayer`，开始菜单可直接打开。从系统「已安装的应用」卸载会保留个人偏好和续播记录。ZIP 版解压后运行 zPlayer.exe，程序与 libmpv-2.dll 必须在同一目录。两个包都可按 F2 注册视频关联。
+Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将程序安装到当前用户的 `%LOCALAPPDATA%\Programs\zPlayer`，开始菜单可直接打开。从系统「已安装的应用」卸载会保留个人偏好和续播记录。ZIP 版解压后运行 zPlayer.exe，程序与 libmpv-2.dll 必须在同一目录。两个版本都可按 **F2 → 关联格式**，添加或修复 Windows 视频和音乐播放器候选项。
 
-在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_0.8.0_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
+在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_0.8.1_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
 
 程序使用系统字体。Windows 首次启动如果没有检测到支持的中文字体，界面会先用英文。按 F4 可以切换语言。若中文有缺字，Windows 请安装相应语言的补充字体，Debian 和 Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。
 
-## 打开视频
+## 打开视频或音乐
 
-点击首页中央的蓝色文件夹或「打开视频」，也可以按 **Ctrl + O** 或直接拖入视频。窗口变窄时，部分按钮只显示图标，悬停可查看名称。
+点击首页中央的蓝色文件夹或「打开文件」，也可以按 **Ctrl + O** 或直接拖入视频或音乐。窗口变窄时，部分按钮只显示图标，悬停可查看名称。
 
 ## 设置 · F4
 
@@ -22,6 +22,7 @@ Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将
 | 主题 | 深色 | 可选浅色，保持视频本身的色彩 |
 | 跳转步长 | 5 秒 | 左右方向键每次跳转 3、5、10 或 30 秒 |
 | 记住播放位置 | 开 | 换片或正常关窗时保存，重新打开同一文件自动续播 |
+| 退出时清空列表 | 开 | 关闭后，正常退出时保存本地文件路径，下次单独启动恢复列表，不自动播放 |
 | 记住音量 | 开 | 下次启动恢复上次音量，关闭后新窗口从 100 开始 |
 | 键盘隐藏工具栏 | 开 | 按 F3 也可切换 |
 | 单片循环 | 关 | 播放到结尾时自动重复当前视频 |
@@ -55,6 +56,8 @@ folder=#047866
 列表收起时，拖入一个新视频会在当前窗口换片。打开视频时直接显示画面，移动鼠标可唤出控制栏。按住进度条左右拖动，指示点和时间随鼠标移动，画面按关键帧预览。松手后进行一次精确定位。长 GOP 视频的预览画面可能比指示时间早数秒。暂停时也可拖动。
 
 ## 播放列表 · L
+
+关闭 **F4 → 退出时清空列表** 后，正常关闭窗口或按 Q 退出时，会在用户配置目录的 `playlist.txt` 中以明文保存本地文件的完整路径和顺序。重新打开播放器即可点选，按空格从第一项开始。已移走的文件会跳过。直接打开指定文件时优先播放新文件。重新打开清空选项会删除自动保存的副本，不影响手动导出的 M3U8 和单独的播放进度记录。
 
 - **Ctrl+O** 可多选视频，替换当前列表并开始播放。命令行也可传入多个文件，例如 `zPlayer.exe "第一集.mp4" "第二集.mp4"`。
 - 按 **L** 展开或收起列表。列表打开时，拖入视频会追加到末尾，滚轮滚动列表。收起后拖放会换片，滚轮恢复调节音量。按 **Ctrl+L** 也能追加文件。
@@ -95,9 +98,18 @@ folder=#047866
 | 设置面板 | F4 | 隐藏工具栏开关 | F3 |
 | 关闭面板或退出全屏 | Esc | 退出 | Q |
 
-**Windows 文件关联** 支持 MP4、MKV、MOV、WebM、AVI、FLV、WMV、M4V、TS、M2TS、MPG、MPEG、3GP、MXF、MTS、VOB、OGV、ASF、RM、RMVB、3G2、F4V、DivX 共 23 种扩展名。TS 也可能是 TypeScript 文件，请按需选择。具体解码能力取决于码流和后端。
+### 关联格式 · F2
 
-移动后在新位置重新注册。删除前先在系统中选择其他默认应用，再按 F2 选「否」并确认。命令行可用 `--register`、`--defaults` 和 `--unregister`。程序不写入 UserChoice。
+安装或移动程序后，按 **F2 → 是**，让 Windows 识别 zPlayer 支持的格式。从 0.8.0 升级的用户也请执行一次，以补充音乐类型。
+
+- Windows 10 在「默认应用」中分别点击「音乐播放器」或「视频播放器」，选择 zPlayer。可以只改其中一个。
+- Windows 11 在「默认应用」搜索 zPlayer，按需要选择 MP3、FLAC、MP4、MKV 等扩展名。如果之前已经打开设置窗口，请关闭后重新进入。
+
+**音乐** 支持 MP3、WAV、WMA、FLAC、M4A、AAC、OGG、Opus、OGA、APE、AIF、AIFF、ALAC、MKA、MP2、AC3、DTS、WV、M4B、WebA 共 20 种扩展名。
+
+**视频** 支持 MP4、MKV、MOV、WebM、AVI、FLV、WMV、M4V、TS、M2TS、MPG、MPEG、3GP、MXF、MTS、VOB、OGV、ASF、RM、RMVB、3G2、F4V、DivX 共 23 种扩展名。TS 也可能是 TypeScript 文件，请按需选择。具体解码能力取决于码流和后端。
+
+删除前先在系统中选择其他默认应用，再按 F2 选「否」并确认。命令行可用 `--register`、`--defaults` 和 `--unregister`。程序不写入 UserChoice。
 
 ## 连续定位
 

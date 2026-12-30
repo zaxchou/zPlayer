@@ -1,7 +1,7 @@
 //! Forward Explorer opens to a running copy from the same installation.
 //! One message-only window runs on the player control thread. No polling,
 //! background server, filesystem rendezvous or persistent daemon.
-use super::{VIDEO, wide};
+use super::{AUDIO, VIDEO, wide};
 use crate::mpv::{Event, Mpv};
 use std::{
     cell::RefCell,
@@ -15,21 +15,60 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::*,
 };
 
+// mpv creates the visible HWND on its own thread with libmpv's stock
+// class icon. Override both icon sizes for this process's playback window.
+pub fn apply_icon() -> bool {
+    let class = wide("mpv");
+    unsafe {
+        let mut hwnd = null_mut();
+        loop {
+            hwnd = FindWindowExW(null_mut(), hwnd, class.as_ptr(), null());
+            if hwnd.is_null() {
+                return false;
+            }
+            let mut pid = 0;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            if pid == GetCurrentProcessId() {
+                break;
+            }
+        }
+        let module = GetModuleHandleW(null());
+        let dpi = windows_sys::Win32::UI::HiDpi::GetDpiForWindow(hwnd);
+        for (kind, metric) in [(ICON_BIG, SM_CXICON), (ICON_SMALL, SM_CXSMICON)] {
+            let size = windows_sys::Win32::UI::HiDpi::GetSystemMetricsForDpi(metric, dpi);
+            // MAKEINTRESOURCEW(1) matches assets/windows.rc. LR_SHARED keeps
+            // the handles valid for the life of the process.
+            let icon = LoadImageW(
+                module,
+                std::ptr::without_provenance(1),
+                IMAGE_ICON,
+                size,
+                size,
+                LR_SHARED,
+            );
+            if icon.is_null() || PostMessageW(hwnd, WM_SETICON, kind as usize, icon as isize) == 0 {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 const CHANNEL: usize = 0x5a503031;
 const CLASS: &str = "zplayer.open.v1";
 thread_local! {
     static NEXT:RefCell<Option<String>>=const {RefCell::new(None)};
 }
 
-// Only accept absolute local video paths. Neither URLs nor command strings
+// Only accept absolute local media paths. Neither URLs nor command strings
 // are part of this protocol. Keep network/device paths out of the receiver.
-fn local_video(file: &str) -> bool {
+fn local_media(file: &str) -> bool {
     let b = file.as_bytes();
     b.len() > 3
         && b[0].is_ascii_alphabetic()
         && b[1..3] == *b":\\"
         && !file[3..].contains([':', '\0'])
-        && VIDEO.iter().any(|ext| {
+        && VIDEO.iter().chain(AUDIO).any(|ext| {
             file.get(file.len().saturating_sub(ext.len())..)
                 .is_some_and(|s| s.eq_ignore_ascii_case(ext))
         })
@@ -49,7 +88,7 @@ unsafe extern "system" fn receive(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
     let Ok(file) = std::str::from_utf8(bytes) else {
         return 0;
     };
-    if !local_video(file) {
+    if !local_media(file) {
         return 0;
     }
     NEXT.with(|slot| slot.replace(Some(file.to_owned())));
@@ -60,7 +99,7 @@ pub fn forward(path: &str) -> bool {
     let Ok(absolute) = std::path::absolute(path) else {
         return false;
     };
-    let Some(file) = absolute.to_str().filter(|s| local_video(s)) else {
+    let Some(file) = absolute.to_str().filter(|s| local_media(s)) else {
         return false;
     };
     let Ok(exe) = std::env::current_exe() else {
@@ -189,11 +228,12 @@ impl Drop for Inbox {
 
 #[cfg(test)]
 mod tests {
-    use super::local_video;
+    use super::local_media;
 
     #[test]
-    fn forward_only_absolute_video_files() {
-        assert!(local_video(r"C:\视频\我的 录像.Mp4"));
+    fn forward_only_absolute_media_files() {
+        assert!(local_media(r"C:\视频\我的 录像.Mp4"));
+        assert!(local_media(r"C:\音乐\track.FlAc"));
         for other in [
             r"..\video.mp4",
             r"C:\subtitle.ass",
@@ -203,7 +243,7 @@ mod tests {
             "https://example.org/movie.mp4",
             "C:\\bad\0.mp4",
         ] {
-            assert!(!local_video(other));
+            assert!(!local_media(other));
         }
     }
 }

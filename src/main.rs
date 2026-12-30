@@ -83,7 +83,7 @@ impl Options {
             || (o.measure && o.probe)
             || ((o.measure || o.probe) && !o.rest.is_empty())
         {
-            return Err("zPlayer [视频文件…] [--sub 字幕文件] [--speed 1.5] [--software] [--probe [--headless]]".into());
+            return Err("zPlayer [视频或音乐文件…] [--sub 字幕文件] [--speed 1.5] [--software] [--probe [--headless]]".into());
         }
         Ok(o)
     }
@@ -257,7 +257,8 @@ impl Ui {
                         if sub {
                             add_sub(m, first)?;
                         } else {
-                            let append = key == "append" && !self.idle;
+                            let append =
+                                key == "append" && (!self.idle || m.number("playlist-count") > 0.);
                             playlist::load(m, &files, append)?;
                             if key == "append" {
                                 self.list.show(m, true);
@@ -267,6 +268,24 @@ impl Ui {
                             }
                         }
                     }
+                }
+                "clear-playlist" => {
+                    self.prefs.clear_playlist = !self.prefs.clear_playlist;
+                    if self.save(m) {
+                        let message = if self.prefs.clear_playlist {
+                            if playlist::clear_session().is_err() {
+                                "无法清除上次列表"
+                            } else {
+                                "退出时清空列表"
+                            }
+                        } else {
+                            "退出时保存本地文件路径，下次启动恢复列表"
+                        };
+                        toast(m, self.prefs.lang.tr(message));
+                    }
+                }
+                "play" if self.idle && m.number("playlist-count") > 0. => {
+                    self.list.edit(m, 0, playlist::Edit::Play)?;
                 }
                 "playlist" => {
                     self.list.show(m, !self.list.open);
@@ -587,6 +606,12 @@ fn add_sub(m: &Mpv, path: &str) -> Result<(), String> {
     m.cmd(&["set", "sub-visibility", "yes"])
 }
 
+fn save_session(m: &Mpv, prefs: &settings::Settings) {
+    if !prefs.clear_playlist && playlist::save_session(m).is_err() {
+        platform::error(prefs.lang.tr("无法保存播放列表"));
+    }
+}
+
 fn remember(
     m: &Mpv,
     prefs: &mut settings::Settings,
@@ -668,6 +693,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         }
         #[cfg(windows)]
         ui.updater.arm(ui.prefs.auto_update);
+        if ui.idle && !ui.prefs.clear_playlist && playlist::restore_session(&m)? {
+            ui.list.show(&m, true);
+        }
         if ui.prefs.remember_volume && ui.prefs.volume != 100 {
             m.cmd(&["set", "volume", &ui.prefs.volume.to_string()])?;
         }
@@ -703,6 +731,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut starting_file = opts.file.is_some();
     #[cfg(windows)]
     let mut sample: Option<platform::Sample> = None;
+    #[cfg(windows)]
+    let mut needs_icon = interactive;
     let deadline = start + Duration::from_secs(20);
     loop {
         let now = Instant::now();
@@ -814,7 +844,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         toast(&m, &e)
                     }
                 } else {
-                    toast(&m, ui.prefs.lang.tr("无法打开视频文件"))
+                    toast(&m, ui.prefs.lang.tr("无法打开文件"))
                 }
             }
             Event::Shutdown if opts.probe || opts.measure => return Err("播放已中止".into()),
@@ -826,6 +856,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::Start => {
+                #[cfg(windows)]
+                {
+                    needs_icon = interactive;
+                }
                 ui.seeks = Default::default();
                 motion = false;
                 ui.list.changed = true;
@@ -896,6 +930,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 return Ok(());
             }
             event @ (Event::Change | Event::Restart) => {
+                #[cfg(windows)]
+                if needs_icon && m.controls.width > 0. && m.controls.height > 0. {
+                    needs_icon = !platform::instance::apply_icon();
+                }
                 if matches!(event, Event::Restart) {
                     ui.seeks.restarted(|| m.time_pos());
                 }
@@ -976,7 +1014,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     return Err(e);
                 }
                 if starting_file && m.number("playlist-count") <= 1. {
-                    return Err(format!("{}\n{e}", ui.prefs.lang.tr("无法打开视频。")));
+                    return Err(format!("{}\n{e}", ui.prefs.lang.tr("无法打开文件。")));
                 }
                 if starting_file {
                     m.cmd(&["set", "force-window", "yes"])?;
@@ -995,6 +1033,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             Event::Motion => (),
             Event::Action(key) if key == "quit" => {
                 if interactive {
+                    save_session(&m, &ui.prefs);
                     remember(&m, &mut ui.prefs, &mut current_video, loaded);
                 }
                 m.cmd(&["quit"])?;
@@ -1016,6 +1055,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 #[cfg(windows)]
                 if ui.updater.installing {
+                    save_session(&m, &ui.prefs);
                     remember(&m, &mut ui.prefs, &mut current_video, loaded);
                     m.cmd(&["quit"])?;
                     ui.updater.installing = false;

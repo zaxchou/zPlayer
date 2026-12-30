@@ -18,7 +18,7 @@ pub fn directory() -> io::Result<PathBuf> {
         .ok_or_else(|| io::Error::other("missing config directory"))
 }
 
-fn write(path: &Path, data: &str) -> io::Result<()> {
+pub(crate) fn write(path: &Path, data: &str) -> io::Result<()> {
     fs::create_dir_all(path.parent().unwrap())?;
     let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
     fs::write(&tmp, data)?;
@@ -40,6 +40,7 @@ pub struct Settings {
     pub keyboard_toolbar: bool,
     pub resume: bool,
     pub repeat: bool,
+    pub clear_playlist: bool,
     pub auto_update: bool,
     pub zero_copy: bool,
     pub remember_volume: bool,
@@ -54,6 +55,7 @@ impl Default for Settings {
             keyboard_toolbar: false,
             resume: true,
             repeat: false,
+            clear_playlist: true,
             auto_update: true,
             zero_copy: false,
             remember_volume: true,
@@ -74,6 +76,7 @@ impl Settings {
                 ("resume", "false") => s.resume = false,
                 ("zero_copy", "true") => s.zero_copy = true,
                 ("auto_update", "false") => s.auto_update = false,
+                ("clear_playlist", "false") => s.clear_playlist = false,
                 ("repeat", "true") => s.repeat = true,
                 ("remember_volume", "false") => s.remember_volume = false,
                 ("volume", n) => s.volume = n.parse::<u8>().unwrap_or(100).min(100),
@@ -109,12 +112,13 @@ impl Settings {
             Language::English => "en",
         };
         format!(
-            "language={}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\nzero_copy={}\n",
+            "language={}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nclear_playlist={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\nzero_copy={}\n",
             lang,
             if self.light { "light" } else { "dark" },
             self.keyboard_toolbar,
             self.resume,
             self.repeat,
+            self.clear_playlist,
             self.remember_volume,
             self.volume,
             self.jump,
@@ -230,6 +234,7 @@ mod tests {
             volume: 42,
             jump: 10,
             repeat: true,
+            clear_playlist: false,
             auto_update: false,
             zero_copy: true,
             keyboard_toolbar: true,

@@ -65,7 +65,7 @@ impl Ui {
             self.panel(Rect(x + 282, mid - 65, 52, 52), 16, Selected, 0);
             self.icon(x + 308, mid - 39, Accent, icons::VIDEO_CLIP_MULTIPLE);
             self.label(x + 308, mid + 16, 26, Text, "列表为空");
-            self.label(x + 308, mid + 50, 21, Muted, "拖入视频或点击添加");
+            self.label(x + 308, mid + 50, 21, Muted, "拖入文件或点击添加");
         }
         // Borrow cached titles separately from the mutable painter.
         let names = std::mem::take(&mut self.list.names);

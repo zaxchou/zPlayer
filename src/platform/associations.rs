@@ -1,5 +1,5 @@
 //! Per-user Windows file associations. Only the Settings app chooses defaults.
-use super::{VIDEO, wide};
+use super::{AUDIO, VIDEO, wide};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
     Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND},
@@ -9,8 +9,10 @@ use windows_sys::Win32::{
 
 const CAP: &str = r"Software\zplayer\Capabilities";
 const APPS: &str = r"Software\RegisteredApplications";
-const PROG: &str = "zplayer.Video";
-const CLASS: &str = r"Software\Classes\zplayer.Video";
+const TYPES: &[(&str, &str, &[&str])] = &[
+    ("zplayer.Video", "zPlayer Video", VIDEO),
+    ("zplayer.Audio", "zPlayer Audio", AUDIO),
+];
 const APP: &str = r"Software\Classes\Applications\zPlayer.exe";
 const COMMAND: &str = r"shell\open\command";
 
@@ -83,61 +85,102 @@ fn update(register: bool) -> Result<(), String> {
     let exe = path.to_str().ok_or("程序路径无法转换为 UTF-8")?;
     let cmd = format!(r#""{exe}" "%1""#);
     let icon = format!(r#""{exe}",0"#);
-    let existing = read(&format!(r"{CLASS}\{COMMAND}"), "")?;
+    let registration = read(APPS, "zPlayer")?;
     let application = read(&format!(r"{APP}\{COMMAND}"), "")?;
-    if read(APPS, "zPlayer")?.is_some_and(|p| p != CAP)
-        || application
-            .as_ref()
-            .is_some_and(|s| s != &cmd && Some(s) != existing.as_ref())
+    let mut owned = false;
+    let mut same_application = application
+        .as_ref()
+        .is_none_or(|s| s.eq_ignore_ascii_case(&cmd));
+    if registration
+        .as_ref()
+        .is_some_and(|p| !p.eq_ignore_ascii_case(CAP))
     {
-        return Err("发现其他同名应用，未修改注册信息。".into());
+        return Err("发现其他同名应用，未修改关联格式。".into());
     }
-    if register {
-        set(CLASS, "", "zPlayer 视频")?;
-        set(&format!(r"{CLASS}\DefaultIcon"), "", &icon)?;
-        set(APP, "FriendlyAppName", "zPlayer")?;
-        for key in [CLASS, APP] {
-            set(&format!(r"{key}\{COMMAND}"), "", &cmd)?;
+    // Validate both classes before making changes. An older installation
+    // may have only the video ProgID. Allow relocating that installation.
+    for &(prog, _, _) in TYPES {
+        let key = format!(r"Software\Classes\{prog}\{COMMAND}");
+        if let Some(old) = read(&key, "")? {
+            if !old.eq_ignore_ascii_case(&cmd) {
+                if !register {
+                    return Err("请从已关联格式的 zPlayer 目录中取消关联。".into());
+                }
+                if registration.is_none()
+                    || !application
+                        .as_ref()
+                        .is_some_and(|s| s.eq_ignore_ascii_case(&old))
+                {
+                    return Err(format!("关联格式冲突：{prog}"));
+                }
+            }
+            same_application |= application
+                .as_ref()
+                .is_some_and(|s| s.eq_ignore_ascii_case(&old));
+            owned = true;
         }
+    }
+    if !same_application {
+        return Err("发现其他同名应用，未修改关联格式。".into());
+    }
+    if !register && !owned && application.is_none() {
+        return Ok(());
+    }
+
+    if register {
+        set(APP, "FriendlyAppName", "zPlayer")?;
+        set(&format!(r"{APP}\DefaultIcon"), "", &icon)?;
+        set(&format!(r"{APP}\{COMMAND}"), "", &cmd)?;
         set(CAP, "ApplicationName", "zPlayer")?;
         set(
             CAP,
             "ApplicationDescription",
-            "轻量视频播放器，支持字幕、倍速和硬件解码",
+            "zPlayer · Video and music player",
         )?;
         set(CAP, "ApplicationIcon", &icon)?;
-        for ext in VIDEO {
-            set(&format!(r"{CAP}\FileAssociations"), ext, PROG)?;
-            set(&format!(r"{APP}\SupportedTypes"), ext, "")?;
-            set(
-                &format!(r"Software\Classes\{ext}\OpenWithProgids"),
-                PROG,
-                "",
-            )?;
-        }
-        set(APPS, "zPlayer", CAP)?;
     } else {
-        if existing
-            .as_ref()
-            .is_some_and(|old| !old.eq_ignore_ascii_case(&cmd))
-        {
-            return Err("另一个目录的 zPlayer 已注册，请从该目录取消注册。".into());
-        }
-        if existing.is_none() && application.is_none() {
-            return Ok(());
-        }
         remove(APPS, Some("zPlayer"))?;
-        for ext in VIDEO {
-            remove(
-                &format!(r"Software\Classes\{ext}\OpenWithProgids"),
-                Some(PROG),
-            )?;
-            remove(&format!(r"{APP}\SupportedTypes"), Some(ext))?;
+    }
+    let associations = format!(r"{CAP}\FileAssociations");
+    let supported = format!(r"{APP}\SupportedTypes");
+    for &(prog, label, extensions) in TYPES {
+        let class = format!(r"Software\Classes\{prog}");
+        if register {
+            set(&class, "", label)?;
+            set(&format!(r"{class}\DefaultIcon"), "", &icon)?;
+            set(&format!(r"{class}\{COMMAND}"), "", &cmd)?;
         }
+        for ext in extensions {
+            let open_with = format!(r"Software\Classes\{ext}\OpenWithProgids");
+            if register {
+                set(&associations, ext, prog)?;
+                set(&supported, ext, "")?;
+                set(&open_with, prog, "")?;
+            } else {
+                remove(&open_with, Some(prog))?;
+                remove(&supported, Some(ext))?;
+            }
+        }
+        if !register {
+            remove(&class, None)?;
+        }
+    }
+    if register {
+        set(APPS, "zPlayer", CAP)?;
+        // Registration makes the player eligible. Only Windows can confirm
+        // UserChoice. Read back the advertised capabilities before opening Settings.
+        for &(prog, _, extensions) in TYPES {
+            for ext in extensions {
+                if read(&associations, ext)?.as_deref() != Some(prog) {
+                    return Err(format!("无法确认关联格式：{ext}"));
+                }
+            }
+        }
+    } else {
         remove(APP, Some("FriendlyAppName"))?;
+        remove(&format!(r"{APP}\DefaultIcon"), None)?;
         remove(&format!(r"{APP}\{COMMAND}"), None)?;
         remove(CAP, None)?;
-        remove(CLASS, None)?;
     }
     unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED as i32, SHCNF_IDLIST, null(), null()) };
     Ok(())
@@ -163,7 +206,7 @@ fn defaults() -> Result<(), String> {
             return Ok(());
         }
     }
-    Err("已注册。请在 Windows 设置 → 应用 → 默认应用 中搜索 zPlayer。".into())
+    Err("已添加视频和音乐格式。请在 Windows 设置 → 应用 → 默认应用 中搜索 zPlayer。".into())
 }
 
 pub fn cli(arg: &str) -> Option<Result<(), String>> {
@@ -176,12 +219,8 @@ pub fn cli(arg: &str) -> Option<Result<(), String>> {
 }
 
 pub fn manage(lang: crate::settings::Language) -> Result<(), String> {
-    let title = wide(lang.tr("zPlayer · 默认播放器"));
-    let prompt = wide(if lang != crate::settings::Language::Hans {
-        lang.tr("注册提示")
-    } else {
-        "是  —  注册视频格式并打开 Windows 默认应用设置。请搜索 zPlayer 并确认需要的格式。\n\n否  —  取消当前用户的 zPlayer 注册。\n\n取消  —  保持不变。"
-    });
+    let title = wide(lang.tr("zPlayer · 关联格式"));
+    let prompt = wide(lang.tr("将 zPlayer 加入视频和音乐播放器候选列表？\n\n是  —  添加或修复关联格式并打开 Windows 设置。请分别在「视频播放器」和「音乐播放器」中选择 zPlayer，或搜索 zPlayer 按扩展名选择。\n\n否  —  移除 zPlayer 的格式关联。\n取消  —  保持不变。"));
     let answer = unsafe {
         MessageBoxW(
             null_mut(),
@@ -193,11 +232,10 @@ pub fn manage(lang: crate::settings::Language) -> Result<(), String> {
     match answer {
         IDYES => defaults(),
         IDNO => {
-            let confirm = wide(if lang == crate::settings::Language::Hans {
-                "请先在 Windows 设置中为需要的格式选择其他播放器。确定取消 zPlayer 注册吗？"
-            } else {
-                lang.tr("取消注册提示")
-            });
+            let confirm =
+                wide(lang.tr(
+                    "请先在 Windows 中选择其他默认播放器。确定移除 zPlayer 的视频和音乐关联吗？",
+                ));
             if unsafe {
                 MessageBoxW(
                     null_mut(),

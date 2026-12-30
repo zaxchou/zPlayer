@@ -2,9 +2,68 @@
 use crate::{
     mpv::Mpv,
     platform::{self, Dialog},
-    settings::Language,
+    settings::{self, Language},
 };
-use std::path::Path;
+use std::{fs, io, path::Path};
+
+const SESSION: &str = "playlist.txt";
+
+fn local_path(file: &str) -> bool {
+    !file.is_empty()
+        && file != "-"
+        && !file.contains(['\0', '\n', '\r'])
+        && !file.contains("://")
+        && !file.starts_with(r"\\")
+        && !file.starts_with("//")
+}
+
+pub fn clear_session() -> io::Result<()> {
+    match fs::remove_file(settings::directory()?.join(SESSION)) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+        other => other,
+    }
+}
+
+pub fn save_session(m: &Mpv) -> io::Result<()> {
+    let paths = m
+        .playlist_paths()
+        .ok_or_else(|| io::Error::other("playlist"))?;
+    let mut data = String::new();
+    for file in paths {
+        if !local_path(&file) {
+            continue;
+        }
+        let Ok(path) = std::path::absolute(file) else {
+            continue;
+        };
+        if let Some(name) = path.to_str().filter(|name| local_path(name)) {
+            data.push_str(name);
+            data.push('\n');
+        }
+    }
+    if data.is_empty() {
+        clear_session()
+    } else {
+        settings::write(&settings::directory()?.join(SESSION), &data)
+    }
+}
+
+pub fn restore_session(m: &Mpv) -> Result<bool, String> {
+    let Ok(data) = settings::directory().and_then(|dir| fs::read_to_string(dir.join(SESSION)))
+    else {
+        return Ok(false);
+    };
+    let mut restored = false;
+    for file in data.lines() {
+        let path = Path::new(file);
+        if local_path(file) && path.is_absolute() && path.is_file() {
+            // append (not append-play) keeps the idle home screen silent.
+            m.loadfile(file, true)?;
+            restored = true;
+        }
+    }
+    Ok(restored)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Edit {
@@ -203,6 +262,22 @@ mod tests {
         assert!(encode(["a\nb".into()].into_iter()).is_none());
         assert!(encode(["https://example.org/clip".into()].into_iter()).is_none());
     }
+    #[test]
+    fn session_excludes_streams_and_ambiguous_records() {
+        for name in [
+            "https://example.org/movie.mp4",
+            "fd://0",
+            "//server/share",
+            r"\\server\file.mp3",
+            "a\nb",
+            "a\0b",
+            "-",
+        ] {
+            assert!(!local_path(name));
+        }
+        assert!(local_path("音乐 1.mp3"));
+    }
+
     #[test]
     fn scroll_stops_at_ends() {
         let mut p = Playlist {

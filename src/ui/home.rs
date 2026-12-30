@@ -132,7 +132,7 @@ impl Ui {
             self.surface(r, 9);
             let c = if r.has(self.mouse) { Accent } else { Text };
             self.icon(r.0 + 25, 34, c, icons::DESKTOP_CHECKMARK);
-            self.label(r.0 + 87, 34, 21, c, "默认播放器");
+            self.label(r.0 + 87, 34, 21, c, "关联格式");
             self.panel(Rect(r.0 + 139, 22, 32, 24), 6, Canvas, 0);
             self.label(r.0 + 155, 34, 17, Muted, "F2");
             self.targets.push((r, Action::Key("defaults")));
@@ -220,19 +220,19 @@ impl Ui {
                     mid + 12,
                     21,
                     Warning,
-                    "无法播放此文件，请检查文件或尝试其他视频",
+                    "无法播放此文件，请检查文件或尝试其他文件",
                 );
             } else {
-                let title = self.prefs.lang.tr("将视频拖放到这里");
+                let title = self.prefs.lang.tr("拖入视频或音乐");
                 self.label(x, icon_y + 71, 30, Text, &format!("{{\\b1}}{title}"));
                 if spacious {
-                    self.label(x, icon_y + 105, 20, Muted, "拖入多个视频可创建播放列表");
+                    self.label(x, icon_y + 105, 20, Muted, "拖入多个文件可创建播放列表");
                 }
             }
             self.targets.push((open, Action::Key("open")));
             let cy = open.1 + open.3 / 2;
             self.panel(open, 9, fill, 0);
-            self.label(x - 37, cy, 23, OnAccent, "打开视频");
+            self.label(x - 37, cy, 23, OnAccent, "打开文件");
             self.panel(Rect(x + 19, cy - 12, 68, 24), 5, OnAccent, 218);
             self.label(x + 53, cy, 18, OnAccent, "Ctrl + O");
             if cards {

@@ -9,14 +9,11 @@ impl Language {
             "配色已刷新" => ("配色已重新整理", "Colors reloaded"),
             "无法打开配色文件夹" => ("無法開啟配色資料夾", "Cannot open the skin folder"),
             "无法读取配色文件" => ("無法讀取配色檔案", "Cannot read skin.ini"),
-            "拖入多个视频可创建播放列表" => (
-                "拖入多部影片可建立播放清單",
-                "Drop multiple videos to create a playlist",
+            "拖入多个文件可创建播放列表" => (
+                "拖入多個檔案可建立播放清單",
+                "Drop multiple files to create a playlist",
             ),
             "D3D11 零拷贝" => ("D3D11 零複製", "D3D11 zero-copy"),
-            "实验性 · 重启后生效" => {
-                ("實驗性 · 重啟後生效", "Experimental · Restart required")
-            }
             "重启后生效，画面异常时请关闭零拷贝" => (
                 "重啟後生效，畫面異常時請關閉零複製",
                 "Restart to apply. Disable zero-copy if you see artifacts.",
@@ -47,22 +44,23 @@ impl Language {
             "列表循环" => ("清單循環", "Loop all"),
             "清除其他" => ("清除其他", "Keep current"),
             "列表为空" => ("清單為空", "Your playlist is empty"),
-            "拖入视频或点击添加" => {
-                ("拖入影片或點選新增", "Drop videos here or select Add")
-            }
+            "拖入文件或点击添加" => (
+                "拖入檔案或點選新增",
+                "Drop video or music here or select Add",
+            ),
             "关闭  L" => ("關閉  L", "Close  L"),
-            "已经是第一项" => ("已是第一項", "First video"),
-            "已经是最后一项" => ("已是最後一項", "Last video"),
+            "已经是第一项" => ("已是第一項", "First item"),
+            "已经是最后一项" => ("已是最後一項", "Last item"),
             "播放" => ("播放", "Play"),
             "快捷键" => ("快捷鍵", "Keys"),
             "设置" => ("設定", "Settings"),
             "设置  F4" => ("設定  F4", "Settings  F4"),
-            "默认播放器" => ("預設播放器", "Defaults"),
-            "打开视频" => ("開啟影片", "Open video"),
-            "将视频拖放到这里" => ("將影片拖放到這裡", "Drop videos here"),
-            "无法播放此文件，请检查文件或尝试其他视频" => (
-                "無法播放這個檔案，請嘗試其他影片",
-                "Cannot play this file. Try another video.",
+            "关联格式" => ("關聯格式", "File types"),
+            "打开文件" => ("開啟檔案", "Open file"),
+            "拖入视频或音乐" => ("拖入影片或音樂", "Drop video or music here"),
+            "无法播放此文件，请检查文件或尝试其他文件" => (
+                "無法播放這個檔案，請嘗試其他檔案",
+                "Cannot play this file. Try another file.",
             ),
             "就绪" => ("就緒", "Ready"),
             "{\\b1}快捷键与设置" => ("{\\b1}快捷鍵與設定", "{\\b1}Keyboard shortcuts"),
@@ -108,23 +106,34 @@ impl Language {
             "跳转步长" => ("跳轉間隔", "Seek interval"),
             "记住播放位置" => ("記住播放位置", "Resume playback"),
             "记住音量" => ("記住音量", "Remember volume"),
+            "退出时清空列表" => ("結束時清空清單", "Clear list on exit"),
+            "退出时保存本地文件路径，下次启动恢复列表" => (
+                "結束時儲存本機檔案路徑，下次啟動還原清單",
+                "Local file paths will be saved to restore the list on launch",
+            ),
+            "无法清除上次列表" => ("無法清除上次清單", "Could not erase saved playlist"),
+            "无法保存播放列表" => ("無法儲存播放清單", "Could not save playlist"),
             "单片循环" => ("單片循環", "Loop video"),
             "键盘隐藏工具栏" => ("鍵盤隱藏工具列", "Hide bar on keys"),
             "无法载入字幕" => ("無法載入字幕", "Cannot load subtitles"),
-            "无法打开视频文件" => ("無法開啟影片", "Cannot open video"),
-            "无法打开视频。" => ("無法開啟影片。", "Could not open video."),
+            "无法打开文件" => ("無法開啟檔案", "Cannot open file"),
+            "无法打开文件。" => ("無法開啟檔案。", "Could not open file."),
             "选择字幕" => ("選擇字幕", "Select subtitles"),
             "所有文件" => ("所有檔案", "All files"),
-            "视频" => ("影片", "Video"),
-            "zPlayer · 默认播放器" => ("zPlayer · 預設播放器", "zPlayer · Default player"),
-            "取消注册提示" => (
-                "請先在 Windows 設定改用其他播放器。確定取消註冊嗎？",
-                "Select another default in Windows first. Unregister zPlayer?",
-            ),
-            "注册提示" => (
-                "是 — 註冊影片格式並開啟 Windows 預設應用程式。請搜尋 zPlayer 並確認需要的格式。\n\n否 — 取消目前使用者的註冊。\n\n取消 — 保持不變。",
-                "Yes — Register video formats and open Default Apps. Choose zPlayer for the extensions you want.\n\nNo — Unregister zPlayer for this user.\n\nCancel — Keep current settings.",
-            ),
+            "视频和音乐" => ("影片與音樂", "Video and music"),
+            "zPlayer · 关联格式" => ("zPlayer · 關聯格式", "zPlayer · File associations"),
+            "请先在 Windows 中选择其他默认播放器。确定移除 zPlayer 的视频和音乐关联吗？" => {
+                (
+                    "請先在 Windows 選擇其他預設播放器。確定移除 zPlayer 的影片與音樂關聯嗎？",
+                    "Choose other defaults in Windows first. Remove zPlayer's video and music associations?",
+                )
+            }
+            "将 zPlayer 加入视频和音乐播放器候选列表？\n\n是  —  添加或修复关联格式并打开 Windows 设置。请分别在「视频播放器」和「音乐播放器」中选择 zPlayer，或搜索 zPlayer 按扩展名选择。\n\n否  —  移除 zPlayer 的格式关联。\n取消  —  保持不变。" => {
+                (
+                    "將 zPlayer 加入影片與音樂播放器候選清單？\n\n是 — 新增或修復關聯格式，開啟 Windows 設定。請分別選擇影片與音樂播放器，或搜尋 zPlayer 依副檔名設定。\n\n否 — 移除 zPlayer 的格式關聯。\n取消 — 保持不變。",
+                    "Add zPlayer to your video and music player choices?\n\nYes — Add or repair file types and open Windows Settings. Choose zPlayer under Video player and Music player, or search for zPlayer to select individual extensions.\n\nNo — Remove zPlayer's file associations.\nCancel — Make no changes.",
+                )
+            }
             _ => return text,
         };
         if self == Self::Hant { tw } else { en }

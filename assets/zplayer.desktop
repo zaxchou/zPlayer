@@ -8,5 +8,5 @@ Exec=zplayer %F
 TryExec=zplayer
 Icon=zplayer
 Terminal=false
-Categories=AudioVideo;Video;Player;
-MimeType=video/mp4;video/x-matroska;video/webm;video/x-msvideo;video/quicktime;video/mpeg;video/x-flv;video/x-ms-wmv;video/ogg;video/mp2t;video/x-m4v;video/3gpp;application/x-mpegurl;audio/x-mpegurl;application/vnd.apple.mpegurl;
+Categories=AudioVideo;Video;Audio;Player;
+MimeType=audio/mpeg;audio/flac;audio/x-wav;audio/mp4;audio/aac;audio/ogg;audio/opus;audio/x-ms-wma;audio/x-ape;audio/x-aiff;audio/x-matroska;audio/webm;video/mp4;video/x-matroska;video/webm;video/x-msvideo;video/quicktime;video/mpeg;video/x-flv;video/x-ms-wmv;video/ogg;video/mp2t;video/x-m4v;video/3gpp;application/x-mpegurl;audio/x-mpegurl;application/vnd.apple.mpegurl;

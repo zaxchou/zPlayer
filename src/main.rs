@@ -35,7 +35,7 @@ struct Options {
 impl Options {
     fn parse(args: impl Iterator<Item = String>) -> Result<Self, String> {
         let mut o = Self::default();
-        let mut args = args.peekable();
+        let mut args = args;
         while let Some(arg) = args.next() {
             match arg.as_str() {
                 #[cfg(windows)]
@@ -156,8 +156,11 @@ fn setup(o: &Options) -> Result<Mpv, String> {
     // Demux in parallel with input setup and preference loading. The preloaded
     // hook holds the decoder until file-local options have been applied.
     if let Some(path) = &o.file {
-        m.cmd(&["loadfile", path, "replace"])?;
-        playlist::load(&m, &o.rest, true)?;
+        m.loadfile(path, false)?;
+        // Keep a successor for auto-advance even if the first file fails.
+        if let Some(next) = o.rest.first() {
+            m.loadfile(next, true)?;
+        }
     }
     if !o.probe {
         m.cmd(&[
@@ -658,6 +661,18 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             m.cmd(&["set", "loop-file", "inf"])?;
         }
     }
+    // Resolve the first local resume point in parallel with demuxing.
+    // Redirects (including M3U) must still look up the actual playing path.
+    let mut initial_resume = opts
+        .file
+        .as_deref()
+        .filter(|_| interactive && ui.prefs.resume)
+        .map(|path| (path, settings::resume_point(path)));
+    let mut initial_queue = std::mem::take(&mut opts.rest);
+    let mut append_tail = |m: &Mpv| {
+        let files = std::mem::take(&mut initial_queue);
+        playlist::load(m, files.get(1..).unwrap_or_default(), true)
+    };
     let mut current_video = None;
     let mut loaded = false;
 
@@ -774,6 +789,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         };
         #[cfg(not(windows))]
         let event = m.wait(timeout);
+        // If opening fails or an early input changes the queue, preserve the
+        // original argument order before processing it.
+        if matches!(event, Event::Failed(_) | Event::Action(_)) {
+            append_tail(&m)?;
+        }
         match event {
             #[cfg(windows)]
             Event::Open(path) => {
@@ -816,14 +836,22 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
             Event::Preloaded(id) => {
                 if interactive && ui.prefs.resume {
-                    current_video = settings::video_id(&m.get("path"));
-                    if let Some(pos) = current_video.and_then(settings::lookup) {
+                    let path = m.get("path");
+                    let (id, position) = initial_resume
+                        .take()
+                        .filter(|(input, _)| **input == path)
+                        .map_or_else(|| settings::resume_point(&path), |(_, point)| point);
+                    current_video = id;
+                    if let Some(pos) = position {
                         let _ = m.cmd(&["set", "file-local-options/start", &pos.to_string()]);
                     }
                 }
                 // Always unblock the core, including when stream hints are missing.
                 playback::tune_decoder(&m);
                 m.resume(id)?;
+                // The decoder can now produce frames while the rest of the
+                // command-line playlist is handed to mpv.
+                append_tail(&m)?;
             }
             Event::Loaded => {
                 loaded = true;
@@ -979,9 +1007,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
 fn main() {
     let start = Instant::now();
     platform::init();
+    let mut args = std::env::args().skip(1).peekable();
     #[cfg(windows)]
-    if std::env::args().len() == 2 {
-        if let Some(result) = platform::associations::cli(&std::env::args().nth(1).unwrap()) {
+    if args.len() == 1 {
+        if let Some(result) = platform::associations::cli(args.peek().unwrap()) {
             if let Err(e) = result {
                 platform::error(&e);
                 std::process::exit(1)
@@ -989,8 +1018,11 @@ fn main() {
             return;
         }
     }
-    let probe = std::env::args().any(|a| a == "--probe" || a == "--measure");
-    if let Err(e) = Options::parse(std::env::args().skip(1)).and_then(|o| run(o, start)) {
+    let mut probe = false;
+    let args = args
+        .by_ref()
+        .inspect(|arg| probe |= arg == "--probe" || arg == "--measure");
+    if let Err(e) = Options::parse(args).and_then(|o| run(o, start)) {
         if probe {
             eprintln!("{e}")
         } else {

@@ -90,3 +90,12 @@ wait_for "Playing: $tmp/B 2.mp4"
 xdotool key Prior
 wait_for 'Run command: playlist-prev'
 stop
+
+# Startup only submits the first two paths before releasing the decoder.
+# The remaining arguments must be appended exactly once and in order.
+start many "$tmp/B 2.mp4" "$tmp/C 中文.mp4" "$tmp/A.mp4" "$tmp/B 2.mp4"
+mv "$list" "$list.before-many"
+xdotool key ctrl+shift+s
+wait_for '#EXTM3U' "$list"
+printf '%s\n' '#EXTM3U' "$tmp/B 2.mp4" "$tmp/C 中文.mp4" "$tmp/A.mp4" "$tmp/B 2.mp4" | diff - "$list"
+stop

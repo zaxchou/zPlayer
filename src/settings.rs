@@ -172,7 +172,12 @@ fn records(data: &str) -> impl Iterator<Item = (u64, f64)> + '_ {
         })
         .take(128)
 }
-pub fn lookup(id: u64) -> Option<f64> {
+pub fn resume_point(path: &str) -> (Option<u64>, Option<f64>) {
+    let id = video_id(path);
+    (id, id.and_then(lookup))
+}
+
+fn lookup(id: u64) -> Option<f64> {
     // Most-recent first: don't allocate a table or parse older entries once
     // the video has been found. This runs while the decoder waits to start.
     let data = fs::read_to_string(directory().ok()?.join("positions")).ok()?;

@@ -29,15 +29,7 @@ pub struct Playlist {
 
 pub fn load(m: &Mpv, files: &[String], append: bool) -> Result<(), String> {
     for (i, path) in files.iter().enumerate() {
-        m.cmd(&[
-            "loadfile",
-            path,
-            if i == 0 && !append {
-                "replace"
-            } else {
-                "append"
-            },
-        ])?;
+        m.loadfile(path, append || i > 0)?;
     }
     if !append && !files.is_empty() {
         m.cmd(&["set", "pause", "no"])?;

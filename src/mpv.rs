@@ -322,6 +322,17 @@ impl Mpv {
         self.check(unsafe { (self.observe)(self.ctx, u64::MAX, c"playlist".as_ptr(), 0) })
     }
 
+    pub fn loadfile(&self, path: &str, append: bool) -> Result<(), String> {
+        let path = CString::new(path).map_err(|e| e.to_string())?;
+        let args = [
+            c"loadfile".as_ptr(),
+            path.as_ptr(),
+            if append { c"append" } else { c"replace" }.as_ptr(),
+            ptr::null(),
+        ];
+        // SAFETY: mpv_command consumes the null-terminated arguments synchronously.
+        self.check(unsafe { (self.command)(self.ctx, args.as_ptr()) })
+    }
     pub fn cmd(&self, args: &[&str]) -> Result<(), String> {
         let strings = args
             .iter()

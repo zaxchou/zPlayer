@@ -6,7 +6,7 @@
 
 Tek elle ileri geri sarın. Önizleme için ← veya → tuşunu basılı tutun, tam konuma gitmek için bırakın. F3 ile çubuğu otomatik gizleyerek altyazıları görünür tutun.
 
-[Kararlı sürüm 0.8.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Değişiklikler](../CHANGELOG.md)　·　[Ölçüm yöntemi](benchmarks/windows-players.md)　·　[Sorun bildir](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Kararlı sürüm 0.8.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Değişiklikler](../CHANGELOG.md)　·　[Ölçüm yöntemi](benchmarks/windows-players.md)　·　[Sorun bildir](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　**Türkçe**　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@ Tek elle ileri geri sarın. Önizleme için ← veya → tuşunu basılı tutun,
 
 ## Paket seçin
 
-| 0.8.1 | Kurulum | Taşınabilir |
+| 0.8.2 | Kurulum | Taşınabilir |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zplayer_0.8.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zplayer_0.8.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/SHA256SUMS.txt)
 
 Windows’ta kendi hesabınıza kurun veya ZIP dosyasının tamamını çıkarın. `zPlayer.exe` ile `libmpv-2.dll` aynı klasörde kalsın. Güncellemeden sonra **F2** ile Evet’i seçin. Windows varsayılan uygulamalarında müzik ve video oynatıcılarını ayrı ayrı seçin. Windows dosyaları imzasızdır. Sağlama toplamlarını doğrulayın.
 
@@ -31,7 +31,7 @@ F4 ile çıkışta listeyi temizleme seçeneğini kapatırsanız yerel dosya yol
 Debian 12 veya Ubuntu 24.04 ve üstü önerilir. ARM64 için amd64 yerine arm64 yazın. Taşınabilir paket libmpv2 ve Zenity gerektirir.
 
 ```sh
-sudo apt install ./zplayer_0.8.1_amd64.deb
+sudo apt install ./zplayer_0.8.2_amd64.deb
 ```
 
 Windows kararlı güncellemeleri GitHub’dan arka planda indirip doğrular. Kurulumu F5 ile onaylayın. F4 ile otomatik indirmeyi kapatabilirsiniz.
@@ -66,7 +66,7 @@ Aynı Windows bilgisayarı ve 1080p video kullanıldı. Her oynatıcı bir kez �
 | **J · V · A** | Altyazıyı değiştirin, gizleyin veya gösterin, ses parçasını seçin. Aynı adlı altyazılar otomatik yüklenir. |
 | **Sağ tık · Z** | 0,25× ile 4× arası 12 hız. Z normal hıza döner. |
 | **F4 · F6** | Açık veya koyu temayı, kaldığınız yerden devam etmeyi ve atlama süresini ayarlayın. F6 skin.ini dosyasını yeniden yükler. |
-| **I** | Kod çözücüyü ve atlanan kareleri görün. Windows D3D11VA’yı tercih eder. Deneysel sıfır kopya için F4 ile etkinleştirip yeniden başlatın. |
+| **I** | Video ve pencere boyutlarıyla ekran ölçeğini görüntüleyin. Kod çözücüyü ve atlanan kareleri görün. Windows D3D11VA’yı tercih eder. Deneysel sıfır kopya için F4 ile etkinleştirip yeniden başlatın. |
 
 [Katkıda bulun](../CONTRIBUTING.md) · [skin.ini](../assets/skin.ini) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/workflows/check.yml)
 

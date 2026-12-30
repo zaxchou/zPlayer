@@ -6,7 +6,7 @@
 
 Seek with one hand. Hold ← or → to preview, then release for an accurate jump. Use F3 to toggle automatic toolbar hiding and keep subtitles in view.
 
-[Download stable 0.8.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/windows-players.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Download stable 0.8.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/windows-players.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　**English**　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@ Seek with one hand. Hold ← or → to preview, then release for an accurate jum
 
 ## Choose your download
 
-| 0.8.1 | Installer | Portable |
+| 0.8.2 | Installer | Portable |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zplayer_0.8.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zplayer_0.8.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/SHA256SUMS.txt)
 
 On Windows, install for your account or extract the entire ZIP. Launch `zPlayer.exe` with `libmpv-2.dll` beside it. Press **F2** and choose Yes after upgrading. Select zPlayer separately for music and video in Windows Default apps. Windows builds are unsigned. Check the hashes.
 
@@ -31,7 +31,7 @@ Turn off **Clear list on exit** in F4 to save local file paths and restore your 
 On Linux, use Debian 12 or Ubuntu 24.04 or later. For ARM64, replace amd64 with arm64 below. The portable archive needs system packages libmpv2 and Zenity.
 
 ```sh
-sudo apt install ./zplayer_0.8.1_amd64.deb
+sudo apt install ./zplayer_0.8.2_amd64.deb
 ```
 
 On Windows, stable updates download from GitHub in the background. Press F5 to install after verification, or disable automatic downloads in F4.
@@ -66,7 +66,7 @@ Each test used one Windows VM and the same 1080p video, with or without an audio
 | **J · V · A** | Cycle subtitles, toggle visibility or switch audio tracks. Matching subtitle files load automatically. |
 | **Right-click · Z** | Right-click for 12 speeds from 0.25× to 4×. Z restores normal speed. |
 | **F4 · F6** | Choose light or dark mode, resume playback and set the skip interval. Reload skin.ini with F6. |
-| **I** | Check the decoder and dropped frames. Windows prefers D3D11VA. Enable experimental zero-copy in F4 and restart. |
+| **I** | Compare source and window sizes and check display scaling. Check the decoder and dropped frames. Windows prefers D3D11VA. Enable experimental zero-copy in F4 and restart. |
 
 [Contribute](../CONTRIBUTING.md) · [skin.ini](../assets/skin.ini) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/workflows/check.yml)
 

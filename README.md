@@ -4,7 +4,7 @@
 
 **zPlayer · 用 Rust 和 libmpv 打造的开源影音播放器**
 
-**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
+**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 
 | 快 · 约 0.3 秒看到画面 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
 | :---: | :---: | :---: |
@@ -14,7 +14,7 @@
 
 <sub>封面和上表使用 zPlayer 0.8.0 的 Windows x64 实测数据。测试视频为 1080p，预热后各测 6 次，取中位数，实际速度随电脑和视频而变。</sub>
 
-[下载正式版 0.8.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/windows-players.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[下载正式版 0.8.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/windows-players.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 **简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
 [Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)
@@ -23,14 +23,14 @@
 
 ## 选择下载包
 
-| 0.8.1 | 安装版 | 免安装版 |
+| 0.8.2 | 安装版 | 免安装版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zplayer_0.8.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/zPlayer-0.8.1-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zplayer_0.8.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zplayer_0.8.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/zPlayer-0.8.2-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.1/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/SHA256SUMS.txt)
 
 Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，双击 `zPlayer.exe`，保留同目录的 `libmpv-2.dll`。Windows 包未签名，请核对校验和。
 
@@ -39,7 +39,7 @@ Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，�
 Linux 推荐 Debian 12 或 Ubuntu 24.04 及以上。使用下方命令安装，ARM64 请将 amd64 改为 arm64。解压版需要系统提供 libmpv2 和 Zenity。
 
 ```sh
-sudo apt install ./zplayer_0.8.1_amd64.deb
+sudo apt install ./zplayer_0.8.2_amd64.deb
 ```
 
 Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 确认安装。按 F4 可关闭自动下载。
@@ -74,7 +74,7 @@ Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 确认安
 | **J · V · A** | 换字幕、开关字幕、换音轨。同目录的同名字幕会自动加载。 |
 | **右键 · Z** | 右键选择 0.25× 至 4×，共 12 档。按 Z 回到原速。 |
 | **F4 · F6** | 切换浅色与深色，设置自动续播和跳转间隔。修改 skin.ini 后按 F6 重载。 |
-| **I** | 查看解码方式和丢帧。Windows 优先使用 D3D11VA，实验性零拷贝需在 F4 开启并重启。 |
+| **I** | 分别查看片源、窗口尺寸和系统缩放比例。查看解码方式和丢帧。Windows 优先使用 D3D11VA，实验性零拷贝需在 F4 开启并重启。 |
 
 [完整操作指南](docs/guide.md) · [参与开发](CONTRIBUTING.md) · [skin.ini](assets/skin.ini) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/workflows/check.yml)
 

@@ -3,6 +3,7 @@ mod i18n;
 mod mpv;
 mod platform;
 mod playback;
+mod playlist;
 mod settings;
 mod ui;
 #[cfg(windows)]
@@ -15,6 +16,7 @@ use ui::{Action, Menu, Ui};
 #[derive(Default)]
 struct Options {
     file: Option<String>,
+    rest: Vec<String>,
     sub: Option<String>,
     speed: Option<f64>,
     software: bool,
@@ -53,6 +55,7 @@ impl Options {
                     o.speed = Some(speed);
                 }
                 _ if !arg.starts_with("--") && o.file.is_none() => o.file = Some(arg),
+                _ if !arg.starts_with("--") => o.rest.push(arg),
                 _ => return Err(format!("无法识别的参数 {arg}")),
             }
         }
@@ -62,8 +65,9 @@ impl Options {
         if ((o.measure || o.probe || o.sub.is_some()) && o.file.is_none())
             || (o.headless && !o.probe)
             || (o.measure && o.probe)
+            || ((o.measure || o.probe) && !o.rest.is_empty())
         {
-            return Err("zPlayer [视频文件] [--sub 字幕文件] [--speed 1.5] [--software] [--probe [--headless]]".into());
+            return Err("zPlayer [视频文件…] [--sub 字幕文件] [--speed 1.5] [--software] [--probe [--headless]]".into());
         }
         Ok(o)
     }
@@ -156,6 +160,7 @@ fn setup(o: &Options) -> Result<Mpv, String> {
     // hook holds the decoder until file-local options have been applied.
     if let Some(path) = &o.file {
         m.cmd(&["loadfile", path, "replace"])?;
+        playlist::load(&m, &o.rest, true)?;
     }
     if !o.probe {
         m.cmd(&[
@@ -169,10 +174,6 @@ fn setup(o: &Options) -> Result<Mpv, String> {
     Ok(m)
 }
 
-fn load(m: &Mpv, file: &str) -> Result<(), String> {
-    m.cmd(&["loadfile", file, "replace"])?;
-    m.cmd(&["set", "pause", "no"])
-}
 fn toast(m: &Mpv, s: &str) {
     let _ = m.cmd(&["show-text", s, "1450"]);
 }
@@ -187,7 +188,16 @@ impl Ui {
     fn action(&mut self, m: &Mpv, action: Action<'_>) -> Result<(), String> {
         let menu = self.menu;
         self.menu = Menu::Closed;
+        if self.list.open
+            && matches!(
+                action,
+                Action::Key("home" | "settings" | "help" | "update" | "open" | "speed" | "info")
+            )
+        {
+            self.list.show(m, false);
+        }
         match action {
+            Action::Item(index, op) => self.list.edit(m, index, op)?,
             Action::Speed(speed) => {
                 m.cmd(&["set", "speed", &speed.to_string()])?;
                 toast(m, &format!("{speed}×"));
@@ -216,19 +226,88 @@ impl Ui {
                         platform::error(&e)
                     }
                 }
-                "open" | "addsub" => {
+                "open" | "addsub" | "append" => {
                     let sub = key == "addsub";
                     if sub && self.idle {
                         return Ok(());
                     }
-                    if let Some(file) = platform::pick(sub, self.prefs.lang)? {
+                    let files = platform::pick(
                         if sub {
-                            add_sub(m, &file)?
+                            platform::Dialog::Subtitle
                         } else {
-                            load(m, &file)?
+                            platform::Dialog::Videos
+                        },
+                        self.prefs.lang,
+                    )?;
+                    if let Some(first) = files.first() {
+                        if sub {
+                            add_sub(m, first)?;
+                        } else {
+                            let append = key == "append" && !self.idle;
+                            playlist::load(m, &files, append)?;
+                            if key == "append" {
+                                self.list.show(m, true);
+                                self.help = false;
+                                self.settings = false;
+                                self.visible = false;
+                            }
                         }
                     }
                 }
+                "playlist" => {
+                    self.list.show(m, !self.list.open);
+                    self.help = false;
+                    self.settings = false;
+                    self.visible = false;
+                }
+                "save-list" => {
+                    if playlist::save(m, self.prefs.lang)? {
+                        toast(m, self.prefs.lang.tr("列表已保存"));
+                    }
+                }
+                "previous" | "next" if !self.idle => {
+                    let prev = key == "previous";
+                    if m.cmd(&[
+                        if prev {
+                            "playlist-prev"
+                        } else {
+                            "playlist-next"
+                        },
+                        "weak",
+                    ])
+                    .is_err()
+                    {
+                        toast(
+                            m,
+                            self.prefs.lang.tr(if prev {
+                                "已经是第一项"
+                            } else {
+                                "已经是最后一项"
+                            }),
+                        );
+                    } else {
+                        m.cmd(&["set", "pause", "no"])?;
+                    }
+                }
+                "shuffle" => {
+                    m.cmd(&["playlist-shuffle"])?;
+                    self.list.changed = true;
+                }
+                "others" => {
+                    m.cmd(&["playlist-clear"])?;
+                    self.list.changed = true;
+                }
+                "loop-all" => {
+                    let looping = !self.list.looping;
+                    if looping && self.prefs.repeat {
+                        m.cmd(&["set", "loop-file", "no"])?;
+                        self.prefs.repeat = false;
+                        self.save(m);
+                    }
+                    m.cmd(&["set", "loop-playlist", if looping { "inf" } else { "no" }])?;
+                    self.list.looping = looping;
+                }
+                "escape" if self.list.open => self.list.show(m, false),
                 #[cfg(windows)]
                 "auto-update" => {
                     self.prefs.auto_update = !self.prefs.auto_update;
@@ -283,6 +362,10 @@ impl Ui {
                         "resume" => self.prefs.resume = !self.prefs.resume,
                         "repeat" => {
                             let repeat = !self.prefs.repeat;
+                            if repeat && self.list.looping {
+                                m.cmd(&["set", "loop-playlist", "no"])?;
+                                self.list.looping = false;
+                            }
                             m.cmd(&["set", "loop-file", if repeat { "inf" } else { "no" }])?;
                             self.prefs.repeat = repeat;
                         }
@@ -386,7 +469,7 @@ impl Ui {
     fn show_toolbar_for(&self, key: &str) -> bool {
         match key {
             "leave" | "help" | "settings" | "keyboard-toolbar" => false,
-            _ if self.help || self.settings => false,
+            _ if self.help || self.settings || self.list.open => false,
             "press" | "move" | "click" | "double" | "speed" | "wheel-up" | "wheel-down" => true,
             _ => self.prefs.keyboard_toolbar,
         }
@@ -417,6 +500,16 @@ impl Ui {
                 _ => self.dragging = false,
             }
         }
+        if self.list.open {
+            match key {
+                "wheel-up" | "wheel-down" => {
+                    self.list.scroll(key == "wheel-down");
+                    return Ok(());
+                }
+                "forward" | "back" | "full" if !self.idle => self.list.show(m, false),
+                _ => (),
+            }
+        }
         self.visible = self.show_toolbar_for(key);
         match key {
             "wheel-up" => self.action(m, Action::Key("louder"))?,
@@ -443,6 +536,8 @@ impl Ui {
                     }
                 } else if let Some(action) = hit {
                     self.action(m, action)?
+                } else if self.list.open {
+                    self.list.show(m, false);
                 } else if self.help || self.settings {
                     self.help = false;
                     self.settings = false
@@ -495,6 +590,7 @@ fn remember(
 fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     #[cfg(windows)]
     let reuse = !(opts.new_window
+        || !opts.rest.is_empty()
         || opts.quality
         || opts.measure
         || opts.probe
@@ -628,7 +724,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             #[cfg(windows)]
             Event::Open(path) => {
                 if std::path::Path::new(&path).is_file() {
-                    if let Err(e) = load(&m, &path) {
+                    if let Err(e) = playlist::load(&m, std::slice::from_ref(&path), false) {
                         toast(&m, &e)
                     }
                 } else {
@@ -637,7 +733,14 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
             Event::Shutdown if opts.probe || opts.measure => return Err("播放已中止".into()),
             Event::Shutdown => return Ok(()),
+            Event::QueueChange => {
+                if ui.list.open {
+                    ui.list.changed = true;
+                    dirty = true;
+                }
+            }
             Event::Start => {
+                ui.list.changed = true;
                 entering = true;
                 ui.dragging = false;
                 ui.visible = false;
@@ -744,8 +847,12 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 if opts.probe || opts.measure {
                     return Err(e);
                 }
-                if starting_file {
+                if starting_file && m.number("playlist-count") <= 1. {
                     return Err(format!("{}\n{e}", ui.prefs.lang.tr("无法打开视频。")));
+                }
+                if starting_file {
+                    m.cmd(&["set", "force-window", "yes"])?;
+                    starting_file = false;
                 }
                 entering = false;
                 ui.idle = true;
@@ -760,7 +867,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 m.cmd(&["quit"])?;
             }
             Event::Action(key) => {
-                let was_visible = ui.visible;
+                let was_visible = ui.visible || ui.list.open;
                 if let Err(e) = ui.input(&m, &key) {
                     toast(&m, &e)
                 }
@@ -770,7 +877,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     m.cmd(&["quit"])?;
                     ui.updater.installing = false;
                 }
-                if was_visible && !ui.visible {
+                if was_visible && !ui.visible && !ui.list.open {
                     // Clear the old overlay before the next seek restart, even when
                     // the UI was just painted and would otherwise be rate-limited.
                     frame_due = Instant::now();
@@ -846,10 +953,12 @@ mod tests {
             "--measure",
             "--probe --measure a.mp4",
             "--measure --headless a.mp4",
-            "a.mp4 b.mp4",
+            "--probe a.mp4 b.mp4",
         ] {
             assert!(parse(arg).is_err(), "{arg}");
         }
+        let list = parse("one.mp4 two.mp4 --speed 1.25 three.mkv").unwrap();
+        assert_eq!(list.rest, ["two.mp4", "three.mkv"]);
         let o = parse("视频.mp4 --sub 电影.srt --speed 1.35 --probe --headless").unwrap();
         assert_eq!(o.speed, Some(1.35));
         assert_eq!(o.sub.as_deref(), Some("电影.srt"));

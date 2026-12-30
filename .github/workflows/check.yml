@@ -32,6 +32,8 @@ jobs:
         run: timeout 90s tests/smoke.sh
       - name: Verify seek, resume and restart after EOF
         run: timeout -k 5s 60s xvfb-run -a tests/resume.sh
+      - name: Verify playlist navigation, auto-advance and M3U8 round trip
+        run: timeout -k 5s 60s xvfb-run -a tests/playlist.sh
       - name: Generate 1080p, 4K and 8K samples
         run: CLIP_SECONDS=2 tests/fixtures.sh clips
       - uses: actions/upload-artifact@v6

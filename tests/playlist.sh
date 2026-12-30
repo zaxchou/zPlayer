@@ -1,0 +1,92 @@
+#!/bin/bash
+# Drive the actual player on Xvfb. Only the native file chooser is stubbed.
+set -euo pipefail
+bin=${1:-target/release/zplayer}
+tmp=$(mktemp -d)
+export XDG_CONFIG_HOME="$tmp/config" PATH="$tmp:$PATH" QUEUE="$tmp"
+mkdir -p "$XDG_CONFIG_HOME/zPlayer"
+printf 'resume=false\n' > "$XDG_CONFIG_HOME/zPlayer/settings.ini"
+pid=
+cleanup() {
+    if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; fi
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+cat > "$tmp/zenity" <<'PICK'
+#!/bin/sh
+case "$*" in
+    *--save*) echo "$QUEUE/播放列表.m3u8";;
+    *) printf '%s\n' "$QUEUE/B 2.mp4" "$QUEUE/C 中文.mp4";;
+esac
+PICK
+chmod +x "$tmp/zenity"
+ffmpeg -loglevel error -f lavfi -i color=s=640x360:r=24 -t 2 -c:v libx264 -preset ultrafast "$tmp/A.mp4"
+ffmpeg -loglevel error -f lavfi -i color=s=640x360:r=24 -t 30 -c:v libx264 -preset ultrafast "$tmp/B 2.mp4"
+cp "$tmp/B 2.mp4" "$tmp/C 中文.mp4"
+wait_for() {
+    for _ in {1..120}; do
+        if grep -qF "$1" "${2:-$log}" 2>/dev/null; then return; fi
+        kill -0 "$pid" || break
+        sleep 0.1
+    done
+    echo "Timed out waiting for $1"
+    grep -E 'Playing:|Run command:|error|failed' "$log" | cut -c1-150 | tail -20
+    exit 1
+}
+start() {
+    log="$tmp/$1.log"
+    shift
+    ZPLAYER_LOG="$log" "$bin" "$@" &
+    pid=$!
+    wait_for 'playback restart complete'
+    win=$(xdotool search --onlyvisible --name 'zPlayer' | head -1)
+    xdotool windowfocus "$win"
+}
+stop() {
+    xdotool key q
+    wait "$pid"
+    pid=
+}
+
+start first "$tmp/A.mp4" "$tmp/B 2.mp4"
+wait_for "Playing: $tmp/B 2.mp4"
+sleep 0.3
+xdotool key space l
+wait_for 'drag-and-drop=append'
+xdotool key ctrl+l
+wait_for 'C 中文.mp4'
+xdotool key ctrl+shift+s
+list="$tmp/播放列表.m3u8"
+wait_for '#EXTM3U' "$list"
+printf '%s\n' '#EXTM3U' "$tmp/A.mp4" "$tmp/B 2.mp4" "$tmp/B 2.mp4" "$tmp/C 中文.mp4" | diff - "$list"
+# Move the final item up and remove the duplicate without touching playback.
+eval "$(xdotool getwindowgeometry --shell "$win")"
+scale=$(( WIDTH * 1000 / 1100 ))
+if (( scale < 750 )); then scale=750; fi
+if (( scale > WIDTH * 1000 / 660 )); then scale=$(( WIDTH * 1000 / 660 )); fi
+if (( scale > HEIGHT * 1000 / 360 )); then scale=$(( HEIGHT * 1000 / 360 )); fi
+page=$(( (HEIGHT * 1000 / scale - 166) / 47 ))
+if (( page < 4 )); then page=4; fi
+row=$(( HEIGHT / 2 + (87 + 3 * 47 - (126 + page * 47) / 2) * scale / 1000 ))
+click() {
+    xdotool mousemove --window "$win" "$((WIDTH - $1 * scale / 1000))" "$row"
+    sleep 0.15
+    xdotool click 1
+}
+click 137
+wait_for 'Run command: playlist-move'
+click 59
+wait_for 'Run command: playlist-remove'
+mv "$list" "$list.old"
+xdotool key ctrl+shift+s
+wait_for '#EXTM3U' "$list"
+printf '%s\n' '#EXTM3U' "$tmp/A.mp4" "$tmp/B 2.mp4" "$tmp/C 中文.mp4" | diff - "$list"
+xdotool key Escape
+wait_for 'drag-and-drop=replace'
+stop
+start second "$list"
+xdotool key Next
+wait_for "Playing: $tmp/B 2.mp4"
+xdotool key Prior
+wait_for 'Run command: playlist-prev'
+stop

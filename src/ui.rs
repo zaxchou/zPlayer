@@ -1,4 +1,5 @@
 //! A single ASS overlay. Painting registers hit targets at the same coordinates.
+mod queue;
 use crate::mpv::Mpv;
 use std::fmt::Write;
 
@@ -33,6 +34,7 @@ pub enum Action<'a> {
     Key(&'a str),
     Seek(f64),
     Speed(f64),
+    Item(usize, crate::playlist::Edit),
     Track(&'static str, i32),
 }
 #[derive(Clone, Copy)]
@@ -114,6 +116,7 @@ impl Layout {
 
 #[derive(Default)]
 pub struct Ui {
+    pub list: crate::playlist::Playlist,
     pub menu: Menu,
     pub visible: bool,
     pub dragging: bool,
@@ -303,7 +306,13 @@ impl Ui {
         self.path(45, 30, WHITE, 0, "m 0 0 l 12 6 0 12");
         self.left(68, 34, 30, WHITE, "{\\b1}zPlayer");
         for (i, (name, key, active, icon)) in [
-            ("播放", "home", !self.help && !self.settings, SCREEN),
+            (
+                "播放",
+                "home",
+                !self.help && !self.settings && !self.list.open,
+                SCREEN,
+            ),
+            ("播放列表", "playlist", self.list.open, queue::LIST),
             ("快捷键", "help", self.help, KEYS),
             ("设置", "settings", self.settings, SLIDERS),
         ]
@@ -313,7 +322,7 @@ impl Ui {
             let r = if wide {
                 Rect(10, 85 + i as i32 * 55, 176, 48)
             } else {
-                Rect(164 + i as i32 * 86, 13, 84, 42)
+                Rect(156 + i as i32 * 76, 13, 75, 42)
             };
             if active || r.has(self.mouse) {
                 self.panel(r, 8, if active { SELECTED } else { HOVER }, 0);
@@ -330,7 +339,7 @@ impl Ui {
                 self.path(29, r.1 + 14, if active { BLUE } else { c }, 0, icon);
                 self.left(69, r.1 + 24, 23, c, name);
             } else {
-                self.label(r.0 + 42, 34, 21, if active { BLUE } else { c }, name);
+                self.label(r.0 + 37, 34, 19, if active { BLUE } else { c }, name);
             }
             self.targets
                 .push((r, Action::Key(if active { "close" } else { key })));
@@ -341,7 +350,9 @@ impl Ui {
                 41,
                 34,
                 WHITE,
-                if self.help {
+                if self.list.open {
+                    "播放列表"
+                } else if self.help {
                     "快捷键"
                 } else if self.settings {
                     "设置"
@@ -377,7 +388,7 @@ impl Ui {
             self.surface(r, 8);
             self.button(r, "默认播放器   F2", Action::Key("defaults"), false);
         }
-        if !self.help && !self.settings {
+        if !self.help && !self.settings && !self.list.open {
             let cards = wide && h >= 520;
             let bottom = if cards { h - 153 } else { h - 46 };
             let left = rail + 22;
@@ -496,17 +507,19 @@ impl Ui {
             ("前后跳转", "←  →"),
             ("音量", "↑  ↓"),
             ("全屏", "F"),
+            ("播放列表", "L"),
             ("载入字幕", "Ctrl + S"),
             ("切换字幕", "J"),
             ("切换音轨", "A"),
             ("调整倍速", "[   ]"),
             ("播放信息", "I"),
+            ("添加到列表", "Ctrl + L"),
         ]
         .into_iter()
         .enumerate()
         {
-            let x = x - 282 + (i as i32 / 5) * 296;
-            let y = y - 48 + (i as i32 % 5) * 35;
+            let x = x - 282 + (i as i32 / 6) * 296;
+            let y = y - 53 + (i as i32 % 6) * 29;
             self.left(x, y, 21, MUTED, name);
             self.surface(Rect(x + 164, y - 14, 86, 28), 6);
             self.label(x + 207, y, 20, BLUE, key);
@@ -777,9 +790,18 @@ impl Ui {
         };
         self.left(cx + 44, row, if compact { 20 } else { 22 }, WHITE, &stamp);
 
-        if w >= 975 {
+        let slot = tools[0].0 - 52;
+        let list_button = Rect(slot, row - 21, 44, 42);
+        self.targets.push((list_button, Action::Key("playlist")));
+        if list_button.has(self.mouse) {
+            self.panel(list_button, 8, HOVER, 0);
+            self.panel(Rect(slot - 44, h - 219, 132, 38), 8, INK, 0);
+            self.label(slot + 22, h - 200, 21, WHITE, "播放列表");
+        }
+        self.path(slot + 10, row - 10, WHITE, 0, queue::LIST);
+        if w >= 1010 {
             self.button(
-                Rect(tools[0].0 - 145, row - 21, 134, 42),
+                Rect(slot - 126, row - 21, 118, 42),
                 "设置  F4",
                 Action::Key("settings"),
                 self.settings,
@@ -965,7 +987,9 @@ impl Ui {
         } else if self.visible {
             self.controls(m)
         }
-        if self.settings {
+        if self.list.open {
+            self.queue(m);
+        } else if self.settings {
             self.preferences();
         } else if self.help {
             self.shortcuts();

@@ -18,6 +18,25 @@ impl Language {
             "现在退出并安装更新吗？" => {
                 ("現在退出並安裝更新嗎？", "Quit and install the update now?")
             }
+            "播放列表" => ("播放清單", "Playlist"),
+            "添加到列表" => ("新增到清單", "Add to playlist"),
+            "添加" => ("新增", "Add"),
+            "保存列表" => ("儲存清單", "Save list"),
+            "列表已保存" => ("已儲存清單", "Playlist saved"),
+            "请保存为 .m3u8" => ("請儲存為 .m3u8", "Use a .m3u8 filename"),
+            "无法保存列表" => ("無法儲存清單", "Cannot save playlist"),
+            "上一个" => ("上一個", "Previous"),
+            "下一个" => ("下一個", "Next"),
+            "打乱" => ("隨機排序", "Shuffle"),
+            "列表循环" => ("清單循環", "Loop all"),
+            "清除其他" => ("清除其他", "Keep current"),
+            "列表为空" => ("清單為空", "Your playlist is empty"),
+            "拖入视频或点击添加" => {
+                ("拖入影片或點選新增", "Drop videos here or select Add")
+            }
+            "关闭  L" => ("關閉  L", "Close  L"),
+            "已经是第一项" => ("已是第一項", "First video"),
+            "已经是最后一项" => ("已是最後一項", "Last video"),
             "开启" => ("開啟", "On"),
             "关闭" => ("關閉", "Off"),
             "播放" => ("播放", "Play"),

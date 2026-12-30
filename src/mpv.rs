@@ -134,6 +134,7 @@ pub enum Event {
     Loaded,
     Restart,
     Change,
+    QueueChange,
     Action(String),
     #[cfg(windows)]
     Open(String),
@@ -264,7 +265,8 @@ impl Mpv {
             let k = CString::new(key).unwrap();
             self.check(unsafe { (self.observe)(self.ctx, i as u64, k.as_ptr(), format) })?;
         }
-        Ok(())
+        // MPV_FORMAT_NONE sends a change notification without materializing a list.
+        self.check(unsafe { (self.observe)(self.ctx, u64::MAX, c"playlist".as_ptr(), 0) })
     }
 
     pub fn cmd(&self, args: &[&str]) -> Result<(), String> {
@@ -378,6 +380,7 @@ impl Mpv {
                         Event::Other
                     }
                 }
+                22 if ev.userdata == u64::MAX => Event::QueueChange,
                 22 => {
                     self.controls.receive(ev);
                     Event::Change

@@ -50,58 +50,149 @@ pub fn error(msg: &str) {
     eprintln!("{msg}")
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub enum Dialog {
+    Videos,
+    Subtitle,
+    SaveList,
+}
+
+#[cfg(any(windows, test))]
+fn selected_files(buf: &[u16]) -> Vec<String> {
+    // OFN_EXPLORER returns either one absolute path or a directory followed
+    // by individual names. Spaces in any of the components are literal.
+    let mut parts = buf
+        .split(|c| *c == 0)
+        .take_while(|s| !s.is_empty())
+        .map(String::from_utf16_lossy);
+    let Some(base) = parts.next() else {
+        return Vec::new();
+    };
+    let mut names = parts.peekable();
+    if names.peek().is_none() {
+        return vec![base];
+    }
+    let dir = std::path::Path::new(&base);
+    names
+        .map(|name| dir.join(name).to_string_lossy().into_owned())
+        .collect()
+}
+
 #[cfg(windows)]
-pub fn pick(sub: bool, lang: crate::settings::Language) -> Result<Option<String>, String> {
+pub fn pick(mode: Dialog, lang: crate::settings::Language) -> Result<Vec<String>, String> {
     use windows_sys::Win32::UI::Controls::Dialogs::*;
+    let title = lang.tr(match mode {
+        Dialog::Videos => "打开视频",
+        Dialog::Subtitle => "选择字幕",
+        Dialog::SaveList => "保存列表",
+    });
+    let label = wide(title);
     let pattern = VIDEO
         .iter()
         .map(|ext| format!("*{ext}"))
         .collect::<Vec<_>>()
         .join(";");
-    let (title, ext) = if sub {
-        (lang.tr("字幕"), "*.srt;*.ass;*.ssa;*.vtt;*.sub;*.sup;*.idx")
-    } else {
-        (lang.tr("视频"), pattern.as_str())
+    let filter = match mode {
+        Dialog::Videos => wide(&format!(
+            "{} / M3U8\0{pattern};*.m3u8;*.m3u\0{}\0*.*\0",
+            lang.tr("视频"),
+            lang.tr("所有文件")
+        )),
+        Dialog::Subtitle => wide(&format!(
+            "{}\0*.srt;*.ass;*.ssa;*.vtt;*.sub;*.sup;*.idx\0{}\0*.*\0",
+            lang.tr("字幕"),
+            lang.tr("所有文件")
+        )),
+        Dialog::SaveList => wide("M3U8\0*.m3u8\0"),
     };
-    let filter = wide(&format!("{title}\0{ext}\0{}\0*.*\0", lang.tr("所有文件")));
-    let mut file = vec![0u16; 32768];
+    let mut file = vec![
+        0u16;
+        if mode == Dialog::Videos {
+            262144
+        } else {
+            32768
+        }
+    ];
+    let extension = wide("m3u8");
     let mut dialog = OPENFILENAMEW {
         lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
         lpstrFilter: filter.as_ptr(),
+        lpstrTitle: label.as_ptr(),
         lpstrFile: file.as_mut_ptr(),
         nMaxFile: file.len() as u32,
-        Flags: OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER,
+        Flags: OFN_PATHMUSTEXIST
+            | OFN_NOCHANGEDIR
+            | OFN_EXPLORER
+            | match mode {
+                Dialog::Videos => OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT,
+                Dialog::Subtitle => OFN_FILEMUSTEXIST,
+                Dialog::SaveList => OFN_OVERWRITEPROMPT,
+            },
         ..Default::default()
     };
-    // The dialog borrows both UTF-16 buffers for this synchronous call.
-    if unsafe { GetOpenFileNameW(&mut dialog) } == 0 {
+    // Buffers remain alive until the synchronous dialog returns.
+    let ok = if mode == Dialog::SaveList {
+        dialog.lpstrDefExt = extension.as_ptr();
+        unsafe { GetSaveFileNameW(&mut dialog) }
+    } else {
+        unsafe { GetOpenFileNameW(&mut dialog) }
+    };
+    if ok == 0 {
         let code = unsafe { CommDlgExtendedError() };
         return if code == 0 {
-            Ok(None)
+            Ok(Vec::new())
         } else {
-            Err(format!("文件选择失败 ({code})"))
+            Err(format!("{title} ({code})"))
         };
     }
-    let len = file.iter().position(|v| *v == 0).unwrap_or(file.len());
-    Ok(Some(String::from_utf16_lossy(&file[..len])))
+    Ok(selected_files(&file))
 }
 
 #[cfg(not(windows))]
-pub fn pick(sub: bool, lang: crate::settings::Language) -> Result<Option<String>, String> {
-    let title = lang.tr(if sub { "选择字幕" } else { "打开视频" });
-    let out = std::process::Command::new("zenity")
-        .args(["--file-selection", "--title", title])
+pub fn pick(mode: Dialog, lang: crate::settings::Language) -> Result<Vec<String>, String> {
+    let mut cmd = std::process::Command::new("zenity");
+    cmd.arg("--file-selection");
+    let title = match mode {
+        Dialog::Videos => {
+            cmd.args(["--multiple", "--separator=\n"]);
+            "打开视频"
+        }
+        Dialog::Subtitle => "选择字幕",
+        Dialog::SaveList => {
+            cmd.args(["--save", "--confirm-overwrite", "--filename=Playlist.m3u8"]);
+            "保存列表"
+        }
+    };
+    let out = cmd
+        .args(["--title", lang.tr(title)])
         .output()
         .map_err(|_| "请安装 zenity 或将文件拖入窗口")?;
     match out.status.code() {
-        Some(0) => Ok(Some(
-            String::from_utf8_lossy(&out.stdout)
-                .trim_end_matches('\n')
-                .into(),
-        )),
-        Some(1) => Ok(None),
+        Some(0) => Ok(String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .map(str::to_owned)
+            .collect()),
+        Some(1) => Ok(Vec::new()),
         _ => Err("无法打开文件选择器".into()),
     }
+}
+
+#[cfg(test)]
+#[test]
+fn native_file_selection_preserves_spaces_and_unicode() {
+    let multi: Vec<u16> = "Movies 1\0第一幕.mp4\0Part 2.mkv\0\0"
+        .encode_utf16()
+        .collect();
+    let selected = selected_files(&multi);
+    assert_eq!(selected.len(), 2);
+    assert_eq!(
+        std::path::Path::new(&selected[1]),
+        std::path::Path::new("Movies 1").join("Part 2.mkv")
+    );
+    assert_eq!(
+        selected_files(&"片段 1.mkv\0\0".encode_utf16().collect::<Vec<_>>()),
+        ["片段 1.mkv"]
+    );
 }
 
 // Only sample while the performance panel is open. No background polling or monitoring thread.

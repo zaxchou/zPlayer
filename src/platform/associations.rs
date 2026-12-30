@@ -11,7 +11,7 @@ const CAP: &str = r"Software\zplayer\Capabilities";
 const APPS: &str = r"Software\RegisteredApplications";
 const PROG: &str = "zplayer.Video";
 const CLASS: &str = r"Software\Classes\zplayer.Video";
-const APP: &str = r"Software\Classes\Applications\zplayer.exe";
+const APP: &str = r"Software\Classes\Applications\zPlayer.exe";
 const COMMAND: &str = r"shell\open\command";
 
 fn check(code: u32, path: &str) -> Result<(), String> {
@@ -85,7 +85,7 @@ fn update(register: bool) -> Result<(), String> {
     let icon = format!(r#""{exe}",0"#);
     let existing = read(&format!(r"{CLASS}\{COMMAND}"), "")?;
     let application = read(&format!(r"{APP}\{COMMAND}"), "")?;
-    if read(APPS, "zplayer")?.is_some_and(|p| p != CAP)
+    if read(APPS, "zPlayer")?.is_some_and(|p| p != CAP)
         || application
             .as_ref()
             .is_some_and(|s| s != &cmd && Some(s) != existing.as_ref())
@@ -93,13 +93,13 @@ fn update(register: bool) -> Result<(), String> {
         return Err("发现其他同名应用，未修改注册信息。".into());
     }
     if register {
-        set(CLASS, "", "zplayer 视频")?;
+        set(CLASS, "", "zPlayer 视频")?;
         set(&format!(r"{CLASS}\DefaultIcon"), "", &icon)?;
-        set(APP, "FriendlyAppName", "zplayer")?;
+        set(APP, "FriendlyAppName", "zPlayer")?;
         for key in [CLASS, APP] {
             set(&format!(r"{key}\{COMMAND}"), "", &cmd)?;
         }
-        set(CAP, "ApplicationName", "zplayer")?;
+        set(CAP, "ApplicationName", "zPlayer")?;
         set(
             CAP,
             "ApplicationDescription",
@@ -115,15 +115,18 @@ fn update(register: bool) -> Result<(), String> {
                 "",
             )?;
         }
-        set(APPS, "zplayer", CAP)?;
+        set(APPS, "zPlayer", CAP)?;
     } else {
-        if existing.as_ref().is_some_and(|old| old != &cmd) {
-            return Err("另一个目录的 zplayer 已注册，请从该目录取消注册。".into());
+        if existing
+            .as_ref()
+            .is_some_and(|old| !old.eq_ignore_ascii_case(&cmd))
+        {
+            return Err("另一个目录的 zPlayer 已注册，请从该目录取消注册。".into());
         }
         if existing.is_none() && application.is_none() {
             return Ok(());
         }
-        remove(APPS, Some("zplayer"))?;
+        remove(APPS, Some("zPlayer"))?;
         for ext in VIDEO {
             remove(
                 &format!(r"Software\Classes\{ext}\OpenWithProgids"),
@@ -143,7 +146,7 @@ fn update(register: bool) -> Result<(), String> {
 fn defaults() -> Result<(), String> {
     update(true)?;
     for uri in [
-        "ms-settings:defaultapps?registeredAppUser=zplayer",
+        "ms-settings:defaultapps?registeredAppUser=zPlayer",
         "ms-settings:defaultapps",
     ] {
         let result = unsafe {
@@ -160,7 +163,7 @@ fn defaults() -> Result<(), String> {
             return Ok(());
         }
     }
-    Err("已注册。请在 Windows 设置 → 应用 → 默认应用 中搜索 zplayer。".into())
+    Err("已注册。请在 Windows 设置 → 应用 → 默认应用 中搜索 zPlayer。".into())
 }
 
 pub fn cli(arg: &str) -> Option<Result<(), String>> {
@@ -173,9 +176,9 @@ pub fn cli(arg: &str) -> Option<Result<(), String>> {
 }
 
 pub fn manage() -> Result<(), String> {
-    let title = wide("zplayer · 默认播放器");
+    let title = wide("zPlayer · 默认播放器");
     let prompt = wide(
-        "是  —  注册视频格式并打开 Windows 默认应用设置。请搜索 zplayer 并确认需要的格式。\n\n否  —  取消当前用户的 zplayer 注册。\n\n取消  —  保持不变。",
+        "是  —  注册视频格式并打开 Windows 默认应用设置。请搜索 zPlayer 并确认需要的格式。\n\n否  —  取消当前用户的 zPlayer 注册。\n\n取消  —  保持不变。",
     );
     let answer = unsafe {
         MessageBoxW(
@@ -189,7 +192,7 @@ pub fn manage() -> Result<(), String> {
         IDYES => defaults(),
         IDNO => {
             let confirm =
-                wide("请先在 Windows 设置中为需要的格式选择其他播放器。确定取消 zplayer 注册吗？");
+                wide("请先在 Windows 设置中为需要的格式选择其他播放器。确定取消 zPlayer 注册吗？");
             if unsafe {
                 MessageBoxW(
                     null_mut(),

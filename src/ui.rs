@@ -230,7 +230,7 @@ impl Ui {
             "m 2 0 l 27 0 13 21 5 21 15 6 2 6 m 4 24 l 27 24 27 30 0 30",
         );
         self.path(47, 26, WHITE, 0, "m 0 0 l 12 6 0 12");
-        self.left(71, 30, 30, WHITE, "{\\b1}zplayer");
+        self.left(71, 30, 30, WHITE, "{\\b1}zPlayer");
         for (x, name, active) in [(210, "播放", !self.help), (318, "快捷键", self.help)] {
             let r = Rect(x - 48, 4, 96, 56);
             if active {
@@ -401,9 +401,9 @@ impl Ui {
         } = layout;
         let (w, h) = self.size;
         let pos = m.number("time-pos");
-        let duration = m.number("duration");
-        let speed = m.number("speed");
-        let paused = m.yes("pause") || m.yes("eof-reached");
+        let duration = m.controls.duration;
+        let speed = m.controls.speed;
+        let paused = m.controls.paused || m.controls.ended;
         self.panel(Rect(16, h - 116, w - 32, 100), 12, INK, 6);
         self.targets.push((bar, Action::Seek(0.)));
         let played = if duration > 0. {
@@ -462,9 +462,9 @@ impl Ui {
         };
         self.left(cx + 44, row, if compact { 20 } else { 22 }, WHITE, &stamp);
 
-        let muted = m.yes("mute");
+        let muted = m.controls.muted;
         let names = ["mute", "open", "audio", "subs", "speed", "full"];
-        let volume = format!("{:.0}", m.number("volume"));
+        let volume = format!("{:.0}", m.controls.volume);
         let rate = format!("{speed}×");
         let titles = [volume.as_str(), "打开", "音轨", "字幕", &rate, ""];
         let icons = [
@@ -616,8 +616,8 @@ impl Ui {
     pub fn draw(&mut self, m: &Mpv) -> Result<(), String> {
         self.targets.clear();
         self.ass.clear();
-        let w = m.number("osd-width");
-        let h = m.number("osd-height");
+        let w = m.controls.width;
+        let h = m.controls.height;
         if w < 1. || h < 1. {
             return Ok(());
         }

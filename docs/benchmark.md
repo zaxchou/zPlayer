@@ -1,4 +1,4 @@
-# 如何验证 zplayer 的播放性能
+# 如何验证 zPlayer 的播放性能
 
 ## Windows x64
 
@@ -15,7 +15,7 @@ foreach ($file in $videos) {
         try {
             Write-Output "$video  $mode"
             $argsLine = "--measure $mode `"$video`""
-            $p = Start-Process .\zplayer.exe -ArgumentList $argsLine -PassThru -Wait -RedirectStandardOutput $log.FullName
+            $p = Start-Process .\zPlayer.exe -ArgumentList $argsLine -PassThru -Wait -RedirectStandardOutput $log.FullName
             if ($p.ExitCode -ne 0) { Write-Warning "Exit $($p.ExitCode)" }
             Get-Content -LiteralPath $log.FullName
         } finally {

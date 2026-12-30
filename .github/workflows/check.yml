@@ -12,15 +12,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: rustup component add rustfmt clippy
@@ -28,9 +24,46 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
       - run: cargo build --release --locked
-      - name: Exercise libmpv playback
-        if: runner.os == 'Linux'
+      - name: Exercise libmpv and generate short clips
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg libmpv2
           tests/smoke.sh
+          CLIP_SECONDS=2 tests/fixtures.sh clips
+      - uses: actions/upload-artifact@v6
+        with:
+          name: test-clips
+          path: clips/*.mp4
+          compression-level: 0
+          retention-days: 1
+  windows:
+    needs: linux
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup component add clippy
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - uses: actions/download-artifact@v7
+        with:
+          name: test-clips
+          path: clips
+      - name: Verify backend and assemble portable builds
+        run: |
+          curl.exe -fLsS --retry 3 -o backend.7z https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/mpv-dev-x86_64-20261113-git-0b7ed67.7z
+          python tools/package.py target/release/zplayer.exe backend.7z dist
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Expand-Archive -Path (Get-Item dist/*.zip).FullName -DestinationPath portable
+          7z t (Get-Item dist/*.7z).FullName
+      - name: Test packaged Windows binary
+        run: python tests/windows.py portable/zPlayer/zPlayer.exe clips
+      - uses: actions/upload-artifact@v6
+        with:
+          name: zPlayer-Windows-x64
+          path: dist/*
+          compression-level: 0
+          retention-days: 14

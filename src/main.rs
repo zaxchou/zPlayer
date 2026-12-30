@@ -59,7 +59,7 @@ impl Options {
             || (o.headless && !o.probe)
             || (o.measure && o.probe)
         {
-            return Err("zplayer [视频文件] [--sub 字幕文件] [--speed 1.5] [--software] [--probe [--headless]]".into());
+            return Err("zPlayer [视频文件] [--sub 字幕文件] [--speed 1.5] [--software] [--probe [--headless]]".into());
         }
         Ok(o)
     }
@@ -76,7 +76,7 @@ fn setup(o: &Options) -> Result<Mpv, String> {
         ("idle", "yes"),
         ("keep-open", "yes"),
         ("force-window", if o.file.is_some() { "no" } else { "yes" }),
-        ("title", "${?filename:${filename}  ·  }zplayer"),
+        ("title", "${?filename:${filename}  ·  }zPlayer"),
         ("autofit", "85%x85%"),
         ("cache", "auto"),
         ("audio-pitch-correction", "yes"),
@@ -149,20 +149,7 @@ fn setup(o: &Options) -> Result<Mpv, String> {
             include_str!("input.conf"),
             "force",
         ])?;
-        for k in [
-            "osd-width",
-            "osd-height",
-            "pause",
-            "eof-reached",
-            "speed",
-            "sid",
-            "aid",
-            "volume",
-            "mute",
-            "sub-visibility",
-        ] {
-            m.observe(k)?
-        }
+        m.watch_controls()?;
     }
     Ok(m)
 }
@@ -361,7 +348,6 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut refresh = hide;
     let mut dirty = true;
     let mut frame_due = hide;
-    let mut paused = false;
     let mut entering = false;
     let mut starting_file = opts.file.is_some();
     #[cfg(windows)]
@@ -376,8 +362,13 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             ui.visible = false;
             dirty = true;
         }
-        let running = (ui.visible || (ui.info && !cfg!(windows))) && !ui.idle && !paused;
-        if !opts.probe && ((dirty && now >= frame_due) || (running && now >= refresh)) {
+        let running = !entering
+            && (ui.visible || (ui.info && !cfg!(windows)))
+            && !ui.idle
+            && !m.controls.paused
+            && !m.controls.ended;
+        if !entering && !opts.probe && ((dirty && now >= frame_due) || (running && now >= refresh))
+        {
             ui.draw(&m)?;
             dirty = false;
             frame_due = now + Duration::from_millis(33);
@@ -391,7 +382,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         } else {
             None
         };
-        if dirty && !opts.probe {
+        if !entering && dirty && !opts.probe {
             wake = Some(wake.unwrap_or(frame_due).min(frame_due))
         }
         if ui.visible && ui.menu == Menu::Closed {
@@ -485,7 +476,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 return Ok(());
             }
             event @ (Event::Change | Event::Restart) => {
-                if opts.measure && !entering && started.is_some() && m.yes("eof-reached") {
+                if opts.measure && !entering && started.is_some() && m.controls.ended {
                     let played = started.unwrap_or(now).elapsed().as_secs_f64();
                     println!(
                         "play_s={played:.3} duration={} vo_drop={} decoder_drop={} frames={}",
@@ -525,7 +516,6 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     hide = Instant::now() + Duration::from_millis(1800);
                 }
                 if !opts.probe {
-                    paused = m.yes("pause");
                     dirty = true
                 }
             }

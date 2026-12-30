@@ -40,7 +40,7 @@ pub fn error(msg: &str) {
         MessageBoxW(
             std::ptr::null_mut(),
             wide(msg).as_ptr(),
-            wide("zplayer").as_ptr(),
+            wide("zPlayer").as_ptr(),
             MB_ICONERROR,
         );
     }

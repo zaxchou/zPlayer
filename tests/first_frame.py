@@ -52,7 +52,7 @@ def measure(file, binary):
         time.sleep(2.6)
         rss = round(proc.memory_info().rss / 1048576, 1)
         cpu = proc.cpu_percent(3)
-        win = subprocess.check_output(["xdotool", "search", "--name", "zplayer|SwiftPlay"]).strip()
+        win = subprocess.check_output(["xdotool", "search", "--name", "z[Pp]layer|SwiftPlay"]).strip()
         subprocess.run(["xdotool", "windowfocus", win, "key", "q"], check=True)
         app.wait(timeout=4)
         time.sleep(0.1)
@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory() as tmp:
         '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', sample
     ], check=True)
     (folder / 'sample.zh.srt').write_text(
-        '1\n00:00:00,000 --> 00:00:11,800\n中文字幕测试  zplayer\n', encoding='utf-8')
+        '1\n00:00:00,000 --> 00:00:11,800\n中文字幕测试  zPlayer\n', encoding='utf-8')
     config = folder / 'alsa.conf'
     config.write_text('pcm.!default { type null }\n')
     os.environ['ALSA_CONFIG_PATH'] = str(config)

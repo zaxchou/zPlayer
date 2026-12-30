@@ -8,7 +8,7 @@ make_clip() {
     shift 3
     test ! -e "$dir/$name.mp4" || return 0
     ffmpeg -v error -f lavfi -i "testsrc2=size=$size:rate=$rate" -f lavfi -i anullsrc=r=48000 \
-        -t 6 "$@" -c:a aac -movflags +faststart "$dir/$name.part.mp4"
+        -t "${CLIP_SECONDS:-6}" "$@" -c:a aac -movflags +faststart "$dir/$name.part.mp4"
     mv "$dir/$name.part.mp4" "$dir/$name.mp4"
     ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,pix_fmt,nb_frames,bit_rate -of csv "$dir/$name.mp4"
 }

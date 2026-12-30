@@ -48,6 +48,83 @@ struct NodeList {
     keys: *const Str,
 }
 
+// libmpv supplies an initial value and then only sends changes. Never
+// subscribe to time-pos: continuous updates would wake a hidden window.
+const FLAG: c_int = 3;
+const DOUBLE: c_int = 5;
+const WATCHED: &[(&str, c_int)] = &[
+    ("osd-width", DOUBLE),
+    ("osd-height", DOUBLE),
+    ("duration", DOUBLE),
+    ("speed", DOUBLE),
+    ("volume", DOUBLE),
+    ("pause", FLAG),
+    ("eof-reached", FLAG),
+    ("mute", FLAG),
+    ("sid", 0),
+    ("aid", 0),
+    ("sub-visibility", 0),
+];
+
+#[repr(C)]
+struct Property {
+    name: Str,
+    format: c_int,
+    data: Handle,
+}
+
+#[derive(Default)]
+pub struct Controls {
+    pub width: f64,
+    pub height: f64,
+    pub duration: f64,
+    pub speed: f64,
+    pub volume: f64,
+    pub paused: bool,
+    pub ended: bool,
+    pub muted: bool,
+}
+impl Controls {
+    fn update(&mut self, key: &str, value: Option<f64>) {
+        let number = value.unwrap_or(0.);
+        match key {
+            "osd-width" => self.width = number,
+            "osd-height" => self.height = number,
+            "duration" => self.duration = number,
+            "speed" => self.speed = value.unwrap_or(1.),
+            "volume" => self.volume = number,
+            "pause" => self.paused = number != 0.,
+            "eof-reached" => self.ended = number != 0.,
+            "mute" => self.muted = number != 0.,
+            _ => (),
+        }
+    }
+
+    // SAFETY: ev must be an mpv property change from this client's queue,
+    // still valid until the next wait. Unavailable properties have no data.
+    unsafe fn receive(&mut self, ev: &RawEvent) {
+        let Some(&(key, expected)) = WATCHED.get(ev.userdata as usize) else {
+            return;
+        };
+        if expected == 0 || ev.data.is_null() {
+            return;
+        }
+        let p = unsafe { &*ev.data.cast::<Property>() };
+        let value = if p.format != expected || p.data.is_null() {
+            None
+        } else {
+            unsafe {
+                match p.format {
+                    FLAG => Some(*p.data.cast::<c_int>() as f64),
+                    DOUBLE => Some(*p.data.cast::<f64>()),
+                    _ => None,
+                }
+            }
+        };
+        self.update(key, value)
+    }
+}
+
 pub enum Event {
     Idle,
     Shutdown,
@@ -64,6 +141,7 @@ pub enum Event {
 }
 
 pub struct Mpv {
+    pub controls: Controls,
     ctx: Handle,
     destroy: unsafe extern "C" fn(Handle),
     option: unsafe extern "C" fn(Handle, Str, Str) -> c_int,
@@ -125,6 +203,7 @@ impl Mpv {
             }
             let create: unsafe extern "C" fn() -> Handle = symbol!("create");
             let mut api = Self {
+                controls: Controls::default(),
                 ctx: ptr::null_mut(),
                 destroy: symbol!("terminate_destroy"),
                 option: symbol!("set_option_string"),
@@ -176,10 +255,12 @@ impl Mpv {
     pub fn resume(&self, id: u64) -> Result<(), String> {
         self.check(unsafe { (self.hook_continue)(self.ctx, id) })
     }
-    pub fn observe(&self, key: &str) -> Result<(), String> {
-        let k = CString::new(key).unwrap();
-        // MPV_FORMAT_NONE: invalidate only, without allocating property payloads.
-        self.check(unsafe { (self.observe)(self.ctx, 0, k.as_ptr(), 0) })
+    pub fn watch_controls(&self) -> Result<(), String> {
+        for (i, &(key, format)) in WATCHED.iter().enumerate() {
+            let k = CString::new(key).unwrap();
+            self.check(unsafe { (self.observe)(self.ctx, i as u64, k.as_ptr(), format) })?;
+        }
+        Ok(())
     }
 
     pub fn cmd(&self, args: &[&str]) -> Result<(), String> {
@@ -281,7 +362,11 @@ impl Mpv {
                         Event::Other
                     }
                 }
-                17 | 22 | 24 => Event::Change,
+                22 => {
+                    self.controls.receive(ev);
+                    Event::Change
+                }
+                17 | 24 => Event::Change,
                 21 => Event::Restart,
                 25 => Event::Preloaded((*ev.data.cast::<Hook>()).id),
                 _ => Event::Other,
@@ -294,5 +379,40 @@ impl Drop for Mpv {
         if !self.ctx.is_null() {
             unsafe { (self.destroy)(self.ctx) }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cached_controls_handle_unavailable_and_mismatched_properties() {
+        let mut state = Controls::default();
+        let mut v = 1.5_f64;
+        let mut property = Property {
+            name: c"speed".as_ptr(),
+            format: DOUBLE,
+            data: ptr::addr_of_mut!(v).cast(),
+        };
+        let event = RawEvent {
+            id: 22,
+            error: 0,
+            userdata: WATCHED
+                .iter()
+                .position(|(name, _)| *name == "speed")
+                .unwrap() as u64,
+            data: ptr::addr_of_mut!(property).cast(),
+        };
+        unsafe { state.receive(&event) };
+        assert_eq!(state.speed, 1.5);
+        property.format = FLAG;
+        unsafe { state.receive(&event) };
+        assert_eq!(state.speed, 1.);
+        property.format = 0;
+        property.data = ptr::null_mut();
+        unsafe { state.receive(&event) };
+        assert_eq!(state.speed, 1.);
+        assert!(WATCHED.iter().all(|(key, _)| *key != "time-pos"));
     }
 }

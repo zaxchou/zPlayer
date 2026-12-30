@@ -91,7 +91,7 @@ fn threads(pixels: f64, fps: f64, speed: f64) -> &'static str {
     } else if fps * speed > 32. {
         "4"
     } else {
-        "2"
+        "1"
     }
 }
 
@@ -119,7 +119,7 @@ mod tests {
     #[test]
     fn scale_threads_with_decode_work() {
         let hd = 1920. * 1080.;
-        assert_eq!(threads(hd, 30., 1.), "2");
+        assert_eq!(threads(hd, 30., 1.), "1");
         assert_eq!(threads(hd, 30., 2.), "4");
         assert_eq!(threads(hd, 60., 2.), "0");
         assert!(matches!(threads(hd * 4., 24., 1.), "3" | "0"));

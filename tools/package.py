@@ -19,14 +19,14 @@ def build(exe, archive, dest, seven_zip):
     lock = tomllib.loads((ROOT / 'Cargo.lock').read_text(encoding='utf-8'))
     registry = Path(os.getenv('CARGO_HOME', Path.home() / '.cargo')) / 'registry/src'
     version = next(p['version'] for p in lock['package'] if p['name'] == 'zplayer')
-    stem = dest / f'zplayer-{version}-Windows-x64'
+    stem = dest / f'zPlayer-{version}-Windows-x64'
     full, mini = Path(f'{stem}.zip'), Path(f'{stem}-mini.7z')
     dest.mkdir(parents=True, exist_ok=True)
     if full.exists() or mini.exists():
         raise FileExistsError('Choose an empty output directory.')
 
     with tempfile.TemporaryDirectory() as tmp:
-        stage = Path(tmp) / 'zplayer'
+        stage = Path(tmp) / 'zPlayer'
         licenses = stage / 'licenses'
         licenses.mkdir(parents=True)
         subprocess.run([seven_zip, 'x', str(archive), f'-o{tmp}', 'libmpv-2.dll',
@@ -34,9 +34,10 @@ def build(exe, archive, dest, seven_zip):
         shutil.move(Path(tmp) / 'licenses', licenses / 'backend')
         shutil.copyfile(Path(tmp) / 'BUILDINFO.txt', licenses / 'BUILDINFO.txt')
         shutil.copyfile(Path(tmp) / 'libmpv-2.dll', stage / 'libmpv-2.dll')
-        shutil.copyfile(exe, stage / 'zplayer.exe')
+        shutil.copyfile(exe, stage / 'zPlayer.exe')
         for package in lock['package']:
-            if 'source' not in package:
+            # cfg-if is an exclusively Unix dependency of libloading 0.8.9.
+            if 'source' not in package or package['name'] == 'cfg-if':
                 continue
             name, ver = package['name'], package['version']
             folder = next(registry.glob(f'*/{name}-{ver}'))
@@ -51,7 +52,7 @@ def build(exe, archive, dest, seven_zip):
                             ignore=shutil.ignore_patterns('*.otf', '__pycache__', '*.pyc'))
         (stage / 'ui-fonts').mkdir()
         shutil.copyfile(ROOT / 'assets/zplayerUI.otf', stage / 'ui-fonts/zplayerUI.otf')
-        subprocess.run([seven_zip, 'a', '-t7z', '-mx=9', '-mmt=2', str(mini), 'zplayer'],
+        subprocess.run([seven_zip, 'a', '-t7z', '-mx=9', '-mmt=2', str(mini), 'zPlayer'],
                        cwd=tmp, check=True)
         (stage / 'sub-fonts').mkdir()
         shutil.copyfile(ROOT / 'assets/zplayerText.otf', stage / 'sub-fonts/zplayerText.otf')

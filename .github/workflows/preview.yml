@@ -1,0 +1,72 @@
+name: Publish verified preview draft
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful Build and test run on main
+        type: string
+        required: true
+      draft:
+        description: Empty preview release ID targeting the tested commit
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: write
+concurrency: preview-${{ inputs.draft }}
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      RUN: ${{ inputs.run }}
+      DRAFT: ${{ inputs.draft }}
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - id: check
+        name: Require a successful push build and an empty preview for the same revision
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ && "$DRAFT" =~ ^[0-9]+$ ]]
+          revision=$(gh api "repos/$GH_REPO/actions/runs/$RUN" | jq -er '
+            select(.path == ".github/workflows/check.yml" and .head_branch == "main"
+              and .event == "push" and .conclusion == "success") | .head_sha')
+          tag=$(gh api "repos/$GH_REPO/releases/$DRAFT" | jq -er --arg sha "$revision" '
+            select(.draft and .prerelease and .target_commitish == $sha and (.assets|length)==0) | .tag_name')
+          [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-preview\.[0-9]+$ ]]
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.check.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run }}
+          pattern: zPlayer-*
+          merge-multiple: true
+          path: dist
+      - name: Verify uploaded digests before making the preview visible
+        working-directory: dist
+        env:
+          TAG: ${{ steps.check.outputs.tag }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          files=("zplayer_${VERSION}_amd64.deb" "zplayer_${VERSION}_arm64.deb")
+          for arch in x64 arm64; do
+            files+=("zPlayer-$VERSION-Windows-$arch-setup.exe" "zPlayer-$VERSION-Windows-$arch-portable.zip" "zPlayer-$VERSION-Linux-$arch-portable.tar.xz")
+          done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          files+=(SHA256SUMS.txt)
+          gh release upload "$TAG" "${files[@]}"
+          gh api "repos/$GH_REPO/releases/$DRAFT" > remote.json
+          jq -e '.draft and .prerelease and (.assets|length)==9' remote.json
+          for file in "${files[@]}"; do
+            hash=$(sha256sum "$file" | cut -d' ' -f1)
+            jq -e --arg name "$file" --arg hash "sha256:$hash" '
+              any(.assets[]; .name==$name and .state=="uploaded" and .digest==$hash)' remote.json
+          done
+          gh release edit "$TAG" --notes-file "../.github/releases/$VERSION.md" --prerelease --latest=false --draft=false

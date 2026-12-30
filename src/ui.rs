@@ -949,7 +949,7 @@ impl Ui {
         }
     }
 
-    pub fn draw(&mut self, m: &Mpv) -> Result<Duration, String> {
+    pub fn draw(&mut self, m: &mut Mpv) -> Result<Duration, String> {
         let mut refresh = Duration::from_secs(1);
         if !self.visible || !matches!(self.menu, Menu::Audio | Menu::Subs) {
             self.track_menu = None;
@@ -962,6 +962,21 @@ impl Ui {
             return Ok(refresh);
         }
         self.menu_top = None;
+        if self.pixels == (0., 0.) {
+            // Direct playback starts without an overlay. Leave mpv's default
+            // subtitle position and DPI observer untouched until the first UI.
+            if !(self.idle
+                || self.visible
+                || self.list.open
+                || self.settings
+                || self.help
+                || self.info)
+            {
+                return Ok(refresh);
+            }
+            m.watch_display_scale()?;
+            self.sub_pos = 100;
+        }
         let size = logical_size(w, h, m.controls.display_scale, self.idle);
         let resized = self.size != size;
         let viewport_changed = resized || self.pixels != (w, h);

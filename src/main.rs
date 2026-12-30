@@ -775,7 +775,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             && !m.controls.ended;
         if !entering && !opts.probe && ((dirty && now >= frame_due) || (running && now >= refresh))
         {
-            refresh = now + ui.draw(&m)?;
+            refresh = now + ui.draw(&mut m)?;
             dirty = false;
             frame_due = now + Duration::from_millis(if ui.dragging { 16 } else { 33 });
         }

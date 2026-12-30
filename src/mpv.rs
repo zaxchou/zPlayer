@@ -63,7 +63,6 @@ const MAP: c_int = 8;
 const WATCHED: &[(&str, c_int)] = &[
     ("osd-width", DOUBLE),
     ("osd-height", DOUBLE),
-    ("display-hidpi-scale", DOUBLE),
     ("duration", DOUBLE),
     ("speed", DOUBLE),
     ("volume", DOUBLE),
@@ -74,6 +73,7 @@ const WATCHED: &[(&str, c_int)] = &[
     ("aid", 0),
     ("sub-visibility", FLAG),
     ("track-list", 0),
+    ("display-hidpi-scale", DOUBLE),
 ];
 
 #[derive(Default)]
@@ -372,11 +372,25 @@ impl Mpv {
     }
     pub fn watch_controls(&self) -> Result<(), String> {
         for (i, &(key, format)) in WATCHED.iter().enumerate() {
+            if key == "display-hidpi-scale" {
+                continue; // Only needed once an overlay is visible.
+            }
             let k = CString::new(key).unwrap();
             self.check(unsafe { (self.observe)(self.ctx, i as u64, k.as_ptr(), format) })?;
         }
         // MPV_FORMAT_NONE sends a change notification without materializing a list.
         self.check(unsafe { (self.observe)(self.ctx, u64::MAX, c"playlist".as_ptr(), 0) })
+    }
+
+    pub fn watch_display_scale(&mut self) -> Result<(), String> {
+        let key = "display-hidpi-scale";
+        let id = WATCHED.iter().position(|entry| entry.0 == key).unwrap();
+        self.check(unsafe {
+            (self.observe)(self.ctx, id as u64, c"display-hidpi-scale".as_ptr(), DOUBLE)
+        })?;
+        // Seed the very first paint before the initial change event arrives.
+        self.controls.display_scale = self.number(key);
+        Ok(())
     }
 
     pub fn loadfile(&self, path: &str, append: bool) -> Result<(), String> {

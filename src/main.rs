@@ -123,23 +123,13 @@ fn setup(o: &Options) -> Result<Mpv, String> {
         // Avoid probing JACK and SDL for several seconds on hosts without sound.
         m.option("ao", "pipewire,pulse,alsa")?;
     } else if cfg!(windows) {
-        let dir = std::env::current_exe().map_err(|e| e.to_string())?;
-        let fonts = dir.with_file_name("ui-fonts");
-        if fonts.is_dir() {
-            m.option("osd-fonts-dir", &fonts.to_string_lossy())?;
-            m.option("osd-font", "zplayer UI")?;
-        }
-        let subs = dir.with_file_name("sub-fonts");
-        // Prefer installed Chinese fonts. Only load the portable CJK subset
-        // on systems without the standard Microsoft YaHei font.
-        let native = std::env::var_os("WINDIR")
+        // DirectWrite handles fallback, including script-specific system fonts.
+        m.option("osd-font", "Microsoft YaHei UI")?;
+        if std::env::var_os("WINDIR")
             .map(std::path::PathBuf::from)
-            .is_some_and(|root| root.join("Fonts/msyh.ttc").is_file());
-        if native {
+            .is_some_and(|root| root.join("Fonts/msyh.ttc").is_file())
+        {
             m.option("sub-font", "Microsoft YaHei")?;
-        } else if subs.join("zplayerText.otf").is_file() {
-            m.option("sub-font", "zplayer Text")?;
-            m.option("sub-fonts-dir", &subs.to_string_lossy())?;
         }
     }
     if o.measure {

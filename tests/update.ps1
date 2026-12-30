@@ -1,9 +1,10 @@
 # Run in Windows PowerShell 5.1 from the repository root after packaging.
 $ErrorActionPreference = 'Stop'
+$env:ZP_ARCH = 'x64'
 . ./tools/update.ps1
-$zip = (Get-Item dist/*.zip).FullName
+$zip = (Get-Item dist/*-x64-portable.zip).FullName
 $ver = [Diagnostics.FileVersionInfo]::GetVersionInfo((Get-Item target/release/zplayer.exe).FullName).ProductVersion
-$name = 'zPlayer-' + $ver + '-Windows-x64.zip'
+$name = 'zPlayer-' + $ver + '-Windows-x64-portable.zip'
 $hash = (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant()
 $asset = @{ name=$name; digest=('sha256:' + $hash); browser_download_url=('https://github.com/zaxchou/zPlayer/releases/download/v' + $ver + '/' + $name) }
 $release = @{tag_name=('v' + $ver); assets=@($asset)}
@@ -18,6 +19,10 @@ function Assert-Blocked([scriptblock] $action) {
     try { & $action } catch { Write-Host ('Blocked: ' + $_.Exception.Message); return }
     throw 'Unexpected success'
 }
+$arch = 'arm64'
+Assert-Blocked { Select-Update $release '0.1.0' }
+Assert-Blocked { Assert-Machine 'target/release/zplayer.exe' }
+$arch = 'x64'
 $asset.digest = 'sha256:abcd'
 Assert-Blocked { Select-Update $release '0.1.0' }
 $asset.digest = 'sha256:' + $hash
@@ -44,12 +49,8 @@ try {
     if ([IO.File]::ReadAllText($dll) -ne 'previous' -or [IO.File]::ReadAllText($exe) -ne 'original') { throw 'Rollback failed' }
     Install-Archive $archive $hash $base $ver
     if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash target/release/zplayer.exe).Hash) { throw 'Incorrect binary' }
-    if (Test-Path (Join-Path $base 'sub-fonts')) { throw 'Mini changed edition' }
-    [void][IO.Directory]::CreateDirectory((Join-Path $base 'sub-fonts'))
-    $font=Join-Path $base 'sub-fonts\zplayerText.otf'
-    [IO.File]::WriteAllText($font,'old')
-    Install-Archive $archive $hash $base $ver
-    if ((Get-FileHash -LiteralPath $font).Hash -ne (Get-FileHash assets/zplayerText.otf).Hash) { throw 'Standard edition did not update its font' }
+    if (Get-ChildItem $base -File -Recurse -Include *.otf,*.ttf) { throw 'Bundled font' }
+    if (!(Test-Path (Join-Path $base 'licenses.zip'))) { throw 'Missing notices' }
     Write-Host 'Updater checks passed'
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force

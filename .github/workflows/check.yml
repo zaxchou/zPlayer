@@ -4,11 +4,12 @@ on:
     branches: [main]
     paths: ['src/**', 'assets/**', 'tests/**', 'tools/**', 'Cargo.*', 'build.rs', '.github/workflows/check.yml']
   pull_request:
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: check-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -42,37 +43,92 @@ jobs:
           path: clips/*.mp4
           compression-level: 0
           retention-days: 1
+  linux-packages:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build x64 and ARM64 against glibc 2.35
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER: qemu-aarch64 -L /usr/aarch64-linux-gnu
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user desktop-file-utils
+          rustup target add aarch64-unknown-linux-gnu
+          cargo build --release --locked
+          cargo test --locked --target aarch64-unknown-linux-gnu
+          cargo build --release --locked --target aarch64-unknown-linux-gnu
+          desktop-file-validate assets/zplayer.desktop
+          python tools/linux.py target/release/zplayer dist --arch x64
+          python tools/linux.py target/aarch64-unknown-linux-gnu/release/zplayer dist --arch arm64
+          for f in dist/*.deb; do dpkg-deb --info "$f"; done
+          for f in dist/*.tar.xz; do tar -tf "$f"; done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: zPlayer-Linux
+          path: dist/*
   windows:
     needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: rustup component add clippy
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
-      - run: cargo build --release --locked
+      - name: Build native Windows binaries
+        run: |
+          if ('${{ matrix.arch }}' -eq 'arm64') {
+            rustup target add aarch64-pc-windows-msvc
+            cargo build --release --locked --target aarch64-pc-windows-msvc
+          } else {
+            rustup component add clippy
+            cargo clippy --locked --all-targets -- -D warnings
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            cargo test --locked
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            cargo build --release --locked
+          }
+      - name: Assemble portable ZIP and per-user Setup
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
+          $arch = '${{ matrix.arch }}'
+          $cpu = if ($arch -eq 'arm64') { 'aarch64' } else { 'x86_64' }
+          $exe = if ($arch -eq 'arm64') { 'target/aarch64-pc-windows-msvc/release/zplayer.exe' } else { 'target/release/zplayer.exe' }
+          curl.exe -fLsS --retry 3 -o backend.7z "https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/mpv-dev-$cpu-20261113-git-0b7ed67.7z"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $extra = if ($arch -eq 'x64') { @('--legacy') } else { @() }
+          python tools/package.py $exe backend.7z dist --arch $arch --makensis $nsis @extra
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Expand-Archive -Path (Get-Item dist/*-portable.zip).FullName -DestinationPath portable
+          7z t (Get-Item dist/*-setup.exe).FullName
       - uses: actions/download-artifact@v7
+        if: matrix.arch == 'x64'
         with:
           name: test-clips
           path: clips
-      - name: Verify backend and assemble portable builds
-        run: |
-          curl.exe -fLsS --retry 3 -o backend.7z https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/mpv-dev-x86_64-20261113-git-0b7ed67.7z
-          python tools/package.py target/release/zplayer.exe backend.7z dist
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Expand-Archive -Path (Get-Item dist/*.zip).FullName -DestinationPath portable
-          7z t (Get-Item dist/*.7z).FullName
-      - name: Verify portable upgrades and rollback
+      - name: Verify Setup, uninstall, architecture selection and rollback
+        if: matrix.arch == 'x64'
         shell: powershell
-        run: ./tests/update.ps1
+        run: |
+          ./tests/setup.ps1
+          ./tests/update.ps1
       - name: Test packaged Windows binary
+        if: matrix.arch == 'x64'
         run: python tests/windows.py portable/zPlayer/zPlayer.exe clips
       - uses: actions/upload-artifact@v6
         with:
-          name: zPlayer-Windows-x64
+          name: zPlayer-Windows-${{ matrix.arch }}
           path: dist/*
           compression-level: 0
           retention-days: 14

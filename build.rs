@@ -40,7 +40,9 @@ fn main() {
             .arg("assets/windows.rc")
             .status()
     } else {
-        let tool = if cfg!(windows) {
+        let tool = if env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("aarch64") {
+            "aarch64-w64-mingw32-windres"
+        } else if cfg!(windows) {
             "windres"
         } else {
             "x86_64-w64-mingw32-windres"

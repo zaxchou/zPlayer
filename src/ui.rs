@@ -60,7 +60,7 @@ const WHITE: &str = "FCF8F6";
 const MUTED: &str = "BFB4AC";
 const HOVER: &str = "48413B";
 const FONT: &str = if cfg!(windows) {
-    "zplayer UI"
+    "Microsoft YaHei UI"
 } else {
     "Noto Sans CJK SC"
 };

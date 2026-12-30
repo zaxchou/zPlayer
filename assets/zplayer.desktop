@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=zPlayer
+GenericName=Video Player
+GenericName[zh_CN]=视频播放器
+GenericName[zh_TW]=影片播放器
+Exec=zplayer %F
+TryExec=zplayer
+Icon=zplayer
+Terminal=false
+Categories=AudioVideo;Video;Player;
+MimeType=video/mp4;video/x-matroska;video/webm;video/x-msvideo;video/quicktime;video/mpeg;video/x-flv;video/x-ms-wmv;video/ogg;video/mp2t;video/x-m4v;video/3gpp;application/x-mpegurl;audio/x-mpegurl;application/vnd.apple.mpegurl;

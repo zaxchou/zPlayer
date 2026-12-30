@@ -24,6 +24,14 @@ fn helper(mode: &str) -> io::Result<Command> {
             "\nInvoke-ZPlayerUpdate"
         ))
         .env_remove("PSModulePath")
+        .env(
+            "ZP_ARCH",
+            if cfg!(target_arch = "aarch64") {
+                "arm64"
+            } else {
+                "x64"
+            },
+        )
         .env("ZP_CURRENT", env!("CARGO_PKG_VERSION"))
         .env("ZP_MODE", mode)
         .creation_flags(0x08000000) // CREATE_NO_WINDOW

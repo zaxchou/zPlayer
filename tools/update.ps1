@@ -2,6 +2,8 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $repo = 'zaxchou/zPlayer'
+$arch = $env:ZP_ARCH
+if ($arch -notin @('x64','arm64')) { throw 'Unknown player architecture' }
 $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'
 
 # Windows PowerShell launched from another host can inherit a module search
@@ -37,7 +39,10 @@ function Select-Update($release, [version]$current) {
     if ($release.tag_name -cnotmatch '^v([0-9]+\.[0-9]+\.[0-9]+)$') { throw 'Unexpected tag' }
     $version = $Matches[1]
     if ([version]$version -le $current) { return }
-    $name = 'zPlayer-' + $version + '-Windows-x64.zip'
+    $name = 'zPlayer-' + $version + '-Windows-' + $arch + '-portable.zip'
+    if ([version]$version -lt [version]'0.8.0' -and $arch -eq 'x64') {
+        $name = 'zPlayer-' + $version + '-Windows-x64.zip'
+    }
     $items = @($release.assets | Where-Object { $_.name -ceq $name })
     if ($items.Count -ne 1 -or $items[0].digest -cnotmatch '^sha256:([a-f0-9]{64})$') {
         throw 'Expected one Windows archive with a GitHub digest'
@@ -71,6 +76,19 @@ function Save-Update($item, $cache) {
     }
 }
 
+function Assert-Machine($path) {
+    $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($path))
+    try {
+        if ($reader.ReadUInt16() -ne 0x5a4d) { throw 'Missing DOS header' }
+        $reader.BaseStream.Position = 60
+        $reader.BaseStream.Position = $reader.ReadUInt32()
+        $machine = if ($arch -eq 'arm64') { 0xaa64 } else { 0x8664 }
+        if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne $machine) {
+            throw 'Wrong Windows architecture'
+        }
+    } finally { $reader.Dispose() }
+}
+
 function Install-Archive($archive, $hash, $base, $version) {
     # Keep the verified file read-locked through extraction. Move old files on
     # the same volume so a locked DLL or write failure can be rolled back.
@@ -87,17 +105,15 @@ function Install-Archive($archive, $hash, $base, $version) {
         } finally { $stream.Dispose() }
         $root = Join-Path $stage 'zPlayer'
         $root = [IO.Path]::GetFullPath($root)
-        foreach ($file in @('zPlayer.exe','libmpv-2.dll','ui-fonts\zplayerUI.otf','sub-fonts\zplayerText.otf')) {
-            if (![IO.File]::Exists((Join-Path $root $file))) { throw 'Incomplete archive' }
+        foreach ($file in @('zPlayer.exe','libmpv-2.dll')) {
+            Assert-Machine (Join-Path $root $file)
         }
         $exe = Join-Path $root 'zPlayer.exe'
         if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion -ne $version) { throw 'Wrong executable version' }
-        $mini = ![IO.File]::Exists((Join-Path $base 'sub-fonts\zplayerText.otf'))
         $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Force)
         if ($files.Count -lt 4) { throw 'Missing application files' }
         foreach ($file in $files) {
             $relative = $file.FullName.Substring($root.Length + 1)
-            if ($mini -and $relative.StartsWith('sub-fonts\')) { continue }
             $dest = Join-Path $base $relative
             $saved = Join-Path $backup $relative
             $dir = [IO.Path]::GetDirectoryName($dest)
@@ -150,6 +166,11 @@ function Invoke-ZPlayerUpdate {
         if ($parent -and !$parent.WaitForExit(20000)) { throw 'The player is still open' }
         $archive = Join-Path $cache ($env:ZP_HASH + '.zip')
         Install-Archive $archive $env:ZP_HASH $env:ZP_HOME $env:ZP_VERSION
+        # Only refresh an installation owned by this exact path.
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\zPlayer'
+        if ((Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue).InstallLocation -eq $env:ZP_HOME) {
+            Set-ItemProperty -LiteralPath $key -Name DisplayVersion -Value $env:ZP_VERSION -ErrorAction SilentlyContinue
+        }
         Start-Process -FilePath (Join-Path $env:ZP_HOME 'zPlayer.exe') -WorkingDirectory $env:ZP_HOME
         Remove-Item -LiteralPath $archive -ErrorAction SilentlyContinue
     } catch {

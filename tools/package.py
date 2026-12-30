@@ -1,73 +1,104 @@
-"""Assemble both portable editions from a release exe and the pinned backend archive."""
+"""Package one Windows architecture, checking both PE files against the target."""
 import argparse
 import hashlib
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import tempfile
 import tomllib
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-BACKEND = "c774ffc6b8891e3891cfc62550c9553e402881311ee44751f06691e5b869aeaf"
+BACKENDS = {
+    "x64": (0x8664, "c774ffc6b8891e3891cfc62550c9553e402881311ee44751f06691e5b869aeaf"),
+    "arm64": (0xaa64, "85c95ebbc67cc1525c25fdf0cfdd2a8e0fb841c90f2f9315e97eaa73b60bde1c"),
+}
+VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
 
 
-def build(exe, archive, dest, seven_zip):
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != BACKEND:
-        raise ValueError('Unexpected backend archive. See README.md for the exact release.')
-    lock = tomllib.loads((ROOT / 'Cargo.lock').read_text(encoding='utf-8'))
+def check_pe(path, machine):
+    with path.open("rb") as stream:
+        if stream.read(2) != b'MZ':
+            raise ValueError(f'Not a PE file: {path}')
+        stream.seek(60)
+        stream.seek(struct.unpack('<I', stream.read(4))[0])
+        if stream.read(6) != b'PE\0\0' + struct.pack('<H', machine):
+            raise ValueError(f'Unexpected architecture: {path}')
+
+
+def pack_tree(path, base, paths):
+    with ZipFile(path, 'x', ZIP_DEFLATED, compresslevel=9) as out:
+        for item in sorted(paths):
+            if item.is_file():
+                out.write(item, item.relative_to(base))
+
+
+def notices(folder, windows):
     registry = Path(os.getenv('CARGO_HOME', Path.home() / '.cargo')) / 'registry/src'
-    version = next(p['version'] for p in lock['package'] if p['name'] == 'zplayer')
-    stem = dest / f'zPlayer-{version}-Windows-x64'
-    full, mini = Path(f'{stem}.zip'), Path(f'{stem}-mini.7z')
-    dest.mkdir(parents=True, exist_ok=True)
-    if full.exists() or mini.exists():
-        raise FileExistsError('Choose an empty output directory.')
+    lock = tomllib.loads((ROOT / 'Cargo.lock').read_text(encoding='utf-8'))
+    folder.mkdir(parents=True, exist_ok=True)
+    for package in lock['package']:
+        name, ver = package['name'], package['version']
+        if 'source' not in package or (windows and name == 'cfg-if'):
+            continue
+        if not windows and name.startswith('windows-'):
+            continue
+        dep = next(registry.glob(f'*/{name}-{ver}'))
+        notice = next(p for p in dep.iterdir() if p.name.lower() in ('license-mit', 'license'))
+        shutil.copyfile(notice, folder / f'{name}.txt')
 
-    with tempfile.TemporaryDirectory() as tmp:
-        stage = Path(tmp) / 'zPlayer'
-        licenses = stage / 'licenses'
-        licenses.mkdir(parents=True)
+
+def build(exe, archive, dest, arch, seven_zip, makensis, legacy):
+    machine, digest = BACKENDS[arch]
+    check_pe(exe, machine)
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
+        raise ValueError('Unexpected libmpv archive for ' + arch)
+    if legacy and arch != 'x64':
+        raise ValueError('Only x64 clients shipped before 0.8')
+    dest.mkdir(parents=True, exist_ok=True)
+    stem = dest / f'zPlayer-{VERSION}-Windows-{arch}'
+    portable, setup = Path(f'{stem}-portable.zip'), Path(f'{stem}-setup.exe')
+    if portable.exists() or setup.exists() or (legacy and Path(f'{stem}.zip').exists()):
+        raise FileExistsError('Choose an empty output directory.')
+    with tempfile.TemporaryDirectory() as folder:
+        tmp = Path(folder)
+        stage = tmp / 'zPlayer'
+        stage.mkdir()
         subprocess.run([seven_zip, 'x', str(archive), f'-o{tmp}', 'libmpv-2.dll',
                         'BUILDINFO.txt', 'licenses'], check=True)
-        shutil.move(Path(tmp) / 'licenses', licenses / 'backend')
-        shutil.copyfile(Path(tmp) / 'BUILDINFO.txt', licenses / 'BUILDINFO.txt')
-        shutil.copyfile(Path(tmp) / 'libmpv-2.dll', stage / 'libmpv-2.dll')
+        check_pe(tmp / 'libmpv-2.dll', machine)
+        shutil.move(tmp / 'libmpv-2.dll', stage / 'libmpv-2.dll')
         shutil.copyfile(exe, stage / 'zPlayer.exe')
-        for package in lock['package']:
-            # cfg-if is an exclusively Unix dependency of libloading 0.8.9.
-            if 'source' not in package or package['name'] == 'cfg-if':
-                continue
-            name, ver = package['name'], package['version']
-            folder = next(registry.glob(f'*/{name}-{ver}'))
-            notice = next(p for p in folder.iterdir() if p.name.lower() in ('license-mit', 'license'))
-            shutil.copyfile(notice, licenses / f'{name}.txt')
-
-        # Include the buildable Rust source alongside the binary, without duplicating fonts.
-        for name in ['Cargo.toml', 'Cargo.lock', 'build.rs', 'LICENSE']:
-            shutil.copyfile(ROOT / name, stage / name)
-        for folder in ['src', 'tools', 'assets', 'tests']:
-            shutil.copytree(ROOT / folder, stage / folder,
-                            ignore=shutil.ignore_patterns('*.otf', '__pycache__', '*.pyc'))
-        # Keep the offline guide and dependency notices, without the gallery.
+        licenses = tmp / 'licenses'
+        if not licenses.is_dir():
+            raise ValueError("Missing libmpv license notices")
+        shutil.move(tmp / 'BUILDINFO.txt', licenses / 'BUILDINFO.txt')
+        notices(licenses / 'rust', True)
+        shutil.copyfile(ROOT / 'LICENSE', licenses / 'zPlayer.txt')
+        pack_tree(stage / 'licenses.zip', licenses, licenses.rglob('*'))
+        files = [ROOT / name for name in ('Cargo.toml', 'Cargo.lock', 'build.rs', 'LICENSE', 'README.md', 'docs/guide.md')]
+        for name in ['src', 'tools', 'assets', 'tests']:
+            files.extend(p for p in (ROOT / name).rglob('*') if '__pycache__' not in p.parts)
+        pack_tree(stage / 'source.zip', ROOT, files)
         guide = (ROOT / 'docs/guide.md').read_text(encoding='utf-8')
         guide = guide.replace('[快捷键面板](keys.png)', '快捷键面板')
-        homepage = (ROOT / 'README.md').read_text(encoding='utf-8')
-        notes = homepage[homepage.index('## 参考与许可'):]
-        (stage / 'README.md').write_text(
-            guide + '\n[完整文档](https://github.com/zaxchou/zPlayer)\n\n' + notes,
-            encoding='utf-8')
-        (stage / 'ui-fonts').mkdir()
-        shutil.copyfile(ROOT / 'assets/zplayerUI.otf', stage / 'ui-fonts/zplayerUI.otf')
-        subprocess.run([seven_zip, 'a', '-t7z', '-mx=9', '-mmt=2', str(mini), 'zPlayer'],
-                       cwd=tmp, check=True)
-        (stage / 'sub-fonts').mkdir()
-        shutil.copyfile(ROOT / 'assets/zplayerText.otf', stage / 'sub-fonts/zplayerText.otf')
-        with ZipFile(full, 'x', ZIP_DEFLATED, compresslevel=9) as output:
-            for path in sorted(stage.rglob('*')):
-                if path.is_file():
-                    output.write(path, path.relative_to(tmp))
+        home = (ROOT / 'README.md').read_text(encoding='utf-8')
+        (stage / 'README.md').write_text(guide + '\n' + home[home.index('## 参考与许可'):], encoding='utf-8')
+        pack_tree(portable, tmp, stage.iterdir())
+        flag = '/' if os.name == 'nt' else '-'
+        args = dict(VERSION=VERSION, ARCH=arch, OUT=setup, STAGE=stage, ICON=ROOT / 'assets/zplayer.ico')
+        subprocess.run([makensis, flag + 'V2', *[f'{flag}D{k}={v}' for k, v in args.items()],
+                        str(ROOT / 'tools/setup.nsi')], check=True)
+        if legacy:
+            # Old x64 updaters insist that two exact paths exist before installing.
+            # Empty markers replace the old fonts, no font data is distributed.
+            bridge = Path(f'{stem}.zip')
+            shutil.copyfile(portable, bridge)
+            with ZipFile(bridge, 'a') as out:
+                out.writestr('zPlayer/ui-fonts/zplayerUI.otf', b'')
+                out.writestr('zPlayer/sub-fonts/zplayerText.otf', b'')
 
 
 if __name__ == '__main__':
@@ -75,6 +106,10 @@ if __name__ == '__main__':
     parser.add_argument('exe', type=Path)
     parser.add_argument('archive', type=Path)
     parser.add_argument('dest', type=Path)
+    parser.add_argument('--arch', choices=BACKENDS, default='x64')
     parser.add_argument('--seven-zip', default='7z')
+    parser.add_argument('--makensis', default='makensis')
+    parser.add_argument('--legacy', action='store_true')
     args = parser.parse_args()
-    build(args.exe.resolve(), args.archive.resolve(), args.dest.resolve(), args.seven_zip)
+    build(args.exe.resolve(), args.archive.resolve(), args.dest.resolve(),
+          args.arch, args.seven_zip, args.makensis, args.legacy)

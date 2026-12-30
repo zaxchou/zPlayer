@@ -186,6 +186,27 @@ impl Ui {
         }
     }
 
+    // Keep the shadow and outline out of the opaque center. At 4K two
+    // full-size masks behind this panel otherwise consume millions of pixels.
+    fn open_panel(&mut self, panel: Rect) {
+        let Rect(x, y, w, h) = panel;
+        let radius = 18;
+        let top = Rect(x, y, w, 2 * radius);
+        let bottom = Rect(x, y + h - top.3, w, top.3);
+        self.panel(
+            Rect(x, bottom.1 + 3, w, bottom.3),
+            radius,
+            Fixed(0x071933),
+            244,
+        );
+        self.panel(top, radius, Edge, 0);
+        self.panel(bottom, radius, Edge, 0);
+        for side in [x, x + w - 2] {
+            self.panel(Rect(side, y + radius, 2, h - 2 * radius), 0, Edge, 0);
+        }
+        self.panel(panel.inset(1), radius - 1, Surface, 0);
+    }
+
     pub(super) fn home(&mut self) {
         self.navigation();
         let (w, h) = self.size;
@@ -196,7 +217,7 @@ impl Ui {
             let width = w - left - INSET;
             let bottom = if cards { h - 142 } else { h - 46 };
             let panel = Rect(left, 76, width, bottom - 76);
-            self.floating(panel, 18);
+            self.open_panel(panel);
             let x = self.page_center();
             let mid = panel.1 + panel.3 / 2;
             let spacious = panel.3 >= 336 && !self.failure;

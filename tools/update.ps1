@@ -4,6 +4,20 @@ $ProgressPreference = 'SilentlyContinue'
 $repo = 'zaxchou/zPlayer'
 $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'
 
+# Windows PowerShell launched from another host can inherit a module search
+# path without Get-FileHash. Use the system .NET SHA-256 implementation.
+function Get-StreamDigest($stream) {
+    $provider = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        return [BitConverter]::ToString($provider.ComputeHash($stream)).Replace('-','').ToLowerInvariant()
+    } finally { $provider.Dispose() }
+}
+
+function Get-ArchiveDigest($file) {
+    $stream = [IO.File]::OpenRead($file)
+    try { return Get-StreamDigest $stream } finally { $stream.Dispose() }
+}
+
 function Get-StableRelease {
     $api = 'https://api.github.com/repos/' + $repo + '/releases/latest'
     try {
@@ -46,11 +60,11 @@ function Receive-Update($item, $destination) {
 function Save-Update($item, $cache) {
     [void][IO.Directory]::CreateDirectory($cache)
     $dest = Join-Path $cache ($item.Hash + '.zip')
-    if ((Test-Path -LiteralPath $dest) -and (Get-FileHash -LiteralPath $dest).Hash -eq $item.Hash) { return }
+    if ((Test-Path -LiteralPath $dest) -and (Get-ArchiveDigest $dest) -eq $item.Hash) { return }
     $tmp = Join-Path $cache ([IO.Path]::GetRandomFileName())
     try {
         Receive-Update $item $tmp
-        if ((Get-FileHash -LiteralPath $tmp).Hash -ne $item.Hash) { throw 'Incorrect SHA-256' }
+        if ((Get-ArchiveDigest $tmp) -ne $item.Hash) { throw 'Incorrect SHA-256' }
         Move-Item -LiteralPath $tmp -Destination $dest -Force
     } finally {
         if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) }
@@ -68,7 +82,7 @@ function Install-Archive($archive, $hash, $base, $version) {
     try {
         $stream = [IO.File]::OpenRead($archive)
         try {
-            if ((Get-FileHash -InputStream $stream).Hash -ne $hash) { throw 'SHA-256 mismatch' }
+            if ((Get-StreamDigest $stream) -ne $hash) { throw 'SHA-256 mismatch' }
             [IO.Compression.ZipFile]::ExtractToDirectory($archive, $stage)
         } finally { $stream.Dispose() }
         $root = Join-Path $stage 'zPlayer'

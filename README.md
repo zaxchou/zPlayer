@@ -8,7 +8,7 @@
 
 **简体中文**　·　[English](docs/README.en.md)
 
-[![版本](https://img.shields.io/badge/release-0.6.0-147bb3)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![版本](https://img.shields.io/badge/release-0.6.1-147bb3)](https://github.com/zaxchou/zPlayer/releases/latest)
 [![平台](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4)](#快速开始)
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-b55229)](#源码构建)
 [![许可](https://img.shields.io/badge/license-AGPL--3.0-5863b1)](LICENSE)
@@ -43,7 +43,7 @@
 
 **从 0.6.0 开始，Windows 版会自动下载更新。** 启动约一分钟后在后台检查 GitHub Releases，正常情况下每天一次。下载并校验成功后，按 **F5** 确认安装。可在 **F4** 关闭自动下载，或按 **F5** 手动检查。播放时不会自动退出。
 
-0.4 和 0.5 需手动升级一次。私有仓库需要已登录且有仓库读取权限的 GitHub CLI，详见[升级与故障处理](docs/guide.md)。仓库公开后可直接访问 GitHub。
+若 0.6.0 无法通过更新校验，请手动下载 0.6.1。0.4 和 0.5 需手动升级一次。私有仓库需要已登录且有仓库读取权限的 GitHub CLI，详见[升级与故障处理](docs/guide.md)。仓库公开后可直接访问 GitHub。
 
 ## 接着上次看
 

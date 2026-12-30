@@ -23,6 +23,7 @@ fn helper(mode: &str) -> io::Result<Command> {
             include_str!("../tools/update.ps1"),
             "\nInvoke-ZPlayerUpdate"
         ))
+        .env_remove("PSModulePath")
         .env("ZP_CURRENT", env!("CARGO_PKG_VERSION"))
         .env("ZP_MODE", mode)
         .creation_flags(0x08000000) // CREATE_NO_WINDOW
@@ -238,9 +239,50 @@ fn fetch_published_release() {
         String::from_utf8_lossy(&output.stderr)
     );
     let (version, hash) = receipt(&output.stdout).expect("GitHub release digest");
-    assert_eq!(version, env!("CARGO_PKG_VERSION"));
+    if std::env::var_os("ZP_PRE_RELEASE").is_none() {
+        assert_eq!(version, env!("CARGO_PKG_VERSION"));
+    }
+    println!("Downloaded and verified zPlayer {version} from GitHub Releases");
     let path = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap())
         .join("zPlayer/updates")
         .join(format!("{hash}.zip"));
     assert!(path.metadata().unwrap().len() > 1_000_000);
+    let sandbox = std::env::temp_dir().join(format!("zPlayer-install-test-{}", std::process::id()));
+    std::fs::create_dir(&sandbox).unwrap();
+    let exe = sandbox.join("zPlayer.exe");
+    std::fs::write(&exe, b"previous").unwrap();
+    let log = sandbox.join("test.log");
+    let mut child = helper("install")
+        .unwrap()
+        .env_remove("GH_TOKEN")
+        .env_remove("GITHUB_TOKEN")
+        .env("ZP_HOME", &sandbox)
+        .env("ZP_PARENT", "2147483000")
+        .env("ZP_VERSION", &version)
+        .env("ZP_HASH", &hash)
+        .env("ZPLAYER_LOG", &log)
+        .env("APPDATA", &sandbox)
+        .spawn()
+        .unwrap();
+    for _ in 0..120 {
+        if child.try_wait().unwrap().is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    if child.try_wait().unwrap().is_none() {
+        let _ = child.kill();
+        panic!("Install timed out");
+    }
+    assert!(child.wait().unwrap().success());
+    assert!(exe.metadata().unwrap().len() > 100_000);
+    assert!(!path.exists());
+    for _ in 0..50 {
+        if log.exists() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    assert!(log.exists(), "Expected the new player to start");
+    println!("Installed and restarted zPlayer {version} in a disposable directory");
 }

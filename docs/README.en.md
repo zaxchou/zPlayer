@@ -8,7 +8,7 @@
 
 [简体中文](../README.md)　·　**English**
 
-[![Release](https://img.shields.io/badge/release-0.6.0-147bb3)](../CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-0.6.1-147bb3)](../CHANGELOG.md)
 ![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-5863b1)](../LICENSE)
 
@@ -28,7 +28,7 @@
 
 Starting with 0.6.0, Windows checks GitHub Releases about a minute after launch and then daily. It automatically downloads newer stable builds and checks the SHA-256 digest supplied by GitHub. Press **F5** to check manually or confirm installation when the update is ready. Turn off automatic downloads in **F4**. Installation closes the player, rechecks the archive, replaces the packaged files and restarts the player. Both editions use the standard ZIP. Mini skips the extra subtitle font.
 
-Upgrade manually once from 0.4 or 0.5. Use a dedicated writable folder and close other instances before installing. Private releases require the official GitHub CLI installed in its default Windows location and signed in with read access to the repository. Public releases use the GitHub API directly. The Windows PowerShell helper runs under your account. The player does not send video paths or playback history.
+Upgrade manually once from 0.4 or 0.5, or if 0.6.0 cannot verify the download. Use a dedicated writable folder and close other instances before installing. Private releases require the official GitHub CLI installed in its default Windows location and signed in with read access to the repository. Public releases use the GitHub API directly. The Windows PowerShell helper runs under your account. The player does not send video paths or playback history.
 
 ## Pick up where you left off
 

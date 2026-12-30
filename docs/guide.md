@@ -25,7 +25,7 @@
 
 ## Windows 更新 · F5
 
-0.6.0 起支持便携版自动下载更新。0.4、0.5 需要从 [Releases](https://github.com/zaxchou/zPlayer/releases/latest) 手动升级一次。完整解压到独立、可写的目录。保留 zPlayer.exe 的文件名和目录结构，不要将个人文件放进程序的源码、字体和依赖目录。
+0.6.0 起支持便携版自动下载更新。建议使用 0.6.1 或更新版本。0.4、0.5 以及更新校验失败的 0.6.0 需要从 [Releases](https://github.com/zaxchou/zPlayer/releases/latest) 手动升级一次。完整解压到独立、可写的目录。保留 zPlayer.exe 的文件名和目录结构，不要将个人文件放进程序的源码、字体和依赖目录。
 
 1. 启动约 60 秒后在后台检查 GitHub 最新正式版。已是最新版时 24 小时后再检查，失败时 6 小时后重试。F4 可关闭后续自动检查，F5 可立即检查。自动检查仅在运行期间调度，无常驻服务。
 2. 有新版本时自动下载官方标准 ZIP 到 `%LOCALAPPDATA%\zPlayer\updates`，对照 GitHub Releases API 的 SHA-256 摘要校验。已有同一份完好缓存就复用。忽略草稿、预发布和旧版本。

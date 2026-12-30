@@ -31,6 +31,12 @@ jobs:
           if ($ver -ne $env:VERSION) { throw 'Version mismatch' }
           "revision=$ref" >> $env:GITHUB_OUTPUT
       - run: cargo test --locked
+      - name: Verify upgrade from a previous version before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PROMPT_DISABLED: 1
+          ZP_PRE_RELEASE: 1
+        run: cargo test --locked fetch_published_release -- --ignored --nocapture
       - run: cargo build --release --locked
       - name: Assemble, verify and hash both editions
         run: |
@@ -80,4 +86,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_PROMPT_DISABLED: 1
-        run: cargo test --locked fetch_published_release -- --ignored
+        run: cargo test --locked fetch_published_release -- --ignored --nocapture

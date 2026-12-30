@@ -13,11 +13,15 @@ public static class Viewport {
     [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     public static void Resize(IntPtr w, int x, int y) {
         Rect a, b;
-        if (!GetWindowRect(w, out a) || !GetClientRect(w, out b) ||
-            !SetWindowPos(w, IntPtr.Zero, 0, 0, x+a.right-a.left-b.right, y+a.bottom-a.top-b.bottom, 4))
-            throw new Exception("Resize failed");
-        if (!GetClientRect(w, out b) || b.right != x || b.bottom != y)
-            throw new Exception("Unexpected client size " + b.right + "x" + b.bottom);
+        for (int i=0; i<6; i++) {
+            if (!GetWindowRect(w, out a) || !GetClientRect(w, out b) ||
+                !SetWindowPos(w, IntPtr.Zero, 0, 0, x+a.right-a.left-b.right, y+a.bottom-a.top-b.bottom, 4))
+                throw new Exception("Resize failed");
+            System.Threading.Thread.Sleep(100);
+            if (GetClientRect(w, out b) && b.right == x && b.bottom == y) return;
+            Console.WriteLine("Requested {0}x{1}, received {2}x{3}",x,y,b.right,b.bottom);
+        }
+        throw new Exception("Could not obtain requested client size");
     }
 }
 '@
@@ -27,7 +31,7 @@ New-Item -ItemType Directory -Force "$env:APPDATA/zPlayer" | Out-Null
 $bins = @{'0.8.1' = 'baseline/zPlayer/zPlayer.exe'; 'candidate' = 'candidate/zPlayer.exe'}
 $rows = @()
 function Measure-Window($build) {
-    $sizes = @()
+    $finished = $false
     $env:ZPLAYER_LOG = Join-Path $env:RUNNER_TEMP "display-$build.log"
     $app = Start-Process -FilePath (Resolve-Path $bins[$build]).Path -PassThru
     try {
@@ -59,6 +63,7 @@ function Measure-Window($build) {
         $app.Refresh()
         $idle = $app.TotalProcessorTime.TotalMilliseconds - $before
         if ($app.HasExited) { throw 'Window closed during test' }
+        $finished = $true
         return [ordered]@{
             resize_cpu_ms = $resize
             resize_peak_MiB = $peak / 1MB
@@ -72,9 +77,11 @@ function Measure-Window($build) {
             if (!$app.WaitForExit(5000)) { $app.Kill(); $app.WaitForExit() }
         }
         $log = Get-Content $env:ZPLAYER_LOG -Raw
-        foreach ($size in $sizes) {
+        $log -split "
+" | Where-Object { $_ -match 'Window size:|DPI detected' } | ForEach-Object { Write-Host $_ }
+        if ($finished) { foreach ($size in $sizes) {
             if (!$log.Contains("Window size: $size ")) { throw "Missing output size $size" }
-        }
+        } }
         Remove-Item Env:ZPLAYER_LOG
     }
 }

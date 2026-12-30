@@ -591,18 +591,6 @@ impl Ui {
             if paused { icons::PLAY } else { icons::PAUSE },
         );
         let compact = layout.compact;
-        let muted_color = self.color(MUTED);
-        let stamp = if compact && duration >= 3600. {
-            clock(pos)
-        } else {
-            format!(
-                "{}  {{\\1c&H{muted_color}&}}/  {}",
-                clock(pos),
-                clock(duration)
-            )
-        };
-        self.left(cx + 44, row, if compact { 20 } else { 22 }, WHITE, &stamp);
-
         let muted = m.controls.muted;
         let volume = format!("{:.0}", m.controls.volume);
         let rate = format!("{speed}×");
@@ -655,24 +643,46 @@ impl Ui {
             } else if compact || title.is_empty() {
                 self.icon(middle, row, color, icon);
                 if hovered {
-                    tip = Some((middle, hint));
+                    tip = Some(hint);
                 }
             } else {
                 self.icon(middle - 24, row, color, icon);
                 self.label(middle + 16, row, 21, color, title);
             }
         }
-        if let Some((middle, hint)) = tip {
+        // Keep hover hints inside the toolbar, out of the subtitle area.
+        // On narrow windows borrow the timestamp slot until the pointer leaves.
+        let mut show_time = true;
+        if let Some(hint) = tip {
             if self.menu == Menu::Closed
                 && !self.dragging
                 && !self.settings
                 && !self.help
                 && !self.list.open
             {
-                let x = middle.min(w - 94);
-                self.surface(Rect(x - 78, h - 164, 156, 38), 9);
-                self.label(x, h - 145, 20, WHITE, hint);
+                let hint_left = layout.settings.0 - 116;
+                show_time = hint_left >= if compact { 220 } else { 290 };
+                self.left(
+                    if show_time { hint_left } else { cx + 44 },
+                    row,
+                    20,
+                    BLUE,
+                    hint,
+                );
             }
+        }
+        if show_time {
+            let muted_color = self.color(MUTED);
+            let stamp = if compact && duration >= 3600. {
+                clock(pos)
+            } else {
+                format!(
+                    "{}  {{\\1c&H{muted_color}&}}/  {}",
+                    clock(pos),
+                    clock(duration)
+                )
+            };
+            self.left(cx + 44, row, if compact { 20 } else { 22 }, WHITE, &stamp);
         }
         match self.menu {
             Menu::Closed => (),

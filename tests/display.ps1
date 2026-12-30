@@ -11,6 +11,19 @@ public static class Viewport {
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w, IntPtr z, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr w);
     [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr w, int index);
+    [DllImport("user32.dll")] static extern int SetWindowLongW(IntPtr w, int index, int value);
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+    public static void Borderless(IntPtr w) {
+        // Hosted desktops can be only 1024x768. Overlapped windows are
+        // constrained by SM_CXMAXTRACK. Use a borderless popup for both test
+        // processes so the swap chain can extend outside the physical desktop.
+        Console.WriteLine("Desktop {0}x{1}", GetSystemMetrics(0), GetSystemMetrics(1));
+        int style = GetWindowLongW(w, -16);
+        int popup = (style & ~0x00cf0000) | unchecked((int)0x80000000);
+        if (SetWindowLongW(w, -16, popup) == 0 || !SetWindowPos(w, IntPtr.Zero, 0, 0, 640, 360, 0x24))
+            throw new Exception("Cannot configure test viewport");
+    }
     public static void Resize(IntPtr w, int x, int y) {
         Rect a, b;
         for (int i=0; i<6; i++) {
@@ -45,6 +58,7 @@ function Measure-Window($build) {
         if ($hwnd -eq [IntPtr]::Zero) { throw 'Missing window' }
         $dpi = [Viewport]::GetDpiForWindow($hwnd)
         Write-Host "$build DPI=$dpi"
+        [Viewport]::Borderless($hwnd)
         Start-Sleep -Milliseconds 900
         $app.Refresh()
         $startCpu = $app.TotalProcessorTime.TotalMilliseconds
@@ -77,11 +91,12 @@ function Measure-Window($build) {
             if (!$app.WaitForExit(5000)) { $app.Kill(); $app.WaitForExit() }
         }
         $log = Get-Content $env:ZPLAYER_LOG -Raw
-        $log -split "
-" | Where-Object { $_ -match 'Window size:|DPI detected' } | ForEach-Object { Write-Host $_ }
-        if ($finished) { foreach ($size in $sizes) {
-            if (!$log.Contains("Window size: $size ")) { throw "Missing output size $size" }
-        } }
+        $log -split '\n' | Where-Object { $_ -match 'Window size:|DPI detected' } | ForEach-Object { Write-Host $_ }
+        if ($finished) {
+            foreach ($size in $sizes) {
+                if (!$log.Contains("Window size: $size ")) { throw "Missing output size $size" }
+            }
+        }
         Remove-Item Env:ZPLAYER_LOG
     }
 }

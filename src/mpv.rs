@@ -1,0 +1,259 @@
+//! Small, single-threaded binding for the libmpv 2.x client API.
+//! No mpv pointer or borrowed event data escapes this module.
+use libloading::Library;
+use std::ffi::{CStr, CString, c_char, c_int, c_void};
+use std::ptr;
+
+type Handle = *mut c_void;
+type Str = *const c_char;
+
+#[repr(C)]
+struct RawEvent {
+    id: c_int,
+    error: c_int,
+    userdata: u64,
+    data: Handle,
+}
+#[repr(C)]
+struct Message {
+    count: c_int,
+    args: *const Str,
+}
+#[repr(C)]
+struct EndFile {
+    reason: c_int,
+    error: c_int,
+}
+
+#[repr(C)]
+union Value {
+    int64: i64,
+    list: *const NodeList,
+    double: f64,
+}
+#[repr(C)]
+struct Node {
+    value: Value,
+    format: c_int,
+}
+#[repr(C)]
+struct NodeList {
+    count: c_int,
+    values: *const Node,
+    keys: *const Str,
+}
+
+pub enum Event {
+    Idle,
+    Shutdown,
+    Start,
+    Loaded,
+    Restart,
+    Change,
+    Action(String),
+    Failed(String),
+    Other,
+}
+
+pub struct Mpv {
+    ctx: Handle,
+    destroy: unsafe extern "C" fn(Handle),
+    option: unsafe extern "C" fn(Handle, Str, Str) -> c_int,
+    init: unsafe extern "C" fn(Handle) -> c_int,
+    command: unsafe extern "C" fn(Handle, *const Str) -> c_int,
+    get: unsafe extern "C" fn(Handle, Str) -> *mut c_char,
+    get_property: unsafe extern "C" fn(Handle, Str, c_int, *mut Node) -> c_int,
+    free_node: unsafe extern "C" fn(*mut Node),
+    free: unsafe extern "C" fn(Handle),
+    error: unsafe extern "C" fn(c_int) -> Str,
+    observe: unsafe extern "C" fn(Handle, u64, Str, c_int) -> c_int,
+    wait: unsafe extern "C" fn(Handle, f64) -> *const RawEvent,
+    _library: Library,
+}
+
+#[cfg(windows)]
+fn library() -> Result<Library, String> {
+    use windows_sys::Win32::System::LibraryLoader::{
+        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32,
+    };
+    let path = std::env::current_exe()
+        .map_err(|e| e.to_string())?
+        .with_file_name("libmpv-2.dll");
+    // Resolve dependencies only from our distribution or System32, never the movie's folder.
+    unsafe {
+        libloading::os::windows::Library::load_with_flags(
+            &path,
+            LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32,
+        )
+    }
+    .map(Into::into)
+    .map_err(|e| format!("无法加载 {}，请完整解压播放器。\n{e}", path.display()))
+}
+
+#[cfg(not(windows))]
+fn library() -> Result<Library, String> {
+    unsafe { Library::new("libmpv.so.2") }.map_err(|e| format!("请安装 libmpv2\n{e}"))
+}
+
+impl Mpv {
+    pub fn new() -> Result<Self, String> {
+        let lib = library()?;
+        // SAFETY: typed symbols follow mpv/client.h. The library lives through destroy().
+        unsafe {
+            macro_rules! symbol {
+                ($name:literal) => {
+                    *lib.get(concat!("mpv_", $name, "\0").as_bytes())
+                        .map_err(|e| e.to_string())?
+                };
+            }
+            let version: unsafe extern "C" fn() -> std::ffi::c_ulong =
+                symbol!("client_api_version");
+            if version() >> 16 != 2 {
+                return Err("需要 libmpv 2.x 客户端接口".into());
+            }
+            let create: unsafe extern "C" fn() -> Handle = symbol!("create");
+            let mut api = Self {
+                ctx: ptr::null_mut(),
+                destroy: symbol!("terminate_destroy"),
+                option: symbol!("set_option_string"),
+                init: symbol!("initialize"),
+                command: symbol!("command"),
+                get: symbol!("get_property_string"),
+                get_property: symbol!("get_property"),
+                free_node: symbol!("free_node_contents"),
+                free: symbol!("free"),
+                error: symbol!("error_string"),
+                observe: symbol!("observe_property"),
+                wait: symbol!("wait_event"),
+                _library: lib,
+            };
+            api.ctx = create();
+            if api.ctx.is_null() {
+                return Err("无法创建播放引擎".into());
+            }
+            Ok(api)
+        }
+    }
+
+    fn check(&self, code: c_int) -> Result<(), String> {
+        if code >= 0 {
+            Ok(())
+        } else {
+            Err(unsafe { CStr::from_ptr((self.error)(code)) }
+                .to_string_lossy()
+                .into_owned())
+        }
+    }
+
+    pub fn option(&self, key: &str, value: &str) -> Result<(), String> {
+        let k = CString::new(key).unwrap();
+        let v = CString::new(value).map_err(|e| e.to_string())?;
+        self.check(unsafe { (self.option)(self.ctx, k.as_ptr(), v.as_ptr()) })
+            .map_err(|e| format!("{key}={value}: {e}"))
+    }
+    pub fn initialize(&self) -> Result<(), String> {
+        self.check(unsafe { (self.init)(self.ctx) })
+    }
+    pub fn observe(&self, key: &str) -> Result<(), String> {
+        let k = CString::new(key).unwrap();
+        // MPV_FORMAT_NONE: invalidate only, without allocating property payloads.
+        self.check(unsafe { (self.observe)(self.ctx, 0, k.as_ptr(), 0) })
+    }
+
+    pub fn cmd(&self, args: &[&str]) -> Result<(), String> {
+        let strings = args
+            .iter()
+            .map(|s| CString::new(*s))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+        let mut pointers: Vec<_> = strings.iter().map(|s| s.as_ptr()).collect();
+        pointers.push(ptr::null());
+        self.check(unsafe { (self.command)(self.ctx, pointers.as_ptr()) })
+            .map_err(|e| format!("{}: {e}", args[0]))
+    }
+    pub fn get(&self, key: &str) -> String {
+        let key = CString::new(key).unwrap();
+        unsafe {
+            let s = (self.get)(self.ctx, key.as_ptr());
+            if s.is_null() {
+                return String::new();
+            }
+            let value = CStr::from_ptr(s).to_string_lossy().into_owned();
+            (self.free)(s.cast());
+            value
+        }
+    }
+    pub fn pointer(&self) -> (f64, f64) {
+        let mut point = (-1., -1.);
+        let mut node = std::mem::MaybeUninit::<Node>::uninit();
+        // mouse-pos is a node map. Some 2.x clients do not expose its keys
+        // as strings. Read only tagged integers and release the complete map.
+        unsafe {
+            if (self.get_property)(self.ctx, c"mouse-pos".as_ptr(), 6, node.as_mut_ptr()) < 0 {
+                return point;
+            }
+            let mut node = node.assume_init();
+            if node.format == 8 {
+                let list = &*node.value.list;
+                for i in 0..list.count as usize {
+                    let value = &*list.values.add(i);
+                    if value.format == 4 {
+                        match CStr::from_ptr(*list.keys.add(i)).to_bytes() {
+                            b"x" => point.0 = value.value.int64 as f64,
+                            b"y" => point.1 = value.value.int64 as f64,
+                            _ => (),
+                        }
+                    }
+                }
+            }
+            (self.free_node)(&mut node);
+        }
+        point
+    }
+    pub fn number(&self, key: &str) -> f64 {
+        self.get(key).parse().unwrap_or_default()
+    }
+    pub fn yes(&self, key: &str) -> bool {
+        self.get(key) == "yes"
+    }
+
+    pub fn wait(&mut self, seconds: f64) -> Event {
+        // mpv_wait_event always returns a valid event. Data is owned by mpv
+        // until the next wait; copy only the fields we use before returning.
+        unsafe {
+            let ev = &*(self.wait)(self.ctx, seconds);
+            match ev.id {
+                0 => Event::Idle,
+                1 => Event::Shutdown,
+                6 => Event::Start,
+                7 => {
+                    let end = &*ev.data.cast::<EndFile>();
+                    if end.reason == 4 {
+                        Event::Failed(self.check(end.error).err().unwrap_or_default())
+                    } else {
+                        Event::Other
+                    }
+                }
+                8 => Event::Loaded,
+                16 => {
+                    let msg = &*ev.data.cast::<Message>();
+                    if msg.count == 1 {
+                        Event::Action(CStr::from_ptr(*msg.args).to_string_lossy().into_owned())
+                    } else {
+                        Event::Other
+                    }
+                }
+                17 | 22 | 24 => Event::Change,
+                21 => Event::Restart,
+                _ => Event::Other,
+            }
+        }
+    }
+}
+impl Drop for Mpv {
+    fn drop(&mut self) {
+        if !self.ctx.is_null() {
+            unsafe { (self.destroy)(self.ctx) }
+        }
+    }
+}

@@ -24,13 +24,16 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
       - run: cargo build --release --locked
-      - name: Exercise libmpv and generate short clips
+      - name: Install libmpv and test dependencies
         run: |
-          sudo apt-get update -qq
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=15 update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg libmpv2 xvfb xauth xdotool
-          tests/smoke.sh
-          xvfb-run -a tests/resume.sh
-          CLIP_SECONDS=2 tests/fixtures.sh clips
+      - name: Verify audio, subtitles and playback speed
+        run: timeout 90s tests/smoke.sh
+      - name: Verify seek, resume and restart after EOF
+        run: timeout -k 5s 60s xvfb-run -a tests/resume.sh
+      - name: Generate 1080p, 4K and 8K samples
+        run: CLIP_SECONDS=2 tests/fixtures.sh clips
       - uses: actions/upload-artifact@v6
         with:
           name: test-clips

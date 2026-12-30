@@ -40,6 +40,7 @@ foreach ($file in $videos) {
 ```sh
 cargo build --release --locked
 tests/smoke.sh
+xvfb-run -a tests/resume.sh
 tests/fixtures.sh /tmp/zplayer-fixtures
 xvfb-run -a -s "-screen 0 1366x768x24" python3 tests/resolutions.py /tmp/zplayer-fixtures
 xvfb-run -a -s "-screen 0 1366x768x24" python3 tests/first_frame.py
@@ -71,3 +72,11 @@ Windows 的 `--quality` 可恢复库默认缩放。比较画质时请使用同�
 - [各 20 次仅测首帧](benchmarks/startup-20.txt)沿用相同像素采样和交替顺序，检测到图案后直接退出，省略 RSS、CPU 采样。中位数 254 → 275 ms。
 - [Linux 整段播放](benchmarks/resolutions-04.csv)使用五段 6 秒短片，每段一次。未附带字幕。丢帧结果会受系统负载影响。
 - [Windows Server 2025 原始结果](benchmarks/windows-server-2025.txt)来自 [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52734285359)。每段短片为 2 秒，先无窗口检查分辨率和音轨，再运行有窗口测试。所有样片均为软件解码。虚拟机没有验证实际 D3D11VA 加速，8K 两段视频分别需要 10.25 和 11.35 秒才能播完。
+
+## 0.5.0 预览版记录
+
+测试版本对应提交 `e4b68d8`。测试使用独立的配置目录。`--probe` 和 `--measure` 跳过个人设置、续播和历史写入，避免重复播放时从片中开始。
+
+- [六轮交替启动](benchmarks/first-frame-05.txt)使用与 0.3 相同的带字幕 1080p 测试图和屏幕采样方法。`v030` 为 0.3.0，`target/release/zplayer` 为 0.5.0。该脚本关闭续播和音量记忆，只测从头播放。每轮启动一个新进程，保留文件系统缓存。
+- [Linux 整段播放](benchmarks/resolutions-05.csv)使用相同的 5 个 6 秒样片，各播放一次。窗口缩小显示，未模拟硬件加速。
+- [续播回归测试](../tests/resume.sh)使用单独的虚拟屏幕和配置目录，启用续播，将跳转设置为 3 秒，暂停后快进一次并退出，检查第二次打开的位置，播完后再打开验证从零开始。

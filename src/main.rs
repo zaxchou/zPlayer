@@ -566,13 +566,9 @@ impl Ui {
                 "move" => {
                     self.pointer(m);
                     let now = Instant::now();
-                    if self.preview_at.is_none_or(|at| now >= at) {
-                        self.preview_at = Some(now + self.seeks.drag_interval());
-                        let _ = m.cmd(&[
-                            "seek",
-                            &self.seek_percent().to_string(),
-                            "absolute-percent+keyframes",
-                        ]);
+                    if let Some(percent) = self.drag_preview(now) {
+                        let _ =
+                            m.cmd(&["seek", &percent.to_string(), "absolute-percent+keyframes"]);
                     }
                     return Ok(());
                 }
@@ -604,6 +600,7 @@ impl Ui {
                 if matches!(self.hit(), Some(Action::Seek(_))) && m.controls.duration > 0. {
                     self.dragging = true;
                     self.preview_at = None;
+                    self.preview_percent = None;
                 }
             }
             "cancel-button" => (),

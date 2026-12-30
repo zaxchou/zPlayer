@@ -1,0 +1,76 @@
+"""Drive a paused 240 s clip under Xvfb and verify the resulting mpv commands."""
+import os
+from pathlib import Path
+import re
+import subprocess as sp
+import sys
+import tempfile
+import time
+
+
+def check(binary, clip, work):
+    log = work / 'mpv.log'
+    prefs = work / 'zPlayer'
+    prefs.mkdir()
+    (prefs / 'settings.ini').write_text('resume=false\nauto_update=false\n')
+    proc = sp.Popen([binary, clip], env=dict(os.environ, XDG_CONFIG_HOME=str(work),
+                                             ZPLAYER_LOG=str(log)))
+
+    def wait(pattern, start=0):
+        end = time.monotonic() + 10
+        data = ''
+        while time.monotonic() < end and proc.poll() is None:
+            if log.exists():
+                data = log.read_bytes()[start:].decode(errors='replace')
+                if match := re.search(pattern, data):
+                    return match
+            time.sleep(.03)
+        raise RuntimeError(f'Expected {pattern}, last events {data[-1100:]}')
+
+    def x(*args):
+        sp.run(['xdotool', *map(str, args)], timeout=6, check=True)
+
+    def move(xpos, ypos):
+        x('mousemove', '--window', win, xpos, ypos)
+        time.sleep(.2)
+
+    try:
+        wait('playback restart complete')
+        win = sp.check_output(['xdotool', 'search', '--onlyvisible', '--pid', str(proc.pid)],
+                              text=True).splitlines()[0]
+        x('windowfocus', win, 'windowsize', win, 1100, 680, 'key', 'space')
+        wait('Set property: pause -> 1')
+        time.sleep(.5)
+        start = log.stat().st_size
+        for xpos in [140, 328]:
+            move(xpos, 628)
+            x('click', 1)
+            time.sleep(.3)
+        move(295, 584)
+        x('mousedown', 1)
+        time.sleep(.2)
+        move(550, 584)
+        wait('absolute-percent[+]keyframes', start)
+        move(550, 575)
+        move(805, 584)
+        before_release = log.stat().st_size
+        x('mouseup', 1)
+        wait('Set property: time-pos=180', before_release)
+        wait(r'playback restart complete @ 180\.0', before_release)
+        data = log.read_bytes()[start:].decode(errors='replace')
+        previews = data.count('absolute-percent+keyframes')
+        if previews != 2 or 'Set property: pause' in data:
+            raise RuntimeError(f'Unexpected preview count {previews} or accidental pause toggle')
+        print('Toolbar stayed paused, two distinct previews, released at 180 s')
+        x('key', 'q')
+        if proc.wait(timeout=8):
+            raise RuntimeError('Exit failed')
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+        proc.wait(timeout=6)
+
+
+if __name__ == '__main__':
+    with tempfile.TemporaryDirectory() as folder:
+        check(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(folder))

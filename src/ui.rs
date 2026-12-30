@@ -159,6 +159,7 @@ pub struct Ui {
     pub remaining: bool,
     pub seeks: crate::seek::Seeks,
     pub preview_at: Option<std::time::Instant>,
+    pub preview_percent: Option<f64>,
     skin: OnceCell<skin::Skin>,
     pub prefs: crate::settings::Settings,
     pub settings: bool,
@@ -246,16 +247,40 @@ impl Ui {
             .find(|(r, _)| r.has(self.mouse))
             .map(|&(r, a)| {
                 if matches!(a, Action::Seek(_)) {
-                    Action::Seek(100. * (self.mouse.0 - r.0) as f64 / r.2 as f64)
+                    Action::Seek(self.percent_on(r))
                 } else {
                     a
                 }
             })
     }
-    pub fn seek_percent(&self) -> f64 {
-        let bar = Layout::new(self.size).bar;
-        (100. * f64::from(self.mouse.0 - bar.0) / f64::from(bar.2.max(1))).clamp(0., 100.)
+    // Retain physical pixel precision for long films at high DPI. Rounding
+    // to logical coordinates first can lose several seconds per pointer step.
+    fn percent_on(&self, bar: Rect) -> f64 {
+        let x = if self.pixels.0 > 0. {
+            self.pointer_pixels.0 * f64::from(self.size.0) / self.pixels.0
+        } else {
+            f64::from(self.mouse.0)
+        };
+        (100. * (x - f64::from(bar.0)) / f64::from(bar.2.max(1))).clamp(0., 100.)
     }
+
+    pub fn seek_percent(&self) -> f64 {
+        self.percent_on(Layout::new(self.size).bar)
+    }
+
+    pub fn drag_preview(&mut self, now: std::time::Instant) -> Option<f64> {
+        if self.preview_at.is_some_and(|at| now < at) {
+            return None;
+        }
+        let percent = self.seek_percent();
+        if self.preview_percent == Some(percent) {
+            return None;
+        }
+        self.preview_at = Some(now + self.seeks.drag_interval());
+        self.preview_percent = Some(percent);
+        Some(percent)
+    }
+
     pub fn pointer(&mut self, m: &Mpv) {
         self.pointer_pixels = m.pointer();
         self.map_pointer();
@@ -273,8 +298,12 @@ impl Ui {
     }
     pub fn hover(&mut self, m: &Mpv) -> bool {
         let previous = self.mouse;
+        let previous_x = self.pointer_pixels.0;
         self.pointer(m);
         self.hover_changed(previous)
+            || (previous == self.mouse
+                && previous_x != self.pointer_pixels.0
+                && matches!(self.hit(), Some(Action::Seek(_))))
     }
 
     fn hover_changed(&self, previous: (i32, i32)) -> bool {
@@ -927,18 +956,18 @@ impl Ui {
             );
             self.panel(Rect(tools[1].0 - 4, row - 11, 1, 22), 0, Edge, 0);
         }
-        self.targets.push((bar, Action::Seek(0.)));
+        let seekable = duration.is_finite() && duration > 0.;
+        if seekable {
+            self.targets.push((bar, Action::Seek(0.)));
+        }
         let played = if duration > 0. {
             (bar.2 as f64 * (pos / duration).clamp(0., 1.)) as i32
         } else {
             0
         };
         let track_y = bar.1 + bar.3 / 2;
-        let thick = if self.dragging || bar.has(self.mouse) {
-            6
-        } else {
-            4
-        };
+        let hot = seekable && (self.dragging || bar.has(self.mouse));
+        let thick = if hot { 6 } else { 4 };
         self.panel(
             Rect(bar.0, track_y - thick / 2, bar.2, thick),
             thick / 2,
@@ -953,16 +982,12 @@ impl Ui {
                 0,
             )
         }
-        let radius = if self.dragging || bar.has(self.mouse) {
-            9
-        } else {
-            7
-        };
+        let radius = if hot { 9 } else { 7 };
         self.circle(bar.0 + played, track_y, radius + 2, Surface);
         self.circle(bar.0 + played, track_y, radius, Accent);
         // Keep the seek preview within the existing overlay and clear of
         // subtitles. Never query the decoder for a hover position.
-        let preview = (self.dragging || bar.has(self.mouse)) && self.menu == Menu::Closed;
+        let preview = hot && self.menu == Menu::Closed;
         if preview && !self.dragging {
             self.circle(self.mouse.0, track_y, 4, Muted);
         }
@@ -1534,6 +1559,37 @@ mod tests {
     fn metadata_cannot_inject_ass_events() {
         let title = plain("{\\an2}Title\n\\N");
         assert!(!title.contains(['{', '}', '\n', '\\']));
+    }
+
+    #[test]
+    fn drag_keeps_subpixel_precision_and_skips_duplicate_keyframes() {
+        let mut ui = Ui {
+            size: (1100, 620),
+            pixels: (3300., 1860.),
+            pointer_pixels: (1650., 1572.),
+            ..Default::default()
+        };
+        let bar = Layout::new(ui.size).bar;
+        ui.targets.push((bar, Action::Seek(0.)));
+        ui.map_pointer();
+        let now = std::time::Instant::now();
+        assert_eq!(ui.drag_preview(now), Some(50.));
+        let next = now + ui.seeks.drag_interval();
+        ui.pointer_pixels.1 += 1.;
+        ui.map_pointer();
+        assert_eq!(ui.drag_preview(next), None);
+        ui.pointer_pixels.0 += 1.;
+        ui.map_pointer();
+        assert_eq!(ui.mouse.0, 550);
+        assert_eq!(ui.drag_preview(now), None);
+        let precise = ui.seek_percent();
+        assert!((precise - (50. + 100. / 3060.)).abs() < 1e-9);
+        assert_eq!(ui.hit(), Some(Action::Seek(precise)));
+        assert_eq!(ui.drag_preview(next), Some(precise));
+        for (x, expected) in [(-1., 0.), (3300., 100.)] {
+            ui.pointer_pixels.0 = x;
+            assert_eq!(ui.seek_percent(), expected);
+        }
     }
 
     #[test]

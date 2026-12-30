@@ -17,21 +17,30 @@ use windows_sys::Win32::{
 
 // mpv creates the visible HWND on its own thread with libmpv's stock
 // class icon. Override both icon sizes for this process's playback window.
-pub fn apply_icon() -> bool {
+pub fn player_window() -> HWND {
     let class = wide("mpv");
     unsafe {
         let mut hwnd = null_mut();
         loop {
             hwnd = FindWindowExW(null_mut(), hwnd, class.as_ptr(), null());
             if hwnd.is_null() {
-                return false;
+                return hwnd;
             }
             let mut pid = 0;
             GetWindowThreadProcessId(hwnd, &mut pid);
             if pid == GetCurrentProcessId() {
-                break;
+                return hwnd;
             }
         }
+    }
+}
+
+pub fn apply_icon() -> bool {
+    let hwnd = player_window();
+    if hwnd.is_null() {
+        return false;
+    }
+    unsafe {
         let module = GetModuleHandleW(null());
         let dpi = windows_sys::Win32::UI::HiDpi::GetDpiForWindow(hwnd);
         for (kind, metric) in [(ICON_BIG, SM_CXICON), (ICON_SMALL, SM_CXSMICON)] {

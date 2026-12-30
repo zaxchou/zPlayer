@@ -17,29 +17,26 @@ impl Ui {
         };
         let y = (h - height) / 2 + if self.idle { 18 } else { 0 };
         let sheet = Rect(x, y, 616, height);
-        self.floating(sheet, 16);
-        self.targets.push((sheet, Action::Key("close")));
+        self.sheet_header(sheet, icons::TEXT_BULLET_LIST_LTR, "播放列表", "playlist");
         self.list.refresh(m, page as usize);
         let n = self.list.count;
         let current = self.list.current;
-        self.icon(x + 34, y + 32, Accent, icons::TEXT_BULLET_LIST_LTR);
-        self.left(x + 60, y + 32, 25, Text, "播放列表");
         let label = if let Some(i) = current {
             format!("{} / {n}", i + 1)
         } else {
             n.to_string()
         };
-        self.panel(Rect(x + 150, y + 18, 104, 28), 14, Canvas, 0);
-        self.label(x + 202, y + 32, 18, Muted, &label);
+        self.panel(Rect(x + 172, y + 14, 104, 28), 14, Canvas, 0);
+        self.label(x + 224, y + 28, 18, Muted, &label);
         if n > 0 {
             self.button(
-                Rect(x + 286, y + 12, 117, 40),
+                Rect(x + 313, y + 10, 117, 36),
                 "保存列表",
                 Action::Key("save-list"),
                 false,
             );
         }
-        let add = Rect(x + 411, y + 12, 96, 40);
+        let add = Rect(x + 442, y + 10, 96, 36);
         self.targets.push((add, Action::Key("append")));
         self.panel(
             add,
@@ -51,15 +48,8 @@ impl Ui {
             },
             0,
         );
-        self.icon(x + 434, y + 32, OnAccent, icons::ADD);
-        self.label(x + 472, y + 32, 22, OnAccent, "添加");
-        self.button(
-            Rect(x + 514, y + 12, 94, 40),
-            "关闭  L",
-            Action::Key("playlist"),
-            false,
-        );
-        self.panel(Rect(x + 16, y + 61, 584, 1), 0, Edge, 0);
+        self.icon(x + 465, y + 28, OnAccent, icons::ADD);
+        self.label(x + 503, y + 28, 22, OnAccent, "添加");
         if n == 0 {
             let mid = y + height / 2;
             self.panel(Rect(x + 282, mid - 65, 52, 52), 16, Selected, 0);

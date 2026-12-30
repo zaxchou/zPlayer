@@ -122,6 +122,7 @@ pub fn pick(mode: Dialog, lang: crate::settings::Language) -> Result<Vec<String>
     ];
     let extension = wide("m3u8");
     let mut dialog = OPENFILENAMEW {
+        hwndOwner: instance::player_window(),
         lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
         lpstrFilter: filter.as_ptr(),
         lpstrTitle: label.as_ptr(),

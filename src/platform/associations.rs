@@ -186,7 +186,7 @@ fn update(register: bool) -> Result<(), String> {
     Ok(())
 }
 
-fn defaults() -> Result<(), String> {
+pub fn defaults() -> Result<(), String> {
     update(true)?;
     for uri in [
         "ms-settings:defaultapps?registeredAppUser=zPlayer",
@@ -209,46 +209,15 @@ fn defaults() -> Result<(), String> {
     Err("已添加视频和音乐格式。请在 Windows 设置 → 应用 → 默认应用 中搜索 zPlayer。".into())
 }
 
+pub fn unregister() -> Result<(), String> {
+    update(false)
+}
+
 pub fn cli(arg: &str) -> Option<Result<(), String>> {
     match arg {
         "--register" => Some(update(true)),
-        "--unregister" => Some(update(false)),
+        "--unregister" => Some(unregister()),
         "--defaults" => Some(defaults()),
         _ => None,
-    }
-}
-
-pub fn manage(lang: crate::settings::Language) -> Result<(), String> {
-    let title = wide(lang.tr("zPlayer · 关联格式"));
-    let prompt = wide(lang.tr("将 zPlayer 加入视频和音乐播放器候选列表？\n\n是  —  添加或修复关联格式并打开 Windows 设置。请分别在「视频播放器」和「音乐播放器」中选择 zPlayer，或搜索 zPlayer 按扩展名选择。\n\n否  —  移除 zPlayer 的格式关联。\n取消  —  保持不变。"));
-    let answer = unsafe {
-        MessageBoxW(
-            null_mut(),
-            prompt.as_ptr(),
-            title.as_ptr(),
-            MB_YESNOCANCEL | MB_ICONQUESTION | MB_SETFOREGROUND,
-        )
-    };
-    match answer {
-        IDYES => defaults(),
-        IDNO => {
-            let confirm =
-                wide(lang.tr(
-                    "请先在 Windows 中选择其他默认播放器。确定移除 zPlayer 的视频和音乐关联吗？",
-                ));
-            if unsafe {
-                MessageBoxW(
-                    null_mut(),
-                    confirm.as_ptr(),
-                    title.as_ptr(),
-                    MB_OKCANCEL | MB_DEFBUTTON2,
-                )
-            } == IDOK
-            {
-                update(false)?;
-            }
-            Ok(())
-        }
-        _ => Ok(()),
     }
 }

@@ -28,9 +28,13 @@ impl Language {
                 "新版已下載，按 F5 安裝",
                 "Update ready. Press F5 to install",
             ),
-            "现在退出并安装更新吗？" => {
-                ("現在退出並安裝更新嗎？", "Quit and install the update now?")
-            }
+            "更新已就绪" => ("更新已就緒", "Update ready"),
+            "安装会中断当前播放，完成后自动重启 zPlayer。" => (
+                "安裝會中斷目前播放，完成後自動重啟 zPlayer。",
+                "Playback will stop and zPlayer will restart.",
+            ),
+            "安装并重启" => ("安裝並重啟", "Install & restart"),
+            "稍后" => ("稍後", "Later"),
             "播放列表" => ("播放清單", "Playlist"),
             "添加到列表" => ("新增到清單", "Add to playlist"),
             "添加" => ("新增", "Add"),
@@ -48,7 +52,6 @@ impl Language {
                 "拖入檔案或點選新增",
                 "Drop video or music here or select Add",
             ),
-            "关闭  L" => ("關閉  L", "Close  L"),
             "已经是第一项" => ("已是第一項", "First item"),
             "已经是最后一项" => ("已是最後一項", "Last item"),
             "播放" => ("播放", "Play"),
@@ -63,9 +66,7 @@ impl Language {
                 "Cannot play this file. Try another file.",
             ),
             "就绪" => ("就緒", "Ready"),
-            "{\\b1}快捷键与设置" => ("{\\b1}快捷鍵與設定", "{\\b1}Keyboard shortcuts"),
-            "关闭  F1" => ("關閉  F1", "Close  F1"),
-            "关闭  F4" => ("關閉  F4", "Close  F4"),
+            "键盘快捷键" => ("鍵盤快速鍵", "Keyboard shortcuts"),
             "播放 / 暂停" => ("播放 / 暫停", "Play / pause"),
             "前后跳转" => ("前後跳轉", "Seek"),
             "音量" => ("音量", "Volume"),
@@ -122,17 +123,42 @@ impl Language {
             "选择字幕" => ("選擇字幕", "Select subtitles"),
             "所有文件" => ("所有檔案", "All files"),
             "视频和音乐" => ("影片與音樂", "Video and music"),
-            "zPlayer · 关联格式" => ("zPlayer · 關聯格式", "zPlayer · File associations"),
-            "请先在 Windows 中选择其他默认播放器。确定移除 zPlayer 的视频和音乐关联吗？" => {
+            "让 zPlayer 出现在视频和音乐播放器列表中。" => (
+                "讓 zPlayer 出現在影片與音樂播放器清單中。",
+                "Add zPlayer as a video and music player.",
+            ),
+            "添加后，请在 Windows 默认应用中选择 zPlayer。" => (
+                "新增後，請在 Windows 預設應用程式中選擇 zPlayer。",
+                "Then select zPlayer in Windows Default apps.",
+            ),
+            "移除关联？" => ("移除關聯？", "Remove file associations?"),
+            "zPlayer 将从视频和音乐播放器列表中移除。" => (
+                "zPlayer 將從影片與音樂播放器清單中移除。",
+                "Remove zPlayer from video and music choices.",
+            ),
+            "请先在 Windows 中选择其他默认播放器。" => (
+                "請先在 Windows 中選擇其他預設播放器。",
+                "Choose another default player in Windows first.",
+            ),
+            "添加或修复" => ("新增或修復", "Add or repair"),
+            "移除关联" => ("移除關聯", "Remove"),
+            "确认移除" => ("確認移除", "Remove"),
+            "已移除关联" => ("已移除關聯", "File associations removed"),
+            "取消" => ("取消", "Cancel"),
+            "关闭" => ("關閉", "Close"),
+            "未能完成操作" => ("無法完成操作", "Could not complete action"),
+            "发现其他同名应用，未修改关联格式。" => (
+                "已有同名應用程式，未修改關聯。",
+                "Another app uses this name. No changes made.",
+            ),
+            "请从已关联格式的 zPlayer 目录中取消关联。" => (
+                "請從原來設定關聯的 zPlayer 目錄中取消關聯。",
+                "Remove associations from the original zPlayer folder.",
+            ),
+            "已添加视频和音乐格式。请在 Windows 设置 → 应用 → 默认应用 中搜索 zPlayer。" => {
                 (
-                    "請先在 Windows 選擇其他預設播放器。確定移除 zPlayer 的影片與音樂關聯嗎？",
-                    "Choose other defaults in Windows first. Remove zPlayer's video and music associations?",
-                )
-            }
-            "将 zPlayer 加入视频和音乐播放器候选列表？\n\n是  —  添加或修复关联格式并打开 Windows 设置。请分别在「视频播放器」和「音乐播放器」中选择 zPlayer，或搜索 zPlayer 按扩展名选择。\n\n否  —  移除 zPlayer 的格式关联。\n取消  —  保持不变。" => {
-                (
-                    "將 zPlayer 加入影片與音樂播放器候選清單？\n\n是 — 新增或修復關聯格式，開啟 Windows 設定。請分別選擇影片與音樂播放器，或搜尋 zPlayer 依副檔名設定。\n\n否 — 移除 zPlayer 的格式關聯。\n取消 — 保持不變。",
-                    "Add zPlayer to your video and music player choices?\n\nYes — Add or repair file types and open Windows Settings. Choose zPlayer under Video player and Music player, or search for zPlayer to select individual extensions.\n\nNo — Remove zPlayer's file associations.\nCancel — Make no changes.",
+                    "已新增格式。請在 Windows 預設應用程式中搜尋 zPlayer。",
+                    "Formats added. Find zPlayer in Windows Default apps.",
                 )
             }
             _ => return text,

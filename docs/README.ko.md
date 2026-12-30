@@ -24,7 +24,7 @@
 
 [SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/SHA256SUMS.txt)
 
-Windows에서는 현재 사용자용으로 설치하거나 ZIP 전체를 풀고 `libmpv-2.dll`과 같은 폴더의 `zPlayer.exe`를 실행합니다. 업데이트 후 **F2**를 누르고 예를 선택한 다음 Windows 기본 앱에서 음악과 동영상 플레이어를 각각 지정하세요. Windows 파일은 서명되지 않았으므로 체크섬을 확인하세요.
+Windows에서는 현재 사용자용으로 설치하거나 ZIP 전체를 풀고 `libmpv-2.dll`과 같은 폴더의 `zPlayer.exe`를 실행합니다. 업데이트 후 **F2**를 누르고 **Add or repair**(0.8.2에서는 **예**)를 선택한 다음 Windows 기본 앱에서 음악과 동영상 플레이어를 각각 지정하세요. Windows 파일은 서명되지 않았으므로 체크섬을 확인하세요.
 
 F4에서 종료 시 목록 지우기를 끄면 로컬 파일 경로가 저장되며 다음 실행 시 자동 재생 없이 목록이 복원됩니다.
 

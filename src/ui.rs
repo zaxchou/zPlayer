@@ -1,6 +1,10 @@
 //! A single ASS overlay. Painting registers hit targets at the same coordinates.
 mod home;
 mod icons;
+#[cfg(windows)]
+mod prompt;
+#[cfg(windows)]
+pub use prompt::Prompt;
 mod queue;
 mod skin;
 use crate::mpv::Mpv;
@@ -162,6 +166,8 @@ pub struct Ui {
     pub idle: bool,
     pub failure: bool,
     pub help: bool,
+    #[cfg(windows)]
+    dialog: Option<prompt::Dialog>,
     pub info: bool,
     #[cfg(windows)]
     pub resources: Option<(f64, f64)>,
@@ -222,6 +228,16 @@ fn plain(s: &str) -> String {
 }
 
 impl Ui {
+    pub fn modal_open(&self) -> bool {
+        #[cfg(windows)]
+        {
+            self.dialog.is_some()
+        }
+        #[cfg(not(windows))]
+        {
+            false
+        }
+    }
     pub fn hit(&self) -> Option<Action<'static>> {
         self.targets
             .iter()
@@ -265,7 +281,7 @@ impl Ui {
             return false;
         }
         // Playlist rows also highlight the space between their individual buttons.
-        self.list.open
+        (self.list.open && !self.modal_open())
             || self.targets.iter().any(|&(rect, action)| {
                 let over = rect.has(self.mouse);
                 over != rect.has(previous)
@@ -291,6 +307,18 @@ impl Ui {
 
     fn color(&self, color: Paint) -> u32 {
         // libass encodes colors as BBGGRR.
+        // Dim the underlying UI in place. An extra viewport-sized ASS mask
+        // can expand the OSD texture by tens of MiB on high-DPI screens.
+        #[cfg(windows)]
+        let color = if self.modal_open() {
+            self.blend(
+                color,
+                Fixed(0x070E20),
+                if self.prefs.light { 31 } else { 53 },
+            )
+        } else {
+            color
+        };
         self.rgb(color).swap_bytes() >> 8
     }
 
@@ -397,23 +425,36 @@ impl Ui {
         self.surface(r, radius);
     }
 
+    fn heading(&mut self, x: i32, y: i32, title: &str) {
+        let text = self.prefs.lang.tr(title);
+        self.left(x, y, 26, Text, &format!("{{\\b1}}{text}"));
+    }
+    fn dismiss(&mut self, cx: i32, cy: i32, action: &'static str) {
+        let r = Rect(cx - 19, cy - 19, 38, 38);
+        self.targets.push((r, Action::Key(action)));
+        let hot = r.has(self.mouse);
+        if hot {
+            self.panel(r, 8, Hover, 0);
+        }
+        self.icon(cx, cy, if hot { Text } else { Muted }, icons::DISMISS);
+    }
+    fn sheet_header(&mut self, panel: Rect, icon: &str, title: &str, action: &'static str) {
+        let y = panel.1 + 28;
+        self.floating(panel, 16);
+        self.targets.push((panel, Action::Key("close")));
+        self.icon(panel.0 + 38, y, Accent, icon);
+        self.heading(panel.0 + 62, y, title);
+        self.dismiss(panel.0 + panel.2 - 36, y, action);
+        self.panel(Rect(panel.0 + 26, y + 27, panel.2 - 52, 1), 0, Edge, 0);
+    }
+
     fn shortcuts(&mut self) {
         let x = self.page_center();
         let pitch = ((self.size.1 - if self.idle { 236 } else { 136 }) / 6).clamp(29, 46);
         let extra = (pitch - 29) * 6;
         let y = (self.size.1 - extra) / 2 + if self.idle { 14 } else { 0 } - 20;
         let panel = Rect(x - 308, y - 122, 616, 284 + extra);
-        self.floating(panel, 16);
-        self.targets.push((panel, Action::Key("close")));
-        self.icon(x - 270, y - 94, Accent, icons::KEYBOARD);
-        self.left(x - 246, y - 94, 24, Text, "{\\b1}快捷键与设置");
-        self.button(
-            Rect(x + 174, y - 115, 120, 42),
-            "关闭  F1",
-            Action::Key("help"),
-            false,
-        );
-        self.panel(Rect(x - 282, y - 70, 564, 1), 0, Hover, 0);
+        self.sheet_header(panel, icons::KEYBOARD, "键盘快捷键", "help");
         for (i, (name, key)) in [
             ("打开文件", "Ctrl + O"),
             ("播放 / 暂停", "Space"),
@@ -440,7 +481,7 @@ impl Ui {
         let y = y + extra;
         let row = Rect(x - 293, y + 113, 586, 42);
         self.targets.push((row, Action::Key("keyboard-toolbar")));
-        self.panel(Rect(x - 282, y + 111, 564, 1), 0, Hover, 0);
+        self.panel(Rect(x - 282, y + 111, 564, 1), 0, Edge, 0);
         if row.has(self.mouse) {
             self.panel(row, 8, Hover, 0);
         }
@@ -486,12 +527,9 @@ impl Ui {
         let panel = Rect(x - 308, top, 616, height);
         let header = top + 28;
         let row_y = |row: i32| top + 56 + pitch * row + pitch / 2;
-        self.floating(panel, 16);
-        self.targets.push((panel, Action::Key("close")));
-        self.icon(x - 270, header, Accent, icons::SETTINGS);
-        self.left(x - 246, header, 25, Text, "设置");
-        let skin_button = Rect(x - 25, header - 18, 140, 36);
-        let reload = Rect(x + 119, header - 18, 64, 36);
+        self.sheet_header(panel, icons::SETTINGS, "设置", "settings");
+        let skin_button = Rect(x + 16, header - 18, 140, 36);
+        let reload = Rect(x + 160, header - 18, 64, 36);
         for (r, action, icon, label) in [
             (skin_button, "edit-skin", icons::COLOR, "配色文件"),
             (reload, "reload-skin", icons::ARROW_SYNC, "F6"),
@@ -503,13 +541,6 @@ impl Ui {
             self.icon(r.0 + 18, header, Accent, icon);
             self.left(r.0 + 36, header, 19, Muted, label);
         }
-        self.button(
-            Rect(x + 190, header - 18, 104, 36),
-            "关闭  F4",
-            Action::Key("settings"),
-            false,
-        );
-        self.panel(Rect(x - 282, top + 55, 564, 1), 0, Edge, 0);
         for (i, (label, icon)) in [
             ("界面语言", icons::TRANSLATE),
             ("主题", icons::DARK_THEME),
@@ -594,7 +625,7 @@ impl Ui {
             self.surface(b, 8);
             self.button(b, self.updater.button(), Action::Key("update"), false);
             if !self.updater.ready() && !self.updater.status.is_empty() {
-                self.label(x - 126, header, 16, Accent, self.updater.status);
+                self.label(x - 83, header, 18, Accent, self.updater.status);
             }
         }
     }
@@ -970,7 +1001,8 @@ impl Ui {
                 || self.list.open
                 || self.settings
                 || self.help
-                || self.info)
+                || self.info
+                || self.modal_open())
             {
                 return Ok(refresh);
             }
@@ -991,7 +1023,10 @@ impl Ui {
         } else if self.visible {
             refresh = self.controls(m);
         }
-        if self.list.open {
+        if self.modal_open() {
+            #[cfg(windows)]
+            self.draw_prompt();
+        } else if self.list.open {
             self.queue(m);
         } else if self.settings {
             self.preferences();

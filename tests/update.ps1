@@ -2,6 +2,23 @@
 $ErrorActionPreference = 'Stop'
 $env:ZP_ARCH = 'x64'
 . ./tools/update.ps1
+# Construct without ShowDialog so hosted Windows tests remain unattended.
+$env:ZP_ERROR = 'Update failed'
+$env:ZP_CLOSE = 'Close'
+$env:ZP_BG = '#202530'
+$env:ZP_FG = '#F3F7FF'
+$env:ZP_MUTED = '#B0BCCE'
+$env:ZP_ACCENT = '#65C5FF'
+$env:ZP_ON_ACCENT = '#09243A'
+$form = New-UpdateErrorWindow 'Installation error'
+try {
+    if ($form.Controls[1].Text -ne 'Installation error' -or $form.CancelButton.Text -ne 'Close') {
+        throw 'Missing update failure detail or close button'
+    }
+    if (![Windows.Forms.SystemInformation]::HighContrast -and $form.BackColor.R -ne 32) {
+        throw 'Update failure window did not use the active skin'
+    }
+} finally { $form.Dispose() }
 $zip = (Get-Item dist/*-x64-portable.zip).FullName
 $ver = [Diagnostics.FileVersionInfo]::GetVersionInfo((Get-Item target/release/zplayer.exe).FullName).ProductVersion
 $name = 'zPlayer-' + $ver + '-Windows-x64-portable.zip'

@@ -24,7 +24,7 @@
 
 [SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/SHA256SUMS.txt)
 
-Windows 可安裝於目前的使用者帳戶，或完整解壓縮 ZIP 後執行 `zPlayer.exe`，請將 `libmpv-2.dll` 留在相同資料夾。升級後按 **F2** 選「是」，再到 Windows 預設應用程式分別選擇音樂和影片播放器。Windows 版本未簽章，請核對雜湊值。
+Windows 可安裝於目前的使用者帳戶，或完整解壓縮 ZIP 後執行 `zPlayer.exe`，請將 `libmpv-2.dll` 留在相同資料夾。升級後按 **F2** 選「新增或修復」（0.8.2 選「是」），再到 Windows 預設應用程式分別選擇音樂和影片播放器。Windows 版本未簽章，請核對雜湊值。
 
 在 F4 關閉「結束時清空清單」，即可在本機儲存檔案路徑，下次啟動時還原清單，不會自動播放。
 

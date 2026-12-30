@@ -66,6 +66,7 @@ if (( scale > WIDTH * 1000 / 660 )); then scale=$(( WIDTH * 1000 / 660 )); fi
 if (( scale > HEIGHT * 1000 / 360 )); then scale=$(( HEIGHT * 1000 / 360 )); fi
 page=$(( (HEIGHT * 1000 / scale - 166) / 47 ))
 if (( page < 4 )); then page=4; fi
+if (( page > 12 )); then page=12; fi
 row=$(( HEIGHT / 2 + (87 + 3 * 47 - (126 + page * 47) / 2) * scale / 1000 ))
 click() {
     xdotool mousemove --window "$win" "$((WIDTH - $1 * scale / 1000))" "$row"

@@ -24,7 +24,7 @@ Seek with one hand. Hold ← or → to preview, then release for an accurate jum
 
 [SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/SHA256SUMS.txt)
 
-On Windows, install for your account or extract the entire ZIP. Launch `zPlayer.exe` with `libmpv-2.dll` beside it. Press **F2** and choose Yes after upgrading. Select zPlayer separately for music and video in Windows Default apps. Windows builds are unsigned. Check the hashes.
+On Windows, install for your account or extract the entire ZIP. Launch `zPlayer.exe` with `libmpv-2.dll` beside it. Press **F2** after upgrading and choose **Add or repair** (**Yes** in 0.8.2). Select zPlayer separately for music and video in Windows Default apps. Windows builds are unsigned. Check the hashes.
 
 Turn off **Clear list on exit** in F4 to save local file paths and restore your playlist without autoplay.
 

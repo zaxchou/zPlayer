@@ -24,7 +24,7 @@ Avance ou volte com uma mão. Segure ← ou → para visualizar e solte para ir 
 
 [SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/SHA256SUMS.txt)
 
-No Windows, instale na sua conta ou extraia todo o ZIP. Abra `zPlayer.exe` com `libmpv-2.dll` na mesma pasta. Após atualizar, pressione **F2** e escolha Sim. Nos aplicativos padrão do Windows, defina os players de música e de vídeo separadamente. Os arquivos do Windows não são assinados. Confira os hashes.
+No Windows, instale na sua conta ou extraia todo o ZIP. Abra `zPlayer.exe` com `libmpv-2.dll` na mesma pasta. Após atualizar, pressione **F2** e escolha **Add or repair** (**Sim** na versão 0.8.2). Nos aplicativos padrão do Windows, defina os players de música e de vídeo separadamente. Os arquivos do Windows não são assinados. Confira os hashes.
 
 Em F4, desative a limpeza da lista ao sair para salvar os caminhos locais e restaurar a lista sem reprodução automática.
 

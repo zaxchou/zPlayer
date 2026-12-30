@@ -24,7 +24,7 @@
 
 [SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v0.8.2/SHA256SUMS.txt)
 
-Windows では現在のユーザー用にインストールするか、ZIP をすべて展開し、`libmpv-2.dll` と同じ場所の `zPlayer.exe` を起動します。更新後に **F2** で「はい」を選び、Windows の既定のアプリで音楽と動画を個別に設定します。Windows 版は未署名です。チェックサムをご確認ください。
+Windows では現在のユーザー用にインストールするか、ZIP をすべて展開し、`libmpv-2.dll` と同じ場所の `zPlayer.exe` を起動します。更新後に **F2** で「Add or repair」（0.8.2 では「はい」）を選び、Windows の既定のアプリで音楽と動画を個別に設定します。Windows 版は未署名です。チェックサムをご確認ください。
 
 F4 で終了時のリスト消去をオフにすると、ローカルファイルのパスを保存し、次回は自動再生せずにリストを復元します。
 

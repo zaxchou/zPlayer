@@ -148,6 +148,53 @@ function Install-Archive($archive, $hash, $base, $version) {
     }
 }
 
+# This path only runs if installation failed after the player was closed.
+# Use system controls for text selection, keyboard navigation and DPI scaling.
+function New-UpdateErrorWindow([string]$detail) {
+    Add-Type -AssemblyName System.Windows.Forms
+    [Windows.Forms.Application]::EnableVisualStyles()
+    $form = [Windows.Forms.Form]::new()
+    $form.Text = 'zPlayer'
+    $form.StartPosition = 'CenterScreen'
+    $form.Font = [Drawing.Font]::new('Segoe UI', 10)
+    $form.AutoScaleDimensions = [Drawing.SizeF]::new(96,96)
+    $form.AutoScaleMode = 'Dpi'
+    $form.ClientSize = [Drawing.Size]::new(460,220)
+    $form.MinimizeBox = $false
+    $form.MaximizeBox = $false
+    $form.FormBorderStyle = 'FixedDialog'
+    $title = [Windows.Forms.Label]::new()
+    $title.SetBounds(22,18,416,32)
+    $title.Text = $env:ZP_ERROR
+    $title.Font = [Drawing.Font]::new('Segoe UI', 14, [Drawing.FontStyle]::Bold)
+    $message = [Windows.Forms.TextBox]::new()
+    $message.Multiline = $true
+    $message.ReadOnly = $true
+    $message.BorderStyle = 'None'
+    $message.ScrollBars = 'Vertical'
+    $message.SetBounds(24,60,412,88)
+    $message.Text = $detail
+    $close = [Windows.Forms.Button]::new()
+    $close.SetBounds(324,164,112,36)
+    $close.Text = $env:ZP_CLOSE
+    $close.DialogResult = 'Cancel'
+    if (![Windows.Forms.SystemInformation]::HighContrast -and $env:ZP_BG) {
+        $form.BackColor = [Drawing.ColorTranslator]::FromHtml($env:ZP_BG)
+        $title.ForeColor = [Drawing.ColorTranslator]::FromHtml($env:ZP_FG)
+        $message.BackColor = $form.BackColor
+        $message.ForeColor = [Drawing.ColorTranslator]::FromHtml($env:ZP_MUTED)
+        $close.FlatStyle = 'Flat'
+        $close.FlatAppearance.BorderSize = 0
+        $close.BackColor = [Drawing.ColorTranslator]::FromHtml($env:ZP_ACCENT)
+        $close.ForeColor = [Drawing.ColorTranslator]::FromHtml($env:ZP_ON_ACCENT)
+    }
+    $form.Controls.AddRange(@($title,$message,$close))
+    $form.AcceptButton = $close
+    $form.CancelButton = $close
+    $form.ActiveControl = $close
+    return $form
+}
+
 function Invoke-ZPlayerUpdate {
     $cache = Join-Path $env:LOCALAPPDATA 'zPlayer\updates'
     $script:privateRepo = $false
@@ -174,8 +221,8 @@ function Invoke-ZPlayerUpdate {
         Start-Process -FilePath (Join-Path $env:ZP_HOME 'zPlayer.exe') -WorkingDirectory $env:ZP_HOME
         Remove-Item -LiteralPath $archive -ErrorAction SilentlyContinue
     } catch {
-        Add-Type -AssemblyName System.Windows.Forms
-        [void][System.Windows.Forms.MessageBox]::Show(($env:ZP_ERROR + [Environment]::NewLine + $_.Exception.Message),'zPlayer')
+        $failure = New-UpdateErrorWindow $_.Exception.Message
+        try { [void]$failure.ShowDialog() } finally { $failure.Dispose() }
         throw
     }
 }

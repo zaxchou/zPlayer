@@ -213,7 +213,7 @@ impl Ui {
         let width = w - left - INSET;
         let bottom = if cards { h - 142 } else { h - 46 };
         let panel = Rect(left, 76, width, bottom - 76);
-        let show_open = !self.help && !self.settings && !self.list.open;
+        let show_open = !self.help && !self.settings && !self.list.open && !self.modal_open();
         let start = if wide { RAIL - 1 } else { 0 };
         if show_open {
             // Only the margins show through around the opaque drop target.
@@ -229,6 +229,13 @@ impl Ui {
             }
         } else {
             self.panel(Rect(start, 0, w - start, h), 0, Canvas, 0);
+        }
+        if self.modal_open() {
+            let mouse = self.mouse;
+            self.mouse = (-1, -1);
+            self.navigation();
+            self.mouse = mouse;
+            return;
         }
         self.navigation();
         if show_open {
@@ -276,7 +283,7 @@ impl Ui {
             }
         }
         #[cfg(windows)]
-        if self.updater.ready() {
+        if self.updater.ready() && !self.settings {
             self.button(
                 Rect(w - 330, h - 41, 210, 36),
                 self.updater.button(),

@@ -99,31 +99,31 @@ impl Updater {
             }
         }
     }
-    pub fn request(&mut self, lang: Language) -> Result<(), String> {
-        use windows_sys::Win32::UI::WindowsAndMessaging::*;
-        let Some((version, hash)) = &self.ready else {
+    pub fn check(&mut self) {
+        if !self.ready() {
             self.start(true);
-            return Ok(());
-        };
-        let question = format!("zPlayer {version}\n\n{}", lang.tr("现在退出并安装更新吗？"));
-        let wide = |t: &str| t.encode_utf16().chain([0]).collect::<Vec<_>>();
-        // Both message buffers remain alive for the synchronous dialog.
-        if unsafe {
-            MessageBoxW(
-                std::ptr::null_mut(),
-                wide(&question).as_ptr(),
-                wide("zPlayer").as_ptr(),
-                MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION | MB_SETFOREGROUND,
-            )
-        } != IDYES
-        {
-            return Ok(());
         }
+    }
+    pub fn version(&self) -> Option<&str> {
+        self.ready.as_ref().map(|(version, _)| version.as_str())
+    }
+    // Called only after an explicit confirmation in the player's modal.
+    pub fn install(&mut self, lang: Language, colors: [u32; 5]) -> Result<(), String> {
+        let Some((version, hash)) = &self.ready else {
+            return Err(lang.tr("更新失败").into());
+        };
         let fail = lang.tr("更新失败");
         let exe = std::env::current_exe().map_err(|_| fail)?;
         helper("install")
             .and_then(|mut c| {
-                c.env("ZP_HOME", exe.parent().unwrap())
+                for (key, color) in ["ZP_BG", "ZP_FG", "ZP_MUTED", "ZP_ACCENT", "ZP_ON_ACCENT"]
+                    .into_iter()
+                    .zip(colors)
+                {
+                    c.env(key, format!("#{color:06X}"));
+                }
+                c.env("ZP_CLOSE", lang.tr("关闭"))
+                    .env("ZP_HOME", exe.parent().unwrap())
                     .env("ZP_VERSION", version)
                     .env("ZP_HASH", hash)
                     .env("ZP_PARENT", std::process::id().to_string())

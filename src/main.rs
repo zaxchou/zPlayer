@@ -235,11 +235,7 @@ impl Ui {
             }
             Action::Key(key) => match key {
                 #[cfg(windows)]
-                "defaults" => {
-                    if let Err(e) = platform::associations::manage(self.prefs.lang) {
-                        platform::error(&e)
-                    }
-                }
+                "defaults" => self.ask(ui::Prompt::Types),
                 "open" | "addsub" | "append" => {
                     let sub = key == "addsub";
                     if sub && self.idle {
@@ -356,8 +352,10 @@ impl Ui {
                 }
                 #[cfg(windows)]
                 "update" => {
-                    self.updater.request(self.prefs.lang)?;
-                    if !self.updater.ready() {
+                    if self.updater.ready() {
+                        self.ask(ui::Prompt::Install);
+                    } else {
+                        self.updater.check();
                         self.settings = true;
                         self.help = false;
                         self.visible = false;
@@ -515,6 +513,9 @@ impl Ui {
         Ok(())
     }
     fn show_toolbar_for(&self, key: &str) -> bool {
+        if self.modal_open() {
+            return false;
+        }
         match key {
             "leave" | "help" | "settings" | "keyboard-toolbar" => false,
             _ if self.help || self.settings || self.list.open => false,
@@ -524,6 +525,18 @@ impl Ui {
     }
 
     fn input(&mut self, m: &Mpv, key: &str) -> Result<(), String> {
+        #[cfg(windows)]
+        if self.modal_open() {
+            return self.prompt_input(m, key);
+        }
+        if matches!(key, "tab" | "prev-tab") {
+            return Ok(());
+        }
+        let key = match key {
+            "space" => "play",
+            "enter" => "full",
+            _ => key,
+        };
         if self.dragging {
             match key {
                 "move" => {
@@ -740,7 +753,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         if interactive {
             if let Some(notice) = ui.updater.tick(now) {
                 dirty = true;
-                if !notice.is_empty() {
+                if !notice.is_empty() && !ui.modal_open() {
                     toast(&m, ui.prefs.lang.tr(notice));
                 }
             }
@@ -797,7 +810,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             wake = Some(wake.unwrap_or(hide).min(hide))
         }
         #[cfg(windows)]
-        if ui.info && !ui.idle {
+        if ui.info && !ui.idle && !ui.modal_open() {
             if sample.is_none() {
                 sample = platform::Sample::start();
             }

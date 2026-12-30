@@ -28,7 +28,7 @@ pub fn clear_session() -> io::Result<()> {
 }
 
 pub fn save_session(m: &Mpv, pending: Option<usize>) -> io::Result<()> {
-    let current = position(m).or(pending);
+    let current = pending.or_else(|| position(m));
     let mut data = String::new();
     let mut index = 0;
     m.playlist_paths(|file| {
@@ -154,7 +154,9 @@ impl Playlist {
             self.changed = false;
             self.page = page;
             self.count = m.number("playlist-count") as usize;
-            let current = position(m).or(self.pending);
+            // mpv may select the first appended item while idle. The saved
+            // selection remains authoritative until the player sends Start.
+            let current = self.pending.or_else(|| position(m));
             if let Some(index) = current {
                 if self.follow || self.current != current {
                     if index < self.first {
@@ -201,6 +203,7 @@ impl Playlist {
     fn adjust_pending(&mut self, index: usize, op: Edit) {
         let Some(selected) = self.pending else { return };
         self.pending = match op {
+            Edit::Play => Some(index),
             Edit::Remove if index == selected => None,
             Edit::Remove if index < selected => Some(selected - 1),
             Edit::Earlier if index == selected => Some(selected - 1),
@@ -361,6 +364,9 @@ mod tests {
             pending,
             ..Default::default()
         };
+        q.adjust_pending(2, Edit::Play);
+        assert_eq!(q.pending, Some(2));
+        q.adjust_pending(1, Edit::Play);
         q.adjust_pending(0, Edit::Later);
         assert_eq!(q.pending, Some(0));
         q.adjust_pending(1, Edit::Earlier);

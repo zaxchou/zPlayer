@@ -133,7 +133,7 @@ wait_for "Playing: $tmp/missing.mp4"
 stop
 # Reopening twice without playing must retain the last active item. No autoplay.
 printf '%s\n' "$tmp/B 2.mp4" '#zPlayer-current' "$tmp/missing.mp4" | diff - "$session"
-for round in idle button continue; do
+for round in idle idle_again button continue; do
     log="$tmp/$round.log"
     ZPLAYER_LOG="$log" "$bin" &
     pid=$!
@@ -154,6 +154,7 @@ for round in idle button continue; do
         wait_for "Playing: $tmp/missing.mp4"
     fi
     stop
+    printf '%s\n' "$tmp/B 2.mp4" '#zPlayer-current' "$tmp/missing.mp4" | diff - "$session"
 done
 start explicit "$tmp/A.mp4"
 stop

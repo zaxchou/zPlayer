@@ -71,7 +71,8 @@ const WATCHED: &[(&str, c_int)] = &[
     ("mute", FLAG),
     ("sid", 0),
     ("aid", 0),
-    ("sub-visibility", 0),
+    ("sub-visibility", FLAG),
+    ("track-list", 0),
 ];
 
 #[derive(Default)]
@@ -83,7 +84,20 @@ pub struct VideoHint {
 }
 
 impl Node {
-    fn fields(&self, mut visit: impl FnMut(&[u8], &Node)) {
+    fn elements(&self) -> &[Node] {
+        if self.format != ARRAY {
+            return &[];
+        }
+        // SAFETY: a libmpv array owns count contiguous nodes. Its pointer
+        // may be null for an empty array. Never retain nodes after with_node.
+        let list = unsafe { &*self.value.list };
+        if list.count <= 0 {
+            return &[];
+        }
+        unsafe { std::slice::from_raw_parts(list.values, list.count as usize) }
+    }
+
+    fn fields<'a>(&'a self, mut visit: impl FnMut(&[u8], &'a Node)) {
         if self.format != MAP {
             return;
         }
@@ -96,6 +110,38 @@ impl Node {
                 visit(key.to_bytes(), &*list.values.add(i as usize));
             }
         }
+    }
+
+    fn track_label(&self, kind: &[u8]) -> Option<(i32, String)> {
+        let mut matches = false;
+        let mut id = None;
+        let (mut title, mut lang, mut codec) = (None, None, None);
+        // SAFETY: each tag selects the matching union member. Strings are
+        // borrowed from this map and only the chosen label escapes as owned.
+        self.fields(|key, n| unsafe {
+            if n.format == INT && key == b"id" {
+                id = i32::try_from(n.value.int64).ok();
+            } else if n.format == STRING {
+                let value = CStr::from_ptr(n.value.string).to_bytes();
+                if !value.is_empty() {
+                    match key {
+                        b"type" => matches = value == kind,
+                        b"title" => title = Some(value),
+                        b"lang" => lang = Some(value),
+                        b"codec" => codec = Some(value),
+                        _ => (),
+                    }
+                }
+            }
+        });
+        if !matches {
+            return None;
+        }
+        let label = title.or(lang).or(codec).unwrap_or_default();
+        // The menu shows at most 13 characters. Bound cached metadata
+        // even if a file contains a very large track title.
+        let prefix = &label[..label.len().min(13 * 4)];
+        Some((id?, String::from_utf8_lossy(prefix).into_owned()))
     }
 
     fn video(&self) -> Option<VideoHint> {
@@ -135,6 +181,8 @@ pub struct Controls {
     pub paused: bool,
     pub ended: bool,
     pub muted: bool,
+    pub sub_visible: bool,
+    pub track_revision: u64,
 }
 impl Controls {
     fn update(&mut self, key: &str, value: Option<f64>) {
@@ -148,6 +196,7 @@ impl Controls {
             "pause" => self.paused = number != 0.,
             "eof-reached" => self.ended = number != 0.,
             "mute" => self.muted = number != 0.,
+            "sub-visibility" => self.sub_visible = number != 0.,
             _ => (),
         }
     }
@@ -158,6 +207,9 @@ impl Controls {
         let Some(&(key, expected)) = WATCHED.get(ev.userdata as usize) else {
             return;
         };
+        if key == "track-list" {
+            self.track_revision = self.track_revision.wrapping_add(1);
+        }
         if expected == 0 || ev.data.is_null() {
             return;
         }
@@ -425,19 +477,23 @@ impl Mpv {
     // Read the metadata in one core round trip while on_preloaded is blocked.
     pub fn video_hint(&self) -> Option<VideoHint> {
         self.with_node(c"track-list", |tracks| {
-            if tracks.format != ARRAY {
-                return None;
-            }
-            // SAFETY: mpv supplies count live nodes for an array. Avoid
-            // constructing a slice from a possibly null empty array.
-            let list = unsafe { &*tracks.value.list };
-            (0..list.count).find_map(|i| {
-                let track = unsafe { &*list.values.add(i as usize) };
-                track.video()
-            })
+            tracks.elements().iter().find_map(Node::video)
         })
         .flatten()
     }
+
+    pub fn track_labels(&self, kind: &str, limit: usize) -> Vec<(i32, String)> {
+        self.with_node(c"track-list", |tracks| {
+            tracks
+                .elements()
+                .iter()
+                .filter_map(|node| node.track_label(kind.as_bytes()))
+                .take(limit)
+                .collect()
+        })
+        .unwrap_or_default()
+    }
+
     pub fn number(&self, key: &str) -> f64 {
         // Ask for MPV_FORMAT_DOUBLE directly, avoiding string formatting and parsing.
         let key = CString::new(key).unwrap();
@@ -556,6 +612,43 @@ impl Drop for Mpv {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn menu_tracks_filter_kind_and_prefer_title_over_language_and_codec() {
+        let text = |s: &CStr| Node {
+            format: STRING,
+            value: Value { string: s.as_ptr() },
+        };
+        let keys = [c"type", c"id", c"codec", c"lang", c"title"].map(CStr::as_ptr);
+        let mut values = [
+            text(c"audio"),
+            Node {
+                format: INT,
+                value: Value { int64: 3 },
+            },
+            text(c"aac"),
+            text(c"zh"),
+            text(c"中文"),
+        ];
+        let read = |values: &[Node]| {
+            let list = NodeList {
+                count: values.len() as c_int,
+                keys: keys.as_ptr(),
+                values: values.as_ptr(),
+            };
+            let track = Node {
+                format: MAP,
+                value: Value { list: &list },
+            };
+            assert_eq!(track.track_label(b"sub"), None);
+            track.track_label(b"audio")
+        };
+        assert_eq!(read(&values), Some((3, "中文".into())));
+        values[4] = text(c"");
+        assert_eq!(read(&values), Some((3, "zh".into())));
+        assert_eq!(read(&values[..3]), Some((3, "aac".into())));
+        assert_eq!(read(&values[..1]), None);
+    }
 
     #[test]
     fn cached_controls_handle_unavailable_and_mismatched_properties() {

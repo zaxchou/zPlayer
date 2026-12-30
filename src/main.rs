@@ -692,6 +692,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut loaded = false;
 
     let mut started: Option<Instant> = None;
+    #[cfg(windows)]
+    let mut play_sample = None::<platform::Sample>;
     let mut hide = Instant::now();
     let mut refresh = hide;
     let mut dirty = true;
@@ -737,16 +739,15 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
         }
         let running = !entering
-            && (ui.visible || (ui.info && !cfg!(windows)))
+            && ((ui.visible && !ui.dragging) || (ui.info && !cfg!(windows)))
             && !ui.idle
             && !m.controls.paused
             && !m.controls.ended;
         if !entering && !opts.probe && ((dirty && now >= frame_due) || (running && now >= refresh))
         {
-            ui.draw(&m)?;
+            refresh = now + ui.draw(&m)?;
             dirty = false;
             frame_due = now + Duration::from_millis(if ui.dragging { 16 } else { 33 });
-            refresh = now + Duration::from_millis(if ui.visible { 250 } else { 1000 });
         }
         // No fixed frame loop. Hidden, paused and idle windows block in mpv.
         let mut wake = if opts.probe || opts.measure_seek {
@@ -900,6 +901,15 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 if opts.measure && !entering && started.is_some() && m.controls.ended {
                     let played = started.unwrap_or(now).elapsed().as_secs_f64();
+                    #[cfg(windows)]
+                    if let Some((one_core, cpus)) =
+                        play_sample.as_ref().and_then(platform::Sample::usage)
+                    {
+                        let normalized = one_core / cpus as f64;
+                        print!(
+                            "play_cpu_one_core_pct={one_core:.2} play_cpu_pct={normalized:.2} logical_cpus={cpus} "
+                        );
+                    }
                     println!(
                         "play_s={played:.3} duration={} vo_drop={} decoder_drop={} frames={} hwdec_end={}",
                         m.get("duration"),
@@ -917,6 +927,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 if entering && matches!(event, Event::Restart) {
                     if opts.measure {
                         started = Some(Instant::now());
+                        #[cfg(windows)]
+                        if !opts.measure_seek {
+                            play_sample = platform::Sample::start();
+                        }
                         let ms = start.elapsed().as_secs_f64() * 1000.;
                         #[cfg(windows)]
                         print!(

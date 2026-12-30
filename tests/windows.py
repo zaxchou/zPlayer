@@ -49,6 +49,13 @@ def measure(exe, video, flags, seek=False):
                 raise RuntimeError(f'Inaccurate seek in {video.name}')
         elif 'play_s=' not in result.stdout:
             raise RuntimeError('Playback did not finish')
+        else:
+            fields = dict(kv.split('=', 1) for kv in result.stdout.split() if '=' in kv)
+            cores = int(fields['logical_cpus'])
+            one_core = float(fields['play_cpu_one_core_pct'])
+            normalized = float(fields['play_cpu_pct'])
+            if cores < 1 or one_core < 0 or abs(one_core / cores - normalized) > .011:
+                raise RuntimeError('Inconsistent CPU units')
         if '--low-latency' in flags and 'swapchain_depth=1 ' not in result.stdout:
             raise RuntimeError('Low latency presentation queue was not configured')
         elif f'zero_copy_requested={str("--zero-copy" in flags).lower()} ' not in result.stdout:

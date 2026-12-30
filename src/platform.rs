@@ -227,12 +227,20 @@ impl Sample {
             ticks: Self::ticks()?,
         })
     }
-    pub fn report(&self) -> Option<(f64, f64)> {
+    // A single sample supplies both common units. Keep process startup out
+    // of the playback interval, but still report it in the lifetime totals.
+    pub fn usage(&self) -> Option<(f64, usize)> {
         let seconds = Self::ticks()?.saturating_sub(self.ticks) as f64 / 10_000_000.;
         let elapsed = self.at.elapsed().as_secs_f64();
-        let cpus = std::thread::available_parallelism().ok()?.get() as f64;
-        let cpu = seconds * 100. / (cpus * elapsed);
-        Some((cpu, Self::memory()?.WorkingSetSize as f64 / 1048576.))
+        let cpus = std::thread::available_parallelism().ok()?.get();
+        (elapsed > 0.).then(|| (seconds * 100. / elapsed, cpus))
+    }
+    pub fn report(&self) -> Option<(f64, f64)> {
+        let (one_core, cpus) = self.usage()?;
+        Some((
+            one_core / cpus as f64,
+            Self::memory()?.WorkingSetSize as f64 / 1048576.,
+        ))
     }
 
     fn memory() -> Option<windows_sys::Win32::System::ProcessStatus::PROCESS_MEMORY_COUNTERS> {

@@ -13,7 +13,7 @@
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-b55229)](#源码构建)
 [![许可](https://img.shields.io/badge/license-AGPL--3.0-5863b1)](LICENSE)
 
-[下载播放器](https://github.com/zaxchou/zPlayer/releases)　·　[版本记录](CHANGELOG.md)　·　[使用指南](docs/guide.md)　·　[性能实测](#性能实测)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)　·　[参与开发](CONTRIBUTING.md)
+[下载 Preview 7](https://github.com/zaxchou/zPlayer/releases/tag/v0.8.0-preview.7)　·　[最新正式版](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[使用指南](docs/guide.md)　·　[性能实测](#性能实测)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)　·　[参与开发](CONTRIBUTING.md)
 
 <img src="docs/player.png" alt="zPlayer 正在播放地出，画面下方显示中文字幕、进度、音轨和倍速控件" width="100%">
 

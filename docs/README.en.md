@@ -20,7 +20,7 @@
 
 ## Start watching
 
-1. Choose your architecture on [GitHub Releases](https://github.com/zaxchou/zPlayer/releases). Intel and AMD PCs use x64 (amd64). Windows on Snapdragon and 64-bit ARM Linux use arm64 (aarch64).
+1. Choose your architecture on [Preview 7](https://github.com/zaxchou/zPlayer/releases/tag/v0.8.0-preview.7) or [the latest stable release](https://github.com/zaxchou/zPlayer/releases/latest). Intel and AMD PCs use x64 (amd64). Windows on Snapdragon and 64-bit ARM Linux use arm64 (aarch64).
 2. Windows Setup installs for the current user and adds a Start menu shortcut. Alternatively, extract the portable ZIP and keep the DLL beside **zPlayer.exe**. Select English in **F4**. Open a video with **Ctrl+O** or drag it into the window.
 3. For Explorer integration, press **F2**, select Yes and choose zPlayer for the extensions you want in Windows Default Apps. Registration is per-user and the builds are unsigned. To remove it, choose another default and then press F2 and select No.
 

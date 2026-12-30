@@ -7,6 +7,7 @@ use crate::mpv::Mpv;
 use skin::Paint::{self, *};
 use std::cell::OnceCell;
 use std::fmt::Write;
+use std::time::Duration;
 
 pub const SPEEDS: [f64; 12] = [
     0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 3.5, 4.0,
@@ -154,7 +155,30 @@ pub struct Ui {
     last: String,
     sub_pos: i32,
     menu_top: Option<i32>,
+    track_menu: Option<TrackMenu>,
     pixels: (f64, f64),
+}
+
+// The time label changes once per media second. On a long film the thumb
+// may stay on one pixel much longer. Never wake at the video frame rate.
+fn next_progress(pos: f64, duration: f64, speed: f64, width: i32) -> Duration {
+    if !pos.is_finite() || !speed.is_finite() || speed <= 0. {
+        return Duration::from_millis(250);
+    }
+    let pos = pos.max(0.);
+    let mut delta = 1. - pos.fract();
+    if width > 0 && duration.is_finite() && duration > pos {
+        let step = duration / f64::from(width);
+        delta = delta.min(step - pos % step);
+    }
+    Duration::from_secs_f64((delta / speed).clamp(0.25, 1.))
+}
+
+struct TrackMenu {
+    kind: &'static str,
+    limit: usize,
+    revision: u64,
+    rows: Vec<(i32, String)>,
 }
 
 pub fn clock(t: f64) -> String {
@@ -612,7 +636,7 @@ impl Ui {
             self.left(x, 76, ((w - 32) / n / 6).clamp(15, 27), Text, value);
         }
     }
-    fn controls(&mut self, m: &Mpv) {
+    fn controls(&mut self, m: &Mpv) -> Duration {
         let layout = Layout::new(self.size);
         let Layout {
             bar,
@@ -808,6 +832,7 @@ impl Ui {
             }
             Menu::Subs | Menu::Audio => self.tracks(m, &layout),
         }
+        next_progress(pos, duration, speed, bar.2)
     }
     fn tracks(&mut self, m: &Mpv, layout: &Layout) {
         let sub = self.menu == Menu::Subs;
@@ -816,23 +841,35 @@ impl Ui {
         } else {
             ("audio", "aid")
         };
-        let current = m.number(prop) as i32;
+        let current = if sub && !m.controls.sub_visible {
+            0
+        } else {
+            m.number(prop) as i32
+        };
         let mut items = vec![];
         if sub {
             items.push(("＋  载入外挂字幕".into(), Action::Key("addsub"), false));
-            items.push((
-                "关闭字幕".into(),
-                Action::Track(prop, 0),
-                current == 0 || !m.yes("sub-visibility"),
-            ));
+            items.push(("关闭字幕".into(), Action::Track(prop, 0), current == 0));
         }
         let (_, h) = self.size;
         let limit = ((h - 146 - (h / 6).max(60)) / 44).max(3) as usize;
-        for i in 0..m.number("track-list/count") as usize {
-            let key = format!("track-list/{i}");
-            if m.get(&format!("{key}/type")) != kind {
-                continue;
-            }
+        // Only materialize the visible rows and one overflow entry. The
+        // selection can change independently of the track metadata.
+        let revision = m.controls.track_revision;
+        if self
+            .track_menu
+            .as_ref()
+            .is_some_and(|t| (t.kind, t.limit, t.revision) != (kind, limit, revision))
+        {
+            self.track_menu = None;
+        }
+        let cached = self.track_menu.get_or_insert_with(|| TrackMenu {
+            kind,
+            limit,
+            revision,
+            rows: m.track_labels(kind, limit - items.len()),
+        });
+        for (id, desc) in &cached.rows {
             if items.len() == limit - 1 {
                 items.push((
                     "循环切换全部轨道".into(),
@@ -841,20 +878,10 @@ impl Ui {
                 ));
                 break;
             }
-            let id = m.number(&format!("{key}/id")) as i32;
-            let title = m.get(&format!("{key}/title"));
-            let lang = m.get(&format!("{key}/lang"));
-            let desc = if !title.is_empty() {
-                title
-            } else if !lang.is_empty() {
-                lang
-            } else {
-                m.get(&format!("{key}/codec"))
-            };
             items.push((
-                format!("{id}   {}", plain(&desc)),
-                Action::Track(prop, id),
-                id == current && (!sub || m.yes("sub-visibility")),
+                format!("{id}   {}", plain(desc)),
+                Action::Track(prop, *id),
+                *id == current,
             ));
         }
         if items.is_empty() {
@@ -883,13 +910,17 @@ impl Ui {
         }
     }
 
-    pub fn draw(&mut self, m: &Mpv) -> Result<(), String> {
+    pub fn draw(&mut self, m: &Mpv) -> Result<Duration, String> {
+        let mut refresh = Duration::from_secs(1);
+        if !self.visible || !matches!(self.menu, Menu::Audio | Menu::Subs) {
+            self.track_menu = None;
+        }
         self.targets.clear();
         self.ass.clear();
         let w = m.controls.width;
         let h = m.controls.height;
         if w < 1. || h < 1. {
-            return Ok(());
+            return Ok(refresh);
         }
         self.pixels = (w, h);
         self.menu_top = None;
@@ -903,7 +934,7 @@ impl Ui {
         if self.idle {
             self.home()
         } else if self.visible {
-            self.controls(m)
+            refresh = self.controls(m);
         }
         if self.list.open {
             self.queue(m);
@@ -927,13 +958,26 @@ impl Ui {
             m.overlay(&mut self.ass, size)?;
             std::mem::swap(&mut self.ass, &mut self.last);
         }
-        Ok(())
+        Ok(refresh)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn progress_waits_for_a_visible_change() {
+        let ms = |pos, duration, speed| next_progress(pos, duration, speed, 1000).as_millis();
+        assert_eq!(ms(9., 7200., 1.), 1000);
+        assert_eq!(ms(9.5, 7200., 1.), 500);
+        assert_eq!(ms(9., 7200., 2.), 500);
+        assert_eq!(ms(9., 7200., 0.25), 1000);
+        assert_eq!(ms(9., 30., 1.), 250);
+        assert_eq!(ms(1., 1500., 1.), 500);
+        assert_eq!(ms(0., f64::NAN, 1.), 1000);
+        assert_eq!(ms(f64::NAN, 1., 1.), 250);
+    }
+
     #[test]
     fn layout_keeps_buttons_aligned_and_popups_inside_window() {
         for w in 660..=1920 {

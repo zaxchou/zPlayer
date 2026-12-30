@@ -31,6 +31,8 @@ foreach ($file in $videos) {
 - 将 `play_s` 与 `duration` 对照。即使丢帧数为零，若实际耗时显著长于片长，也未达到实时播放。`frames` 为估算总帧数，`vo_drop` 与 `decoder_drop` 分别为视频输出、解码器报告的丢帧。
 - Windows 版在结束前通过系统 API 读取进程累计 `cpu_s` 和峰值工作集 `peak_working_set_mib`。前者为所有线程在用户态和内核态所用 CPU 秒数之和。取多次结果中位数，首次运行单列，并记录 CPU、GPU、驱动及操作系统版本。
 
+在 Windows Preview 7 及以上版本，`--measure` 从第一次播放重启到文件结束测量进程 CPU。`play_cpu_one_core_pct` 按单核计算，可超过 100%。`play_cpu_pct` 用前者除以进程可用的逻辑处理器数量 `logical_cpus`，与 I 面板口径一致。任务管理器的采样时间和频率折算可能不同。总计 `cpu_s` 仍包含启动开销。请使用同一台机器、同一段足够长的本地视频和相同窗口大小，并检查是否按时播完、是否丢帧。短片的启动耗时可能占很大比例。
+
 ## 精确定位和零拷贝
 
 在上方 PowerShell 示例中将 `--measure` 替换为 `--measure-seek`，对同一段可定位的本地视频做对比。程序暂停播放后依次定位到时长的 70%、20%、60%。`seek_ms` 从提交时间点开始，计至 mpv 播放重启事件。用 `target_s`、`landed_s` 和 `error_ms` 核对落点，允许视频帧间隔造成的量化误差。`decoder` 记录每次落点的解码路径。Windows 的 `seek_cpu_total_s` 和峰值工作集包含进程启动。对长关键帧间隔视频，解码器仍需从可用参考帧开始解码。

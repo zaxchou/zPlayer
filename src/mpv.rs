@@ -243,11 +243,39 @@ pub enum Event {
     Change,
     QueueChange,
     Motion,
-    Action(String),
+    Action(std::borrow::Cow<'static, str>, bool),
+    ArrowUp,
     #[cfg(windows)]
     Open(String),
     Failed(String),
     Other,
+}
+
+// script-binding distinguishes key repeat from an independent tap. Older
+// backends may only provide 'p', which uses the regular tap debounce.
+fn binding(name: &CStr, state: &[u8]) -> Event {
+    if name == c"zplayer-button" {
+        let action = match state {
+            [_, _, b'c', ..] => "cancel-button",
+            [b'd', ..] => "press",
+            [b'u' | b'p', ..] => "click",
+            _ => return Event::Other,
+        };
+        return Event::Action(action.into(), false);
+    }
+    let key = if name == c"zplayer-forward" {
+        "forward"
+    } else if name == c"zplayer-back" {
+        "back"
+    } else {
+        return Event::Other;
+    };
+    match state {
+        [_, _, b'c', ..] | [b'u', ..] => Event::ArrowUp,
+        [b'r', ..] => Event::Action(key.into(), true),
+        [b'd' | b'p', ..] => Event::Action(key.into(), false),
+        _ => Event::Other,
+    }
 }
 
 pub struct Mpv {
@@ -603,24 +631,17 @@ impl Mpv {
                 8 => Event::Loaded,
                 16 => {
                     let msg = &*ev.data.cast::<Message>();
-                    if msg.count >= 3
-                        && CStr::from_ptr(*msg.args) == c"key-binding"
-                        && CStr::from_ptr(*msg.args.add(1)) == c"zplayer-button"
-                    {
-                        let state = CStr::from_ptr(*msg.args.add(2)).to_bytes();
-                        let action = match state {
-                            [_, _, b'c', ..] => "cancel-button",
-                            [b'd', ..] => "press",
-                            [b'u' | b'p', ..] => "click",
-                            _ => return Event::Other,
-                        };
-                        Event::Action(action.into())
+                    if msg.count >= 3 && CStr::from_ptr(*msg.args) == c"key-binding" {
+                        binding(
+                            CStr::from_ptr(*msg.args.add(1)),
+                            CStr::from_ptr(*msg.args.add(2)).to_bytes(),
+                        )
                     } else if msg.count == 1 {
                         let key = CStr::from_ptr(*msg.args);
                         if key == c"move" {
                             Event::Motion
                         } else {
-                            Event::Action(key.to_string_lossy().into_owned())
+                            Event::Action(key.to_string_lossy().into_owned().into(), false)
                         }
                     } else {
                         Event::Other
@@ -651,6 +672,21 @@ impl Drop for Mpv {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arrow_binding_preserves_taps_repeat_and_logical_release() {
+        let f = c"zplayer-forward";
+        assert!(matches!(binding(f, b"d--"), Event::Action(key, false) if key == "forward"));
+        assert!(matches!(binding(f, b"p--"), Event::Action(key, false) if key == "forward"));
+        assert!(matches!(
+            binding(c"zplayer-back", b"r--"),
+            Event::Action(key, true) if key == "back"
+        ));
+        assert!(matches!(binding(f, b"u--"), Event::ArrowUp));
+        assert!(matches!(binding(f, b"r-c"), Event::ArrowUp));
+        assert!(matches!(binding(c"unrelated", b"u--"), Event::Other));
+        assert!(matches!(binding(f, b""), Event::Other));
+    }
 
     #[test]
     fn menu_tracks_filter_kind_and_prefer_title_over_language_and_codec() {

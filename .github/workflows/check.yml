@@ -35,12 +35,17 @@ jobs:
         run: timeout -k 5s 60s xvfb-run -a tests/resume.sh
       - name: Verify playlist navigation, auto-advance and M3U8 round trip
         run: timeout -k 5s 60s xvfb-run -a tests/playlist.sh
+      - name: Hold and release arrow keys across 10-second GOPs
+        run: |
+          mkdir -p clips
+          ffmpeg -v error -f lavfi -i color=s=640x360:r=30 -t 240 -c:v libx264 -g 300 -preset ultrafast clips/held.mkv
+          xvfb-run -a python3 tests/hold.py target/release/zplayer clips/held.mkv
       - name: Generate 1080p, 4K and 8K samples
         run: CLIP_SECONDS=2 tests/fixtures.sh clips
       - uses: actions/upload-artifact@v6
         with:
           name: test-clips
-          path: clips/*.mp4
+          path: clips/*
           compression-level: 0
           retention-days: 1
   linux-packages:
@@ -124,6 +129,9 @@ jobs:
         run: |
           ./tests/setup.ps1
           ./tests/update.ps1
+      - name: Verify native arrow-key repeat and release
+        if: matrix.arch == 'x64'
+        run: python tests/hold.py portable/zPlayer/zPlayer.exe clips/held.mkv
       - name: Test packaged Windows binary
         if: matrix.arch == 'x64'
         run: python tests/windows.py portable/zPlayer/zPlayer.exe clips

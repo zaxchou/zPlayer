@@ -852,7 +852,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         let event = m.wait(timeout);
         // If opening fails or an early input changes the queue, preserve the
         // original argument order before processing it.
-        if matches!(event, Event::Failed(_) | Event::Action(_)) {
+        if matches!(event, Event::Failed(_) | Event::Action(..)) {
             append_tail(&m)?;
         }
         match event {
@@ -1059,19 +1059,24 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 hide = Instant::now() + Duration::from_millis(2300);
             }
             Event::Motion => (),
-            Event::Action(key) if key == "quit" => {
+            Event::Action(key, _) if key == "quit" => {
                 if interactive {
                     save_session(&m, &ui.prefs);
                     remember(&m, &mut ui.prefs, &mut current_video, loaded);
                 }
                 m.cmd(&["quit"])?;
             }
-            Event::Action(key) => {
+            // Don't let key-up show the toolbar or bypass queued inputs.
+            Event::ArrowUp => ui.seeks.key(false, Instant::now()),
+            Event::Action(key, repeated) => {
+                if matches!(key.as_ref(), "forward" | "back") {
+                    ui.seeks.key(repeated, Instant::now());
+                }
                 // Clicks sample their own exact position. A queued motion must
                 // never re-open a toolbar hidden by a subsequent keyboard seek.
                 motion = false;
                 // Preserve ordering with pause, pointer seeks and track changes.
-                if !matches!(key.as_str(), "forward" | "back" | "leave") {
+                if !matches!(key.as_ref(), "forward" | "back" | "leave") {
                     if let Err(e) = ui.seeks.flush(&m) {
                         toast(&m, &e);
                     }

@@ -3,6 +3,8 @@
 use crate::mpv::Mpv;
 use std::time::{Duration, Instant};
 
+// Recover if a window loses focus and its backend never sends key-up.
+const RELEASE_TIMEOUT: Duration = Duration::from_millis(400);
 const PREVIEW: Duration = Duration::from_millis(120);
 const QUIET: Duration = Duration::from_millis(50);
 const UHD_PREVIEW: Duration = Duration::from_millis(230);
@@ -17,6 +19,7 @@ enum Mode {
 pub struct Seeks {
     target: f64,
     awaiting: bool,
+    held: bool,
     large: bool,
     software_uhd: bool,
     defer_first: bool,
@@ -54,6 +57,13 @@ impl Seeks {
         };
     }
 
+    pub fn key(&mut self, repeated: bool, now: Instant) {
+        if self.held && !repeated && self.due.is_some() {
+            self.due = Some(now);
+        }
+        self.held = repeated && self.last.is_some();
+    }
+
     fn push(
         &mut self,
         now: Instant,
@@ -61,9 +71,10 @@ impl Seeks {
         duration: f64,
         pos: impl FnOnce() -> f64,
     ) -> Option<Mode> {
-        let fresh = self
-            .last
-            .is_none_or(|at| self.due.is_none() && now >= at + PREVIEW);
+        let fresh = !self.held
+            && self
+                .last
+                .is_none_or(|at| self.due.is_none() && now >= at + PREVIEW);
         // The last command may still be queued while mpv decodes a long GOP.
         // time-pos can describe the previous seek until a matching restart.
         // Broken timestamps or a rejected seek must not pin the anchor indefinitely.
@@ -73,7 +84,16 @@ impl Seeks {
         if fresh && (!self.awaiting || expired) {
             self.target = pos();
         }
-        self.target = (self.target + f64::from(seconds)).clamp(0., duration);
+        let next = (self.target + f64::from(seconds)).clamp(0., duration);
+        // Don't keep restarting the decoder while holding against an edge.
+        // If an exact request is still due, preserve that request.
+        if self.held && next == self.target {
+            if self.due.is_some() {
+                self.due = Some(now + RELEASE_TIMEOUT);
+            }
+            return None;
+        }
+        self.target = next;
         if fresh {
             self.awaiting = true;
             self.last = Some(now);
@@ -124,7 +144,11 @@ impl Seeks {
                 due = due.max(at + Duration::from_millis(85));
             }
         }
-        self.due = Some(due);
+        self.due = Some(if self.held {
+            now + RELEASE_TIMEOUT
+        } else {
+            due
+        });
         if preview {
             return Some(Mode::Preview);
         }
@@ -160,6 +184,7 @@ impl Seeks {
         if self.due.take().is_none() {
             return false;
         }
+        self.held = false;
         self.last = Some(now);
         self.awaiting = true;
         true
@@ -176,6 +201,43 @@ impl Seeks {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn key_release_finalizes_a_hold_even_with_stalled_repeat_delivery() {
+        let mut s = Seeks::default();
+        s.configure(3840. * 2160., || false);
+        let t = Instant::now();
+        let at = |ms| t + Duration::from_millis(ms);
+        assert_eq!(s.push(t, 3, 60., || 0.), Some(Mode::Exact));
+        s.restarted(|| 3.);
+        for ms in [220, 260, 450, 700] {
+            s.key(true, at(ms));
+            assert_ne!(s.push(at(ms), 3, 60., || panic!()), Some(Mode::Exact));
+            assert_eq!(s.due, Some(at(ms) + RELEASE_TIMEOUT));
+        }
+        s.key(false, at(705));
+        assert_eq!(s.due, Some(at(705)));
+        assert!(s.finish(at(705)));
+        assert!(!s.finish(at(706)));
+        assert_eq!(s.target, 15.);
+    }
+
+    #[test]
+    fn edge_repeat_preserves_the_target_and_taps_keep_their_debounce() {
+        let mut s = Seeks::default();
+        let t = Instant::now();
+        s.push(t, 3, 10., || 2.);
+        s.push(t, 3, 10., || panic!());
+        s.key(false, t);
+        assert_eq!(s.due, Some(t + QUIET));
+        s.key(true, t);
+        s.push(t, 3, 10., || panic!());
+        assert_eq!(s.target, 10.);
+        s.key(true, t + PREVIEW);
+        assert_eq!(s.push(t + PREVIEW, 3, 10., || panic!()), None);
+        assert!(s.finish(t + PREVIEW + RELEASE_TIMEOUT));
+        assert!(!s.held);
+    }
 
     #[test]
     fn immediate_taps_and_clamped_reversals() {

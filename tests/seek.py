@@ -57,7 +57,7 @@ def measure(player, video, target, folder, out):
             delay = round((time.monotonic()-end)*1000)
             time.sleep(.2)
             lines = log.read_bytes()[offset:].decode(errors='replace').splitlines()
-            start = next(stamp(l) for l in lines if 'Run command: script-message,' in l)
+            start = next(stamp(l) for l in lines if 'Run command: script-' in l and ('forward' in l or 'back' in l))
             completed = [l for l in lines if 'playback restart complete @' in l]
             final = float(completed[-1].split('@ ')[1].split(',')[0])
             precise = [l for l in lines if 'hr-seek, skipping to' in l]

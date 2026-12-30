@@ -204,7 +204,7 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
                 }
                 Event::Shutdown | Event::Unload(_) => return Err("定位测试中止".into()),
                 Event::Failed(error) => return Err(error),
-                Event::Action(key) if key == "quit" => return Err("定位测试中止".into()),
+                Event::Action(key, _) if key == "quit" => return Err("定位测试中止".into()),
                 _ => (),
             }
         }

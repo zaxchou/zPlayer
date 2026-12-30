@@ -3,6 +3,7 @@ import ctypes as c
 import os
 from pathlib import Path
 import statistics
+import sys
 import subprocess
 import tempfile
 import time
@@ -36,11 +37,11 @@ def sees_video():
     return color >> 16 > 160 and color & 255 < 65
 
 
-def measure(file, resources):
+def measure(file, binary):
     if sees_video():
         raise RuntimeError("Expected a blank Xvfb display")
     start = time.perf_counter()
-    app = subprocess.Popen(["target/release/swiftplay", file], stderr=subprocess.DEVNULL)
+    app = subprocess.Popen([binary, file], stderr=subprocess.DEVNULL)
     try:
         proc = psutil.Process(app.pid)
         while not sees_video():
@@ -48,15 +49,14 @@ def measure(file, resources):
                 raise RuntimeError("No video detected")
             time.sleep(0.004)
         elapsed = round((time.perf_counter() - start) * 1000)
-        if resources:
-            time.sleep(2.6)
-            print("RSS MiB", round(proc.memory_info().rss / 1048576, 1),
-                  "CPU % (one core = 100)", proc.cpu_percent(3))
+        time.sleep(2.6)
+        rss = round(proc.memory_info().rss / 1048576, 1)
+        cpu = proc.cpu_percent(3)
         win = subprocess.check_output(["xdotool", "search", "--name", "SwiftPlay"]).strip()
         subprocess.run(["xdotool", "windowfocus", win, "key", "q"], check=True)
         app.wait(timeout=4)
         time.sleep(0.1)
-        return elapsed
+        return elapsed, rss, cpu
     finally:
         if app.poll() is None:
             app.terminate()
@@ -76,5 +76,13 @@ with tempfile.TemporaryDirectory() as tmp:
     config = folder / 'alsa.conf'
     config.write_text('pcm.!default { type null }\n')
     os.environ['ALSA_CONFIG_PATH'] = str(config)
-    timings = [measure(sample, i == 5) for i in range(6)]
-    print("First visible frame (ms)", timings, "warm median", statistics.median(timings[1:]))
+    players = sys.argv[1:] or ['target/release/swiftplay']
+    results = {binary: [] for binary in players}
+    print('binary | first frame (ms) | RSS (MiB) | CPU % (one core = 100)')
+    for i in range(6):
+        for binary in (players if i % 2 == 0 else reversed(players)):
+            row = measure(sample, binary)
+            print(binary, *row, flush=True)
+            results[binary].append(row)
+    for binary, rows in results.items():
+        print(binary, 'median', *(round(statistics.median(values), 2) for values in zip(*rows)))

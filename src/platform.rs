@@ -1,4 +1,13 @@
 #[cfg(windows)]
+pub mod associations;
+#[cfg(windows)]
+const VIDEO: &[&str] = &[
+    ".mp4", ".mkv", ".mov", ".webm", ".avi", ".flv", ".wmv", ".m4v", ".ts", ".m2ts", ".mpg",
+    ".mpeg", ".3gp", ".mxf", ".mts", ".vob", ".ogv", ".asf", ".rm", ".rmvb", ".3g2", ".f4v",
+    ".divx",
+];
+
+#[cfg(windows)]
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
@@ -33,10 +42,16 @@ pub fn error(msg: &str) {
 #[cfg(windows)]
 pub fn pick(sub: bool) -> Result<Option<String>, String> {
     use windows_sys::Win32::UI::Controls::Dialogs::*;
+    let pattern = VIDEO
+        .iter()
+        .map(|ext| format!("*{ext}"))
+        .collect::<Vec<_>>()
+        .join(";");
+    let videos = format!("视频\0{pattern}\0所有文件\0*.*\0");
     let filter = wide(if sub {
         "字幕\0*.srt;*.ass;*.ssa;*.vtt;*.sub;*.sup;*.idx\0所有文件\0*.*\0"
     } else {
-        "视频\0*.mp4;*.mkv;*.mov;*.webm;*.avi;*.flv;*.wmv;*.m4v;*.ts;*.m2ts;*.mpg;*.mpeg;*.3gp;*.mxf\0所有文件\0*.*\0"
+        &videos
     });
     let mut file = vec![0u16; 32768];
     let mut dialog = OPENFILENAMEW {
@@ -75,5 +90,55 @@ pub fn pick(sub: bool) -> Result<Option<String>, String> {
         )),
         Some(1) => Ok(None),
         _ => Err("无法打开文件选择器".into()),
+    }
+}
+
+// One sample pair per I press. No background polling or monitoring thread.
+#[cfg(windows)]
+pub struct Sample {
+    pub at: std::time::Instant,
+    ticks: u64,
+}
+#[cfg(windows)]
+impl Sample {
+    fn ticks() -> Option<u64> {
+        use windows_sys::Win32::{Foundation::FILETIME, System::Threading::*};
+        let [mut created, mut exited, mut kernel, mut user] = [FILETIME::default(); 4];
+        if unsafe {
+            GetProcessTimes(
+                GetCurrentProcess(),
+                &mut created,
+                &mut exited,
+                &mut kernel,
+                &mut user,
+            )
+        } == 0
+        {
+            return None;
+        }
+        let to_u64 = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
+        Some(to_u64(kernel) + to_u64(user))
+    }
+    pub fn start() -> Option<Self> {
+        Some(Self {
+            at: std::time::Instant::now(),
+            ticks: Self::ticks()?,
+        })
+    }
+    pub fn report(&self) -> Option<String> {
+        use windows_sys::Win32::System::{ProcessStatus::*, Threading::GetCurrentProcess};
+        let seconds = Self::ticks()?.saturating_sub(self.ticks) as f64 / 10_000_000.;
+        let elapsed = self.at.elapsed().as_secs_f64();
+        let cpus = std::thread::available_parallelism().ok()?.get() as f64;
+        let cpu = seconds * 100. / (cpus * elapsed);
+        let mut mem = PROCESS_MEMORY_COUNTERS::default();
+        let size = std::mem::size_of_val(&mem) as u32;
+        if unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut mem, size) } == 0 {
+            return None;
+        }
+        Some(format!(
+            "CPU  {cpu:.1}%   ·   RAM  {:.1} MiB",
+            mem.WorkingSetSize as f64 / 1048576.
+        ))
     }
 }

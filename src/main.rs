@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod mpv;
 mod platform;
+mod playback;
 mod ui;
 
 use mpv::{Event, Mpv};
@@ -13,6 +14,8 @@ struct Options {
     sub: Option<String>,
     speed: Option<f64>,
     software: bool,
+    zero_copy: bool,
+    auto_hwdec: bool,
     probe: bool,
     headless: bool,
 }
@@ -24,6 +27,8 @@ impl Options {
         while let Some(arg) = args.next() {
             match arg.as_str() {
                 "--software" => o.software = true,
+                "--zero-copy" => o.zero_copy = true,
+                "--auto-hwdec" => o.auto_hwdec = true,
                 "--probe" => o.probe = true,
                 "--headless" => o.headless = true,
                 "--sub" => o.sub = Some(args.next().ok_or("缺少字幕路径")?),
@@ -39,6 +44,9 @@ impl Options {
                 _ => return Err(format!("无法识别的参数 {arg}")),
             }
         }
+        if o.zero_copy && (!cfg!(windows) || o.software || o.auto_hwdec || o.headless) {
+            return Err("--zero-copy 仅支持 Windows D3D11 播放".into());
+        }
         if (o.probe || o.sub.is_some()) && o.file.is_none() || o.headless && !o.probe {
             return Err("swiftplay [视频文件] [--sub 字幕文件] [--speed 1.5] [--software] [--probe [--headless]]".into());
         }
@@ -48,13 +56,7 @@ impl Options {
 
 fn setup(o: &Options) -> Result<Mpv, String> {
     let m = Mpv::new()?;
-    let vo = if o.headless {
-        "null"
-    } else if cfg!(windows) {
-        "gpu,direct3d"
-    } else {
-        "gpu,xv,x11"
-    };
+    playback::configure(&m, o)?;
     for (k, v) in [
         ("config", "no"),
         ("load-scripts", "no"),
@@ -64,20 +66,9 @@ fn setup(o: &Options) -> Result<Mpv, String> {
         ("input-vo-keyboard", "yes"),
         ("idle", "yes"),
         ("keep-open", "yes"),
-        ("force-window", if o.headless { "no" } else { "yes" }),
+        ("force-window", if o.file.is_some() { "no" } else { "yes" }),
         ("title", "${?filename:${filename}  ·  }SwiftPlay"),
         ("autofit", "85%x85%"),
-        ("vo", vo),
-        (
-            "hwdec",
-            if o.software || o.headless {
-                "no"
-            } else {
-                "auto-safe"
-            },
-        ),
-        ("demuxer-max-bytes", "32MiB"),
-        ("demuxer-max-back-bytes", "8MiB"),
         ("cache", "auto"),
         ("audio-pitch-correction", "yes"),
         ("volume-max", "100"),
@@ -106,10 +97,7 @@ fn setup(o: &Options) -> Result<Mpv, String> {
     if let Ok(path) = std::env::var("SWIFTPLAY_LOG") {
         m.option("log-file", &path)?
     }
-    if o.software && cfg!(windows) && !o.headless {
-        m.option("gpu-api", "opengl")?;
-        m.option("gpu-sw", "yes")?;
-    }
+
     if o.headless {
         m.option("ao", "null")?;
     } else if cfg!(target_os = "linux") {
@@ -139,6 +127,7 @@ fn setup(o: &Options) -> Result<Mpv, String> {
         m.option("speed", &speed.to_string())?
     }
     m.initialize()?;
+    m.before_decode()?;
     if !o.probe {
         m.cmd(&[
             "define-section",
@@ -214,6 +203,12 @@ impl Ui {
                 }
             }
             Action::Key(key) => match key {
+                #[cfg(windows)]
+                "defaults" => {
+                    if let Err(e) = platform::associations::manage() {
+                        platform::error(&e)
+                    }
+                }
                 "open" | "addsub" => {
                     let sub = key == "addsub";
                     if sub && self.idle {
@@ -338,6 +333,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut dirty = true;
     let mut frame_due = hide;
     let mut paused = false;
+    let mut entering = false;
+    let mut starting_file = opts.file.is_some();
+    #[cfg(windows)]
+    let mut sample: Option<platform::Sample> = None;
     let deadline = start + Duration::from_secs(20);
     loop {
         let now = Instant::now();
@@ -353,7 +352,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             ui.draw(&m)?;
             dirty = false;
             frame_due = now + Duration::from_millis(33);
-            refresh = now + Duration::from_millis(120);
+            refresh = now + Duration::from_millis(250);
         }
         // No fixed frame loop. Hidden, paused and idle windows block in mpv.
         let mut wake = if opts.probe {
@@ -369,6 +368,18 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         if ui.visible && ui.menu == Menu::Closed {
             wake = Some(wake.unwrap_or(hide).min(hide))
         }
+        #[cfg(windows)]
+        if let Some(started) = &sample {
+            let done = started.at + Duration::from_secs(1);
+            if now >= done {
+                if let Some(detail) = started.report() {
+                    let _ = m.cmd(&["show-text", &format!("{}\n{detail}", stats(&m)), "3200"]);
+                }
+                sample = None;
+            } else {
+                wake = Some(wake.unwrap_or(done).min(done));
+            }
+        }
         let timeout = wake
             .map(|t| t.saturating_duration_since(Instant::now()).as_secs_f64())
             .unwrap_or(-1.);
@@ -376,10 +387,17 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             Event::Shutdown if opts.probe => return Err("播放已中止".into()),
             Event::Shutdown => return Ok(()),
             Event::Start => {
+                entering = true;
+                ui.visible = false;
                 ui.idle = false;
                 ui.menu = Menu::Closed;
                 ui.failure = false;
                 dirty = true
+            }
+            Event::Preloaded(id) => {
+                // Always unblock the core, including when stream hints are missing.
+                playback::tune_decoder(&m);
+                m.resume(id)?;
             }
             Event::Loaded => {
                 if let Some(sub) = opts.sub.take() {
@@ -390,9 +408,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         toast(&m, "无法载入字幕");
                     }
                 }
-                ui.visible = true;
-                hide = Instant::now() + Duration::from_millis(1800);
-                dirty = true;
+                if !opts.probe && m.get("vid") == "no" {
+                    m.cmd(&["set", "force-window", "yes"])?;
+                }
             }
             Event::Restart if opts.probe => {
                 let elapsed = start.elapsed().as_secs_f64() * 1000.;
@@ -411,7 +429,20 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 );
                 return Ok(());
             }
-            Event::Change | Event::Restart => {
+            event @ (Event::Change | Event::Restart) => {
+                if entering && matches!(event, Event::Restart) {
+                    // After opening directly, retain a visible window for subsequent loads.
+                    if starting_file {
+                        if m.get("current-vo").is_empty() {
+                            return Err("无法创建视频窗口，请尝试 --software".into());
+                        }
+                        m.cmd(&["set", "force-window", "yes"])?;
+                        starting_file = false;
+                    }
+                    entering = false;
+                    ui.visible = true;
+                    hide = Instant::now() + Duration::from_millis(1800);
+                }
                 if !opts.probe {
                     paused = m.yes("pause");
                     dirty = true
@@ -421,12 +452,20 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 if opts.probe {
                     return Err(e);
                 }
+                if starting_file {
+                    return Err(format!("无法打开视频。\n{e}"));
+                }
+                entering = false;
                 ui.idle = true;
                 ui.failure = true;
                 ui.menu = Menu::Closed;
                 dirty = true;
             }
             Event::Action(key) => {
+                #[cfg(windows)]
+                if key == "info" && !ui.idle {
+                    sample = platform::Sample::start();
+                }
                 ui.visible = true;
                 if let Err(e) = ui.input(&m, &key) {
                     toast(&m, &e)
@@ -442,6 +481,16 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
 fn main() {
     let start = Instant::now();
     platform::init();
+    #[cfg(windows)]
+    if std::env::args().len() == 2 {
+        if let Some(result) = platform::associations::cli(&std::env::args().nth(1).unwrap()) {
+            if let Err(e) = result {
+                platform::error(&e);
+                std::process::exit(1)
+            }
+            return;
+        }
+    }
     let probe = std::env::args().any(|a| a == "--probe");
     if let Err(e) = Options::parse(std::env::args().skip(1)).and_then(|o| run(o, start)) {
         if probe {

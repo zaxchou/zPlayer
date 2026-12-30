@@ -15,6 +15,11 @@ struct RawEvent {
     data: Handle,
 }
 #[repr(C)]
+struct Hook {
+    name: Str,
+    id: u64,
+}
+#[repr(C)]
 struct Message {
     count: c_int,
     args: *const Str,
@@ -47,6 +52,7 @@ pub enum Event {
     Idle,
     Shutdown,
     Start,
+    Preloaded(u64),
     Loaded,
     Restart,
     Change,
@@ -62,11 +68,13 @@ pub struct Mpv {
     init: unsafe extern "C" fn(Handle) -> c_int,
     command: unsafe extern "C" fn(Handle, *const Str) -> c_int,
     get: unsafe extern "C" fn(Handle, Str) -> *mut c_char,
-    get_property: unsafe extern "C" fn(Handle, Str, c_int, *mut Node) -> c_int,
+    get_property: unsafe extern "C" fn(Handle, Str, c_int, Handle) -> c_int,
     free_node: unsafe extern "C" fn(*mut Node),
     free: unsafe extern "C" fn(Handle),
     error: unsafe extern "C" fn(c_int) -> Str,
     observe: unsafe extern "C" fn(Handle, u64, Str, c_int) -> c_int,
+    hook_add: unsafe extern "C" fn(Handle, u64, Str, c_int) -> c_int,
+    hook_continue: unsafe extern "C" fn(Handle, u64) -> c_int,
     wait: unsafe extern "C" fn(Handle, f64) -> *const RawEvent,
     _library: Library,
 }
@@ -124,6 +132,8 @@ impl Mpv {
                 free: symbol!("free"),
                 error: symbol!("error_string"),
                 observe: symbol!("observe_property"),
+                hook_add: symbol!("hook_add"),
+                hook_continue: symbol!("hook_continue"),
                 wait: symbol!("wait_event"),
                 _library: lib,
             };
@@ -153,6 +163,12 @@ impl Mpv {
     }
     pub fn initialize(&self) -> Result<(), String> {
         self.check(unsafe { (self.init)(self.ctx) })
+    }
+    pub fn before_decode(&self) -> Result<(), String> {
+        self.check(unsafe { (self.hook_add)(self.ctx, 0, c"on_preloaded".as_ptr(), 50) })
+    }
+    pub fn resume(&self, id: u64) -> Result<(), String> {
+        self.check(unsafe { (self.hook_continue)(self.ctx, id) })
     }
     pub fn observe(&self, key: &str) -> Result<(), String> {
         let k = CString::new(key).unwrap();
@@ -189,7 +205,8 @@ impl Mpv {
         // mouse-pos is a node map. Some 2.x clients do not expose its keys
         // as strings. Read only tagged integers and release the complete map.
         unsafe {
-            if (self.get_property)(self.ctx, c"mouse-pos".as_ptr(), 6, node.as_mut_ptr()) < 0 {
+            if (self.get_property)(self.ctx, c"mouse-pos".as_ptr(), 6, node.as_mut_ptr().cast()) < 0
+            {
                 return point;
             }
             let mut node = node.assume_init();
@@ -211,10 +228,21 @@ impl Mpv {
         point
     }
     pub fn number(&self, key: &str) -> f64 {
-        self.get(key).parse().unwrap_or_default()
+        // Ask for MPV_FORMAT_DOUBLE directly, avoiding string formatting and parsing.
+        let key = CString::new(key).unwrap();
+        let mut value = 0_f64;
+        let rc = unsafe {
+            (self.get_property)(self.ctx, key.as_ptr(), 5, ptr::addr_of_mut!(value).cast())
+        };
+        if rc < 0 { 0. } else { value }
     }
     pub fn yes(&self, key: &str) -> bool {
-        self.get(key) == "yes"
+        let key = CString::new(key).unwrap();
+        let mut flag: c_int = 0;
+        let rc = unsafe {
+            (self.get_property)(self.ctx, key.as_ptr(), 3, ptr::addr_of_mut!(flag).cast())
+        };
+        rc >= 0 && flag != 0
     }
 
     pub fn wait(&mut self, seconds: f64) -> Event {
@@ -245,6 +273,7 @@ impl Mpv {
                 }
                 17 | 22 | 24 => Event::Change,
                 21 => Event::Restart,
+                25 => Event::Preloaded((*ev.data.cast::<Hook>()).id),
                 _ => Event::Other,
             }
         }

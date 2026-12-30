@@ -1,5 +1,7 @@
 # 如何验证 zPlayer 的播放性能
 
+[Windows 播放器横评](benchmarks/windows-players.md) · zPlayer、PotPlayer 与 VLC
+
 [0.8.0 与 0.6.1 对照实测](benchmarks/0.8.0.md)
 
 ## Windows x64

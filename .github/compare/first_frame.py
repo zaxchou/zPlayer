@@ -3,7 +3,7 @@ import ctypes as ct
 from ctypes import wintypes as wt
 from itertools import permutations
 from pathlib import Path
-import math
+import os
 import statistics
 import subprocess
 import time
@@ -21,7 +21,8 @@ user.IsWindowVisible.argtypes = (wt.HWND,)
 callback = ct.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
 monitor = (user.GetSystemMetrics(0), user.GetSystemMetrics(1))
 dc = user.GetDC(None)
-clip = Path(__file__).with_name("video-only.mp4").resolve()
+sample = "first.mp4" if os.getenv("WITH_AUDIO") == "true" else "video-only.mp4"
+clip = Path(__file__).with_name(sample).resolve()
 players = {
     "zPlayer": ["zPlayer/zPlayer.exe"],
     "PotPlayer": ["pot/PotPlayerMini64.exe"],
@@ -91,7 +92,7 @@ def measure(name):
         time.sleep(.35)
 
 
-print("Desktop", monitor, hex(gdi.GetPixel(dc, 100, 100)))
+print("Desktop", sample, monitor, hex(gdi.GetPixel(dc, 100, 100)))
 results = {}
 for player in players:
     warmup = measure(player)
@@ -103,8 +104,8 @@ for player in players:
     if warmup is not None:
         results[player] = []
 # Balance each player across every position, including two-player runs.
-orders = list(permutations(results)) if results else []
-for order in orders * (6 // math.factorial(len(results))):
+orders = list(permutations(results)) if len(results) >= 2 else []
+for order in orders * (3 if len(results) == 2 else 1):
     for player in order:
         ms = measure(player)
         print(player, ms)

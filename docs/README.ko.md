@@ -1,10 +1,10 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**빠르고 가볍고 아름답게.** Rust로 만든 Windows 동영상 플레이어입니다. 테스트 영상 재생까지 약 **0.23초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다.
+**빠르고 가볍고 아름답게.** Rust로 만든 Windows 동영상 플레이어입니다. 테스트 영상 재생까지 약 **0.3초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다.
 
-[안정 버전 다운로드 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[변경 기록](../CHANGELOG.md)　·　[측정 방법](benchmarks/0.8.0.md)　·　[문제 신고](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[안정 버전 다운로드 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[변경 기록](../CHANGELOG.md)　·　[측정 방법](benchmarks/windows-players.md)　·　[문제 신고](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　**한국어** <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -34,17 +34,19 @@ Windows에서 GitHub의 안정 버전을 백그라운드로 받아 검증합니�
 
 앱은 영어와 중국어 간체 및 번체를 지원합니다. ARM64 패키지는 교차 컴파일했으며 실제 ARM64 기기에서 재생을 검증하지 않았습니다.
 
-## 성능 측정
+## Windows 플레이어 비교
 
-| 성능 측정 | 0.6.1 | 0.8.0 | Δ |
+**시작부터 첫 화면까지**
+
+| Windows x64 | 설치 파일 크기 | 오디오 포함 | 영상만 |
 | --- | ---: | ---: | ---: |
-| 연속 이동 후 대기 시간 | 872 ms | **606 ms** | 30.5% 단축 |
-| 첫 프레임 | 255 ms | 277 ms | +22 ms |
-| Windows x64 ZIP | 22.7 MiB | **15.7 MiB** | 31% 감소 |
+| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
+| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
 
-Linux x64 소프트웨어 디코딩, 1080p H.264. 오른쪽 방향키를 12회 누른 직후부터 재생 엔진이 목표에 도달할 때까지 버전별 8회, 실행부터 첫 화면까지 20회 측정한 중앙값입니다. 실행은 22ms 더 걸렸습니다. 용량은 기존 표준판과 시스템 글꼴을 쓰는 새 무설치판을 비교했습니다.
+같은 Windows PC와 1080p 영상을 사용했습니다. 각 프로그램을 한 번씩 미리 실행한 후 순서를 바꿔 6회씩 측정한 중앙값입니다.
 
-[측정 방법](benchmarks/0.8.0.md) · [D3D11VA / 4K / 8K](benchmark.md)
+[측정 방법과 출처](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
 
 ## 재생 방법
 

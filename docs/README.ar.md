@@ -2,11 +2,11 @@
 
 <div align="center">
 
-[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**سريع وخفيف وأنيق.** مشغّل فيديو لنظام Windows مبني بلغة Rust. بدأ تشغيل مقطع الاختبار خلال **0.23 ثانية**. حجم مثبّت x64 نحو **13 ميغابايت** مع مظهرين فاتح وداكن.
+**سريع وخفيف وأنيق.** مشغّل فيديو لنظام Windows مبني بلغة Rust. بدأ تشغيل مقطع الاختبار خلال **0.3 ثانية**. حجم مثبّت x64 نحو **13 ميغابايت** مع مظهرين فاتح وداكن.
 
-[تنزيل الإصدار المستقر 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[سجل التغييرات](../CHANGELOG.md)　·　[منهجية القياس](benchmarks/0.8.0.md)　·　[الإبلاغ عن مشكلة](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[تنزيل الإصدار المستقر 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[سجل التغييرات](../CHANGELOG.md)　·　[منهجية القياس](benchmarks/windows-players.md)　·　[الإبلاغ عن مشكلة](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　**العربية**
@@ -36,17 +36,19 @@ sudo apt install ./zplayer_0.8.0_amd64.deb
 
 تدعم الواجهة الإنجليزية والصينية المبسطة والتقليدية. أُعدّت حزم ARM64 بالترجمة المتقاطعة ولم يُختبر التشغيل بعد على أجهزة ARM64 فعلية.
 
-## القياسات
+## مقارنة مشغلات Windows
 
-| القياسات | 0.6.1 | 0.8.0 | Δ |
+**الوقت حتى ظهور الصورة**
+
+| Windows x64 | حجم المثبّت | مع مسار صوتي | بدون مسار صوتي |
 | --- | ---: | ---: | ---: |
-| الانتظار بعد التقديم المتكرر | 872 ms | **606 ms** | 30.5% وقت أقل |
-| أول إطار | 255 ms | 277 ms | +22 ms |
-| Windows x64 ZIP | 22.7 MiB | **15.7 MiB** | 31% حجم أصغر |
+| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
+| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
 
-فك ترميز برمجي لفيديو H.264 بدقة 1080p على Linux x64. نعرض الوسيط لكل إصدار لثماني محاولات من نهاية 12 ضغطة على السهم الأيمن حتى وصول المحرك إلى الهدف و20 محاولة من بدء التشغيل حتى ظهور أول إطار. زاد زمن البدء 22 مللي ثانية. نقارن الحزمة القياسية القديمة بالمحمولة الجديدة التي تستخدم خطوط النظام.
+جهاز Windows نفسه ومقطع الفيديو نفسه بدقة 1080p. شُغّل كل برنامج مرة للتهيئة ثم قيس وسيط ست محاولات بترتيب متغيّر.
 
-[منهجية القياس](benchmarks/0.8.0.md) · [D3D11VA / 4K / 8K](benchmark.md)
+[المنهجية والمصادر](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
 
 ## التشغيل
 

@@ -1,10 +1,10 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Быстрый, лёгкий, красивый.** Плеер для Windows на Rust. Тестовый ролик запустился за **0,23 с**. Установщик x64 занимает около **13 МБ**. На выбор светлая и тёмная темы.
+**Быстрый, лёгкий, красивый.** Плеер для Windows на Rust. Тестовый ролик запустился за **0,3 с**. Установщик x64 занимает около **13 МБ**. На выбор светлая и тёмная темы.
 
-[Стабильная версия 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[История версий](../CHANGELOG.md)　·　[Методика](benchmarks/0.8.0.md)　·　[Сообщить об ошибке](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Стабильная версия 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[История версий](../CHANGELOG.md)　·　[Методика](benchmarks/windows-players.md)　·　[Сообщить об ошибке](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　**Русский**　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -34,17 +34,19 @@ sudo apt install ./zplayer_0.8.0_amd64.deb
 
 Интерфейс доступен на английском, упрощённом и традиционном китайском. Сборки ARM64 получены кросс-компиляцией и ещё не проверены на физических устройствах ARM64.
 
-## Замеры
+## Сравнение плееров Windows
 
-| Замеры | 0.6.1 | 0.8.0 | Δ |
+**Время до первого кадра**
+
+| Windows x64 | Размер установщика | Со звуковой дорожкой | Без звуковой дорожки |
 | --- | ---: | ---: | ---: |
-| Ожидание после перемотки | 872 ms | **606 ms** | 30.5% меньше времени |
-| Первый кадр | 255 ms | 277 ms | +22 ms |
-| Windows x64 ZIP | 22.7 MiB | **15.7 MiB** | 31% меньше |
+| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
+| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
 
-Linux x64, программное декодирование 1080p H.264. Медианы для каждой версии по 8 замерам от конца серии из 12 нажатий стрелки вправо до перехода движка к цели и 20 запускам до первого видимого кадра. Запуск стал на 22 мс дольше. Сравниваются прежний стандартный ZIP и новый портативный ZIP с системными шрифтами.
+Один компьютер Windows и один ролик 1080p. После прогрева каждого плеера взята медиана шести запусков с чередованием порядка.
 
-[Методика](benchmarks/0.8.0.md) · [D3D11VA / 4K / 8K](benchmark.md)
+[Методика и источники](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
 
 ## Воспроизведение
 

@@ -1,10 +1,10 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**快、小、美。** 用 Rust 打造的 Windows 影片播放器。測試影片約 **0.23 秒** 開始播放，x64 安裝檔約 **13 MB**。深淺雙主題，快轉時自動隱藏工具列。
+**快、小、美。** 用 Rust 打造的 Windows 影片播放器。測試影片約 **0.3 秒** 開始播放，x64 安裝檔約 **13 MB**。深淺雙主題，快轉時自動隱藏工具列。
 
-[下載正式版 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[測試方式](benchmarks/0.8.0.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[下載正式版 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[測試方式](benchmarks/windows-players.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　**繁體中文**　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -34,17 +34,19 @@ Windows 可在背景從 GitHub 下載並驗證正式版，按 F5 確認安裝。
 
 介面支援繁體中文、簡體中文與英文。ARM64 版本經交叉編譯，尚未在實體 ARM64 裝置驗證播放。
 
-## 效能實測
+## Windows 播放器實測
 
-| 效能實測 | 0.6.1 | 0.8.0 | Δ |
+**啟動至顯示畫面**
+
+| Windows x64 | 安裝檔大小 | 有音軌 | 無音軌 |
 | --- | ---: | ---: | ---: |
-| 連續快轉後的等待時間 | 872 ms | **606 ms** | 縮短 30.5% |
-| 首個影格 | 255 ms | 277 ms | +22 ms |
-| Windows x64 ZIP | 22.7 MiB | **15.7 MiB** | 縮小 31% |
+| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
+| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
 
-Linux x64 軟體解碼，1080p H.264。連按 12 次右鍵後至播放核心完成定位，各測 8 次。從啟動至出現首個影格各測 20 次。均取中位數。啟動慢了 22 毫秒。體積以舊版標準包與改用系統字型的新版免安裝包比較。
+同一台 Windows 電腦、同一段 1080p 影片。各預熱一次，輪流啟動 6 次，取中位數。
 
-[測試方式](benchmarks/0.8.0.md) · [D3D11VA / 4K / 8K](benchmark.md)
+[測試方式與來源](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
 
 ## 播放功能
 

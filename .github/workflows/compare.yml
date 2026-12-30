@@ -1,6 +1,11 @@
 name: Windows playback comparison
 on:
   workflow_dispatch:
+    inputs:
+      audio:
+        description: Include the silent AAC track in the clip
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -30,4 +35,6 @@ jobs:
             if ($LASTEXITCODE) { throw "Failed to unpack $app" }
           }
       - name: Detect the video on the desktop
+        env:
+          WITH_AUDIO: ${{ inputs.audio }}
         run: python -u .github/compare/first_frame.py

@@ -1,18 +1,18 @@
 <div align="center">
 
-[![zPlayer · 快、小、美 · 测试视频约 0.23 秒开播 · Windows 安装包约 13 MB · 明暗双主题](docs/brand/cover-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · 快、小、美 · 测试视频约 0.3 秒看到画面 · Windows 安装包约 13 MB · 明暗双主题](docs/brand/cover-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **zPlayer · 用 Rust 和 libmpv 打造的开源视频播放器**
 
 **[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v0.8.0/zPlayer-0.8.0-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 
-| 快 · 约 0.23 秒开播 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
+| 快 · 约 0.3 秒看到画面 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
 | :---: | :---: | :---: |
-| 双击打开本地视频，优先使用显卡解码。按 I 就能查看解码方式。 | 免安装版也只需下载 16.4 MB，含解码库，比旧版标准包小约 31%。 | [浅色](docs/brand/prefs-light.png)与[深色](docs/brand/queue-dark.png)一键切换。快进时底栏自动收起，字幕看得清。 |
+| 同一段无音轨视频，zPlayer 用了约 0.28 秒，PotPlayer 用了约 1.10 秒。 | Windows 安装包约为 PotPlayer 的四分之一，已包含解码库。 | [浅色](docs/brand/prefs-light.png)与[深色](docs/brand/queue-dark.png)一键切换。快进时底栏自动收起，字幕看得清。 |
 
-<sub>以上为 Windows x64 正式版数据。开播时间来自一次 1080p 视频测试，实际速度随电脑和视频而变。</sub>
+<sub>以上为 Windows x64 正式版数据。测试视频为 1080p，预热后各测 6 次，取中位数，实际速度随电脑和视频而变。</sub>
 
-[下载正式版 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/0.8.0.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[下载正式版 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/windows-players.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 **简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
 [Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)
@@ -42,21 +42,19 @@ Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 确认安
 
 应用界面支持简体中文、繁体中文和英语。ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
 
-## 实测对比
+## Windows 播放器横评
 
-**Windows 开播速度**　用正式版默认设置打开一段 1080p MP4，播放器在 0.23 秒后报告开始播放。计时从程序启动开始，未计入系统创建进程和显示器显示画面的时间。[查看 Windows 实测记录](docs/benchmarks/0.8.0.md)
+**启动到看到画面**
 
-**连续快进和首帧**　下面是另一组 Linux 对照测试，首帧计时包含启动进程和等画面出现的时间。两组时间不能直接对比。
-
-| 实测对比 | 0.6.1 | 0.8.0 | Δ |
+| Windows x64 | 安装包大小 | 带音轨 | 无音轨 |
 | --- | ---: | ---: | ---: |
-| 连续快进后的等待 | 872 ms | **606 ms** | 缩短 30.5% |
-| 首帧 | 255 ms | 277 ms | +22 ms |
-| Windows x64 ZIP | 22.7 MiB | **15.7 MiB** | 减小 31% |
+| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
+| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
 
-Linux x64 软解，1080p H.264。连按 12 次右键后到播放核心完成定位，每版各测 8 次。启动至屏幕出现首帧各测 20 次。均取中位数。首帧慢了 22 毫秒。体积对比采用旧版标准包和新版免安装包，新版使用系统字体。这里用 MiB 计量，15.7 MiB 约合 16.4 MB。
+两轮都用同一段 1080p 视频，分别保留和移除音轨。每轮在同一台 Windows 虚拟机上轮流启动播放器，预热后各测 6 次，取中位数。PotPlayer 在带音轨的测试中未能播放，因此这一格留空。
 
-[实测方法](docs/benchmarks/0.8.0.md) · [D3D11VA / 4K / 8K](docs/benchmark.md)
+[测试方法与下载来源](docs/benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](docs/benchmark.md)
 
 ## 播放与控制
 

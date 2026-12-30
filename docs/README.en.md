@@ -1,10 +1,10 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Fast, small and beautifully simple.** A Rust video player for Windows. Our test video started in **0.23 s**. The x64 installer is **about 13 MB**. Pick a light or dark theme and skip ahead without covering subtitles.
+**Fast, small and beautifully simple.** A Rust video player for Windows. Our test video started in **0.3 s**. The x64 installer is **about 13 MB**. Pick a light or dark theme and skip ahead without covering subtitles.
 
-[Download stable 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/0.8.0.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Download stable 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/windows-players.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　**English**　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -34,17 +34,19 @@ On Windows, stable updates download from GitHub in the background. Press F5 to i
 
 The app supports English, Simplified Chinese and Traditional Chinese. ARM64 packages are cross-compiled. Playback on physical ARM64 hardware remains untested.
 
-## Benchmarks
+## Windows players compared
 
-| Benchmarks | 0.6.1 | 0.8.0 | Δ |
+**Launch to visible video**
+
+| Windows x64 | Installer size | With audio | Video only |
 | --- | ---: | ---: | ---: |
-| Wait after repeated skips | 872 ms | **606 ms** | 30.5% less time |
-| First frame | 255 ms | 277 ms | +22 ms |
-| Windows x64 ZIP | 22.7 MiB | **15.7 MiB** | 31% smaller |
+| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
+| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
 
-Linux x64, software decoding, 1080p H.264. Medians of eight runs from the end of 12 right-arrow taps to the playback engine reaching the target, and 20 launches to the first visible frame per version. Startup took 22 ms longer. Size compares the old standard ZIP with the new portable ZIP, which uses system fonts.
+Each test used one Windows VM and the same 1080p video, with or without an audio track. Medians of six launches per player after warm-up, in balanced order. PotPlayer did not play the audio-track version on the test VM.
 
-[Methodology](benchmarks/0.8.0.md) · [D3D11VA / 4K / 8K](benchmark.md)
+[Method and sources](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
 
 ## Playback
 

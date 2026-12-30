@@ -1,10 +1,10 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.23 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。
+**速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.3 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。
 
-[安定版をダウンロード 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/0.8.0.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[安定版をダウンロード 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/windows-players.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　**日本語**　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -34,17 +34,19 @@ Windows では GitHub から安定版をバックグラウンドでダウンロ�
 
 操作画面は英語、簡体字中国語、繁体字中国語に対応。ARM64 版はクロスコンパイルしており、実機での再生は未検証です。
 
-## 測定結果
+## Windows プレーヤー比較
 
-| 測定結果 | 0.6.1 | 0.8.0 | Δ |
+**起動から映像表示まで**
+
+| Windows x64 | インストーラー容量 | 音声あり | 音声なし |
 | --- | ---: | ---: | ---: |
-| 連続早送り後の待ち時間 | 872 ms | **606 ms** | 30.5% 短縮 |
-| 最初のフレーム | 255 ms | 277 ms | +22 ms |
-| Windows x64 ZIP | 22.7 MiB | **15.7 MiB** | 縮小 31% |
+| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
+| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
 
-Linux x64、ソフトウェアデコード、1080p H.264。右キーを 12 回押した直後から再生エンジンが目的の位置に到達するまでを各 8 回、起動から最初のフレームが見えるまでを各 20 回測定した中央値です。起動は 22 ms 遅くなりました。容量は旧標準版とシステムフォントを使う新ポータブル版の比較です。
+同じ Windows PC と 1080p 動画を使用。各プレーヤーを一度起動した後、順序を変えながら各 6 回計測した中央値です。
 
-[測定方法](benchmarks/0.8.0.md) · [D3D11VA / 4K / 8K](benchmark.md)
+[測定方法と出典](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
 
 ## 再生操作
 

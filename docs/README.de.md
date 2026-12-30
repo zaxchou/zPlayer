@@ -1,10 +1,10 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Schnell, schlank und schön.** Ein Windows-Videoplayer in Rust. Das Testvideo startete in **0,23 s**. Der x64-Installer ist rund **13 MB** klein. Helles und dunkles Design zur Wahl.
+**Schnell, schlank und schön.** Ein Windows-Videoplayer in Rust. Das Testvideo startete in **0,3 s**. Der x64-Installer ist rund **13 MB** klein. Helles und dunkles Design zur Wahl.
 
-[Stabile Version 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Messverfahren](benchmarks/0.8.0.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Stabile Version 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Messverfahren](benchmarks/windows-players.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　**Deutsch**　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -34,17 +34,19 @@ Windows lädt stabile Updates im Hintergrund von GitHub und prüft sie. F5 best�
 
 Bedienoberfläche auf Englisch sowie in vereinfachtem und traditionellem Chinesisch. Die ARM64-Pakete wurden per Cross-Compilation erstellt und noch nicht auf ARM64-Geräten getestet.
 
-## Messwerte
+## Windows-Player im Vergleich
 
-| Messwerte | 0.6.1 | 0.8.0 | Δ |
+**Start bis zum ersten Bild**
+
+| Windows x64 | Installationsdatei | Mit Tonspur | Ohne Tonspur |
 | --- | ---: | ---: | ---: |
-| Wartezeit nach mehreren Sprüngen | 872 ms | **606 ms** | 30.5% weniger Wartezeit |
-| Erstes Bild | 255 ms | 277 ms | +22 ms |
-| Windows x64 ZIP | 22.7 MiB | **15.7 MiB** | 31% kleiner |
+| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
+| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
 
-Linux x64 mit Softwaredecodierung, H.264 in 1080p. Median je Version aus 8 Messungen vom letzten der 12 Tastendrücke nach rechts bis zum Erreichen des Ziels sowie 20 Starts bis zum ersten sichtbaren Bild. Der Start dauerte 22 ms länger. Vergleich des alten Standard-ZIPs mit dem neuen portablen ZIP mit Systemschriften.
+Derselbe Windows-Rechner und derselbe 1080p-Clip. Je ein Testlauf zum Aufwärmen, dann der Median aus sechs Starts in wechselnder Reihenfolge.
 
-[Messverfahren](benchmarks/0.8.0.md) · [D3D11VA / 4K / 8K](benchmark.md)
+[Messverfahren und Quellen](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
 
 ## Wiedergabe
 

@@ -1,10 +1,10 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.23 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Hızlı, hafif ve şık.** Rust ile yazılmış bir Windows oynatıcısı. Test videosu **0,23 saniyede** başladı. x64 kurulum dosyası yaklaşık **13 MB**. Açık ve koyu tema seçenekleri var.
+**Hızlı, hafif ve şık.** Rust ile yazılmış bir Windows oynatıcısı. Test videosu **0,3 saniyede** başladı. x64 kurulum dosyası yaklaşık **13 MB**. Açık ve koyu tema seçenekleri var.
 
-[Kararlı sürüm 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Değişiklikler](../CHANGELOG.md)　·　[Ölçüm yöntemi](benchmarks/0.8.0.md)　·　[Sorun bildir](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Kararlı sürüm 0.8.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Değişiklikler](../CHANGELOG.md)　·　[Ölçüm yöntemi](benchmarks/windows-players.md)　·　[Sorun bildir](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　**Türkçe**　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -34,17 +34,19 @@ Windows kararlı güncellemeleri GitHub’dan arka planda indirip doğrular. Kur
 
 Arayüz İngilizce, basitleştirilmiş ve geleneksel Çince sunar. Çapraz derlenen ARM64 paketleri fiziksel ARM64 cihazlarda henüz denenmedi.
 
-## Ölçümler
+## Windows oynatıcı karşılaştırması
 
-| Ölçümler | 0.6.1 | 0.8.0 | Δ |
+**İlk görüntüye kadar süre**
+
+| Windows x64 | Kurulum boyutu | Ses kanallı | Yalnızca video |
 | --- | ---: | ---: | ---: |
-| Art arda atlama sonrası bekleme | 872 ms | **606 ms** | 30.5% daha kısa |
-| İlk kare | 255 ms | 277 ms | +22 ms |
-| Windows x64 ZIP | 22.7 MiB | **15.7 MiB** | 31% daha küçük |
+| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
+| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
 
-Linux x64, yazılımla çözme, 1080p H.264. Her sürümde sağ oka 12 kez bastıktan sonra motorun hedefe ulaşması 8 kez, açılıştan ilk görünür kareye kadar geçen süre 20 kez ölçüldü. Ortanca değerler gösteriliyor. Açılış 22 ms uzadı. Eski standart ZIP ile sistem yazı tiplerini kullanan yeni taşınabilir ZIP karşılaştırıldı.
+Aynı Windows bilgisayarı ve 1080p video kullanıldı. Her oynatıcı bir kez ısıtıldı, ardından değişen sırayla altı kez çalıştırıldı. Ortanca süreler gösterilmiştir.
 
-[Ölçüm yöntemi](benchmarks/0.8.0.md) · [D3D11VA / 4K / 8K](benchmark.md)
+[Yöntem ve kaynaklar](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
 
 ## Oynatma
 

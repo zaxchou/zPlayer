@@ -1,0 +1,80 @@
+name: Publish Windows release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version without v (must match Cargo.toml on main for new versions)
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency: release-${{ inputs.version }}
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    outputs:
+      revision: ${{ steps.resolve.outputs.revision }}
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Resolve original preview or current revision
+        id: resolve
+        run: |
+          if ($env:VERSION -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          Copy-Item ".github/releases/$env:VERSION.md" "$env:RUNNER_TEMP/notes.md"
+          $ref = switch ($env:VERSION) {
+            '0.4.0' { '2331e9d30b041eecba5a9e14beb21a8f141695f4' }
+            '0.5.0' { 'd1518d292931f9ab4fbefc9333055ba018ff38ab' }
+            default { $env:GITHUB_SHA }
+          }
+          git checkout --detach $ref
+          if ($LASTEXITCODE -ne 0) { throw 'Checkout failed' }
+          $ver = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ($ver -ne $env:VERSION) { throw 'Version mismatch' }
+          "revision=$ref" >> $env:GITHUB_OUTPUT
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Assemble, verify and hash both editions
+        run: |
+          curl.exe -fLsS --retry 3 -o backend.7z https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/mpv-dev-x86_64-20261113-git-0b7ed67.7z
+          python tools/package.py target/release/zplayer.exe backend.7z dist
+          if ($LASTEXITCODE) { throw 'Packaging failed' }
+          if (Test-Path tests/update.ps1) { & ./tests/update.ps1 }
+          Push-Location dist
+          Get-ChildItem -File -Path *.zip,*.7z | ForEach-Object {
+            7z t $_.FullName | Out-Host
+            if ($LASTEXITCODE) { throw 'Damaged archive' }
+            "$((Get-FileHash $_).Hash.ToLowerInvariant())  $($_.Name)"
+          } | Set-Content -Encoding ascii SHA256SUMS.txt
+          Copy-Item "$env:RUNNER_TEMP/notes.md" .
+      - uses: actions/upload-artifact@v6
+        with:
+          name: portable
+          path: dist/*
+          compression-level: 0
+          retention-days: 3
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: portable
+      - name: Publish checked archives on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          REV: ${{ needs.build.outputs.revision }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          args=(--latest)
+          if [[ $VERSION = 0.4.0 || $VERSION = 0.5.0 ]]; then args=(--prerelease --latest=false); fi
+          gh release create "v$VERSION" --target "$REV" --notes-file notes.md --title "zPlayer $VERSION" "${args[@]}" *.zip *.7z SHA256SUMS.txt

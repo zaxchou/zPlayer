@@ -1,0 +1,20 @@
+avc-1920x1080 restart_ms=155.53 vo=null hwdec=no video=1920x1080 speed=1.000000 sid=no audio=aac
+avc-3840x2160 restart_ms=77.06 vo=null hwdec=no video=3840x2160 speed=1.000000 sid=no audio=aac
+avc-7680x4320 restart_ms=265.19 vo=null hwdec=no video=7680x4320 speed=1.000000 sid=no audio=aac
+hevc-3840x2160 restart_ms=183.82 vo=null hwdec=no video=3840x2160 speed=1.000000 sid=no audio=aac
+hevc-7680x4320 restart_ms=627.57 vo=null hwdec=no video=7680x4320 speed=1.000000 sid=no audio=aac
+avc-1920x1080 restart_ms=468.95 width=1920 height=1080 vo=gpu hwdec=no
+play_s=1.942 duration=2.000000 vo_drop=23 decoder_drop=0 frames=60
+cpu_s=4.000 peak_working_set_mib=112.7
+avc-3840x2160 restart_ms=340.14 width=3840 height=2160 vo=gpu hwdec=no
+play_s=2.273 duration=2.000000 vo_drop=48 decoder_drop=0 frames=60
+cpu_s=4.828 peak_working_set_mib=280.4
+avc-7680x4320 restart_ms=622.55 width=7680 height=4320 vo=gpu hwdec=no
+play_s=13.919 duration=2.000000 vo_drop=40 decoder_drop=0 frames=60
+cpu_s=27.656 peak_working_set_mib=979.0
+hevc-3840x2160 restart_ms=491.12 width=3840 height=2160 vo=gpu hwdec=no
+play_s=2.838 duration=2.000000 vo_drop=37 decoder_drop=0 frames=48
+cpu_s=6.125 peak_working_set_mib=476.4
+hevc-7680x4320 restart_ms=1163.17 width=7680 height=4320 vo=gpu hwdec=no
+play_s=17.184 duration=2.000000 vo_drop=27 decoder_drop=0 frames=48
+cpu_s=35.172 peak_working_set_mib=1695.4

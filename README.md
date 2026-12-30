@@ -30,7 +30,7 @@
 | **Mini · 7z** | 系统已有中文字体，希望下载体积更小 |
 | **标准 · ZIP** | 希望直接用资源管理器解压，或需要备用中文字幕字体 |
 
-两包的播放核心相同。预览版未签名。开发构建有保存期限，仓库成员也可从 [Releases](https://github.com/zaxchou/zPlayer/releases) 查看可用版本。
+两包的播放核心相同。Mini 版依赖系统字幕字体，若已选中字幕但中文未显示，请使用标准版。预览版未签名。开发构建有保存期限，仓库成员也可从 [Releases](https://github.com/zaxchou/zPlayer/releases) 查看可用版本。
 
 ## 接着上次看
 
@@ -41,7 +41,7 @@
 <table>
 <tr>
 <td width="50%"><a href="docs/settings.png"><img src="docs/settings.png" alt="简体中文深色设置面板"></a><br><strong>简体中文 · 深色</strong></td>
-<td width="50%"><a href="docs/light.png"><img src="docs/light.png" alt="英文浅色设置面板"></a><br><strong>English · Light</strong></td>
+<td width="50%"><a href="docs/light.png"><img src="docs/light.png" alt="英文浅色设置面板"></a><br><strong>English · Light</strong> · <a href="docs/player-light.png">播放界面</a></td>
 </tr>
 </table>
 

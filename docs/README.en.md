@@ -14,13 +14,13 @@
 
 [Windows builds](https://github.com/zaxchou/zPlayer/actions/workflows/check.yml) · [Measurements](benchmark.md) · [Issues](https://github.com/zaxchou/zPlayer/issues/new/choose) · [Contributing](../CONTRIBUTING.md)
 
-<img src="player.png" alt="zPlayer showing Earthrise with Chinese subtitles" width="100%">
+<img src="player-light.png" alt="zPlayer playing Earthrise with the light theme and English controls" width="100%">
 
 </div>
 
 ## Start watching
 
-1. Open the latest successful **Build and test** run, then download **zPlayer-Windows-x64** under Artifacts. Sign in with repository access. Extract the outer archive and pick the standard ZIP or Mini 7z. Mini relies on your system for Chinese subtitle fonts. Both editions include the same player.
+1. Open the latest successful **Build and test** run, then download **zPlayer-Windows-x64** under Artifacts. Sign in with repository access. Extract the outer archive and pick the standard ZIP or Mini 7z. Mini relies on your system for subtitle fonts. Use the standard ZIP if Chinese subtitles appear blank. Both editions include the same player.
 2. Unpack the chosen folder and start **zPlayer.exe**. Keep the DLL and fonts alongside the program. Press **F4** and choose **English** in the first row to switch from Simplified Chinese. Drag in a movie or press **Ctrl+O**.
 3. For Explorer integration, press **F2**, select Yes and choose zPlayer for the extensions you want in Windows Default Apps. Registration is per-user and the preview builds are unsigned. To remove it, choose another default and then press F2 and select No.
 

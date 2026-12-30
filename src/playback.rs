@@ -15,7 +15,7 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
     // Local playback only needs modest read-ahead. Leave network buffering automatic.
     m.option("demuxer-max-bytes", "12MiB")?;
     m.option("demuxer-max-back-bytes", "2MiB")?;
-    m.option("demuxer-readahead-secs", "0.5")?;
+    m.option("demuxer-readahead-secs", "0.25")?;
     if o.headless {
         m.option("vo", "null")?;
         return m.option("hwdec", "no");
@@ -53,8 +53,7 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
             m.option("d3d11-flip", "yes")?;
             m.option("hwdec", "d3d11va")?;
             if o.low_latency {
-                // Limit queued presents only. Keep the decoder's reference
-                // surfaces and its driver-dependent allocation policy intact.
+                // The decoder's own reference surface pool stays automatic.
                 m.option("swapchain-depth", "1")?;
             }
             if o.zero_copy == Some(true) {
@@ -101,18 +100,40 @@ pub fn surface(m: &Mpv) -> &'static str {
     }
 }
 
+// With frame threading, each extra in-flight frame can retain tens of
+// MiB at UHD. Let high-rate streams keep libavcodec's throughput policy.
+fn uhd_threads(pixels: f64, cores: usize) -> &'static str {
+    match (cores, pixels > 4096. * 2160.) {
+        (0..=4, _) | (5..=6, false) => "3",
+        (5..=6, true) => "4",
+        (_, false) => "6",
+        (7..=10, true) => "8",
+        (_, true) => "12",
+    }
+}
+
+#[cfg(any(windows, test))]
+fn d3d_threads(rate: f64, low_latency: bool) -> &'static str {
+    if low_latency {
+        "1"
+    } else if rate > 0. && rate <= 32. {
+        "2"
+    } else {
+        "4"
+    }
+}
+
 fn threads(pixels: f64, fps: f64, speed: f64, h264: bool) -> &'static str {
     if pixels <= 0. || fps <= 0. || fps * speed > 60. {
         "0"
     } else if pixels > 1920. * 1088. {
-        // Large frame-thread pools add multiple decoded surfaces per core.
-        // Keep full parallelism for high refresh rates or workstations.
-        if fps * speed > 32. || std::thread::available_parallelism().is_ok_and(|n| n.get() > 6) {
+        if fps * speed > 32. {
             "0"
-        } else if pixels > 4096. * 2160. {
-            "4"
         } else {
-            "3"
+            uhd_threads(
+                pixels,
+                std::thread::available_parallelism().map_or(4, usize::from),
+            )
         }
     } else if fps * speed > 32. {
         "4"
@@ -124,17 +145,28 @@ fn threads(pixels: f64, fps: f64, speed: f64, h264: bool) -> &'static str {
     }
 }
 
-pub fn tune_decoder(m: &Mpv) -> f64 {
-    // Reuse the demuxer's metadata rather than opening the file twice.
+pub fn tune_decoder(m: &Mpv, _opts: &Options) -> f64 {
+    // Reuse metadata and the playback rate for both paths. Set both policies
+    // before opening the decoder so a fallback never inherits the GPU limit.
     let video = m.video_hint();
-    let choice = video.as_ref().map_or("0", |video| {
-        threads(
-            video.width * video.height,
-            video.fps,
-            m.number("speed"),
-            video.h264,
-        )
-    });
+    let speed = if video.is_some() {
+        m.number("speed")
+    } else {
+        1.
+    };
+    #[cfg(windows)]
+    if !_opts.headless
+        && !_opts.auto_hwdec
+        && !_opts.software
+        && (!_opts.quality || _opts.low_latency)
+    {
+        let rate = video.as_ref().map_or(0., |v| v.fps * speed);
+        // Optional on older DLLs. Reset for each new file, including unknown rates.
+        let _ = m.cmd(&["set", "hwdec-threads", d3d_threads(rate, _opts.low_latency)]);
+    }
+    let choice = video
+        .as_ref()
+        .map_or("0", |v| threads(v.width * v.height, v.fps, speed, v.h264));
     let _ = m.cmd(&["set", "vd-lavc-threads", choice]);
     video.map_or(0., |v| v.width * v.height)
 }
@@ -185,13 +217,34 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
 mod tests {
     use super::*;
     #[test]
+    fn native_and_software_pools_have_independent_limits() {
+        let uhd = 3840. * 2160.;
+        for (fps, native) in [
+            (0., "4"),
+            (24., "2"),
+            (30., "2"),
+            (60., "4"),
+            (f64::NAN, "4"),
+        ] {
+            assert_eq!(d3d_threads(fps, false), native);
+            assert_eq!(d3d_threads(fps, true), "1");
+        }
+        assert_eq!(uhd_threads(uhd, 4), "3");
+        assert_eq!(uhd_threads(4. * uhd, 4), "3");
+        assert_eq!(uhd_threads(4. * uhd, 6), "4");
+        assert_eq!(uhd_threads(uhd, 32), "6");
+        assert_eq!(uhd_threads(4. * uhd, 32), "12");
+        assert_eq!(threads(uhd, 30., 2., false), "0");
+    }
+
+    #[test]
     fn scale_threads_with_decode_work() {
         let hd = 1920. * 1080.;
         assert_eq!(threads(hd, 30., 1., true), "1");
         assert_eq!(threads(hd, 30., 1., false), "2");
         assert_eq!(threads(hd, 30., 2., true), "4");
         assert_eq!(threads(hd, 60., 2., true), "0");
-        assert!(matches!(threads(hd * 4., 24., 1., true), "3" | "0"));
+        assert!(matches!(threads(hd * 4., 24., 1., true), "3" | "6"));
         assert_eq!(threads(0., 24., 1., true), "0");
         assert_eq!(threads(hd, 0., 1., true), "0");
     }

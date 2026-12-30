@@ -18,8 +18,7 @@ def check(exe, directory):
             raise RuntimeError(f'Unexpected streams in {video.name}')
     if os.environ.get('GITHUB_ACTIONS') != 'true':
         return
-    # The hosted VM may have no usable graphics adapter. Report separately
-    # from the required decode tests. Never interpret a null VO as hardware.
+    # Require windowed playback, allowing software rendering on hosted VMs.
     # Compare the native D3D11 mapper settings with the same display and driver.
     for index, video in enumerate(clips):
         modes = [[], ['--zero-copy']]
@@ -28,7 +27,7 @@ def check(exe, directory):
         for flags in (modes if index % 2 == 0 else reversed(modes)):
             measure(exe, video, flags)
     for video in clips:
-        if video.stem in ('avc-3840x2160', 'avc-7680x4320'):
+        if '1920x1080' not in video.stem:
             for flags in ([], ['--zero-copy']):
                 measure(exe, video, flags, seek=True)
 
@@ -40,8 +39,7 @@ def measure(exe, video, flags, seek=False):
                                 text=True, timeout=60)
         print(video.stem, mode, *flags, result.stdout.strip(), flush=True)
         if result.returncode or 'restart_ms=' not in result.stdout:
-            print('::warning::Windowed playback unavailable', result.stderr[:200])
-            return
+            raise RuntimeError(f'Windowed playback failed for {video.name}: {result.stderr[:200]}')
         if seek:
             rows = [line for line in result.stdout.splitlines() if line.startswith("target_s=")]
             if len(rows) != 3 or any(float(dict(kv.split('=', 1) for kv in row.split())['error_ms']) > 40
@@ -56,14 +54,19 @@ def measure(exe, video, flags, seek=False):
             normalized = float(fields['play_cpu_pct'])
             if cores < 1 or one_core < 0 or abs(one_core / cores - normalized) > .011:
                 raise RuntimeError('Inconsistent CPU units')
+        # All five generated samples are 24 or 30 fps. This checks the actual
+        # configured option even on runners without a hardware decoder.
+        workers = 1 if '--low-latency' in flags else 2
+        if f'hwdec_threads={workers} ' not in result.stdout:
+            raise RuntimeError('Native decoder worker count mismatch')
         if '--low-latency' in flags and 'swapchain_depth=1 ' not in result.stdout:
             raise RuntimeError('Low latency presentation queue was not configured')
         elif f'zero_copy_requested={str("--zero-copy" in flags).lower()} ' not in result.stdout:
             raise RuntimeError('D3D11 mapper configuration mismatch')
         elif 'hwdec=no ' in result.stdout and 'surface=d3d11 ' in result.stdout:
             raise RuntimeError('Incorrect hardware surface report')
-    except subprocess.TimeoutExpired:
-        print(f'::warning::Windowed playback timed out for {video.name}')
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(f'Windowed playback timed out for {video.name}') from error
 
 
 if __name__ == '__main__':

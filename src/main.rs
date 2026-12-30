@@ -912,7 +912,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     }
                 }
                 // Always unblock the core, including when stream hints are missing.
-                video_pixels = playback::tune_decoder(&m);
+                video_pixels = playback::tune_decoder(&m, &opts);
                 m.resume(id)?;
                 if std::mem::take(&mut pending_input) {
                     bind_input(&m)?;
@@ -995,9 +995,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         let ms = start.elapsed().as_secs_f64() * 1000.;
                         #[cfg(windows)]
                         print!(
-                            "zero_copy_requested={} surface={} ",
+                            "zero_copy_requested={} surface={} hwdec_threads={} ",
                             m.yes("options/d3d11va-zero-copy"),
-                            playback::surface(&m)
+                            playback::surface(&m),
+                            m.get("options/hwdec-threads")
                         );
                         println!(
                             "restart_ms={ms:.2} width={} height={} vo={} hwdec={} swapchain_depth={} pixel_format={}",

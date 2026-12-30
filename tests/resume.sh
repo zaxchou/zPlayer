@@ -52,3 +52,26 @@ test ! -s "$prefs/positions"
 open_file third
 grep -E 'playback restart complete @ 0\.' "$log"
 close_file
+
+# Exercise a real button-down, pointer motion and button-up while paused.
+open_file scrub
+xdotool key space
+eval "$(xdotool getwindowgeometry --shell "$win")"
+# Scale the timeline exactly like the player at the fixture window's size.
+scale=$(( WIDTH * 1000 / 1100 ))
+if (( scale < 750 )); then scale=750; fi
+if (( scale > WIDTH * 1000 / 660 )); then scale=$(( WIDTH * 1000 / 660 )); fi
+if (( scale > HEIGHT * 1000 / 360 )); then scale=$(( HEIGHT * 1000 / 360 )); fi
+y=$(( HEIGHT - 96 * scale / 1000 ))
+xdotool mousemove --window "$win" "$((WIDTH / 4))" "$y"
+sleep 0.4
+xdotool mousedown 1
+sleep 0.1
+xdotool mousemove --window "$win" "$((WIDTH / 2))" "$y"
+wait_for 'absolute-percent.*keyframes'
+xdotool mousemove --window "$win" "$((WIDTH * 3 / 4))" "$y"
+sleep 0.1
+xdotool mouseup 1
+wait_for 'absolute-percent.*exact'
+wait_for 'playback restart complete @ 4\.[456789]'
+close_file

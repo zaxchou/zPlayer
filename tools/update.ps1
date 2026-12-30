@@ -72,13 +72,16 @@ function Install-Archive($archive, $hash, $base, $version) {
             [IO.Compression.ZipFile]::ExtractToDirectory($archive, $stage)
         } finally { $stream.Dispose() }
         $root = Join-Path $stage 'zPlayer'
+        $root = [IO.Path]::GetFullPath($root)
         foreach ($file in @('zPlayer.exe','libmpv-2.dll','ui-fonts\zplayerUI.otf','sub-fonts\zplayerText.otf')) {
             if (![IO.File]::Exists((Join-Path $root $file))) { throw 'Incomplete archive' }
         }
         $exe = Join-Path $root 'zPlayer.exe'
         if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion -ne $version) { throw 'Wrong executable version' }
         $mini = ![IO.File]::Exists((Join-Path $base 'sub-fonts\zplayerText.otf'))
-        foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File -Force) {
+        $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Force)
+        if ($files.Count -lt 4) { throw 'Missing application files' }
+        foreach ($file in $files) {
             $relative = $file.FullName.Substring($root.Length + 1)
             if ($mini -and $relative.StartsWith('sub-fonts\')) { continue }
             $dest = Join-Path $base $relative
@@ -91,6 +94,10 @@ function Install-Archive($archive, $hash, $base, $version) {
             }
             [void][IO.Directory]::CreateDirectory($dir)
             if ([IO.File]::Exists($dest)) {
+                # Rename may succeed even while an old executable is open.
+                # Require exclusive access before modifying the installation.
+                $probe = [IO.File]::Open($dest,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+                $probe.Dispose()
                 [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($saved))
                 [IO.File]::Move($dest,$saved)
             }

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version without v (must match Cargo.toml on main for new versions)
+        description: Release version without v (must match Cargo.toml on main)
         type: string
         required: true
 permissions:
@@ -21,19 +21,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - name: Resolve original preview or current revision
+      - name: Check version and release notes
         id: resolve
         run: |
           if ($env:VERSION -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
           Copy-Item ".github/releases/$env:VERSION.md" "$env:RUNNER_TEMP/notes.md"
-          $ref = switch ($env:VERSION) {
-            '0.4.0' { '2331e9d30b041eecba5a9e14beb21a8f141695f4' }
-            '0.5.0' { 'd1518d292931f9ab4fbefc9333055ba018ff38ab' }
-            default { $env:GITHUB_SHA }
-          }
-          git checkout --detach $ref
-          if ($LASTEXITCODE -ne 0) { throw 'Checkout failed' }
+          $ref = $env:GITHUB_SHA
           $ver = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
           if ($ver -ne $env:VERSION) { throw 'Version mismatch' }
           "revision=$ref" >> $env:GITHUB_OUTPUT
@@ -44,7 +37,7 @@ jobs:
           curl.exe -fLsS --retry 3 -o backend.7z https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/mpv-dev-x86_64-20261113-git-0b7ed67.7z
           python tools/package.py target/release/zplayer.exe backend.7z dist
           if ($LASTEXITCODE) { throw 'Packaging failed' }
-          if (Test-Path tests/update.ps1) { & ./tests/update.ps1 }
+          & ./tests/update.ps1
           Push-Location dist
           Get-ChildItem -File -Path *.zip,*.7z | ForEach-Object {
             7z t $_.FullName | Out-Host
@@ -75,18 +68,8 @@ jobs:
           REV: ${{ needs.build.outputs.revision }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          args=(--latest)
-          if [[ $VERSION = 0.4.0 || $VERSION = 0.5.0 ]]; then args=(--prerelease --latest=false); fi
-          if [[ $VERSION = 0.4.0 ]]; then
-            test "$(gh api "repos/$GH_REPO/git/ref/tags/v$VERSION" --jq .object.sha)" = "$REV"
-            test "$(gh release view "v$VERSION" --json isDraft --jq .isDraft)" = true
-            gh release upload "v$VERSION" *.zip *.7z SHA256SUMS.txt
-            gh release edit "v$VERSION" --draft=false --prerelease --latest=false
-          else
-            gh release create "v$VERSION" --target "$REV" --notes-file notes.md --title "zPlayer $VERSION" "${args[@]}" *.zip *.7z SHA256SUMS.txt
-          fi
+          gh release create "v$VERSION" --target "$REV" --notes-file notes.md --title "zPlayer $VERSION" --latest *.zip *.7z SHA256SUMS.txt
   updater:
-    if: inputs.version != '0.4.0' && inputs.version != '0.5.0'
     needs: publish
     runs-on: windows-latest
     steps:

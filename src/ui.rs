@@ -741,10 +741,10 @@ impl Ui {
         self.circle(bar.0 + played, track_y, radius, BLUE);
         if (self.dragging || bar.has(self.mouse)) && self.menu == Menu::Closed {
             let x = self.mouse.0.clamp(76, w - 76);
-            self.panel(Rect(x - 58, h - 162, 116, 38), 10, INK, 0);
+            self.panel(Rect(x - 58, h - 235, 116, 38), 10, INK, 0);
             self.label(
                 x,
-                h - 143,
+                h - 216,
                 22,
                 WHITE,
                 &clock(duration * self.seek_percent() / 100.),
@@ -981,7 +981,7 @@ impl Ui {
             m.cmd(&["set", "sub-pos", &sub_pos.to_string()])?;
             self.sub_pos = sub_pos;
         }
-        if resized || self.ass != self.last {
+        if (resized && !self.ass.is_empty()) || self.ass != self.last {
             m.cmd(&[
                 "osd-overlay",
                 "1",

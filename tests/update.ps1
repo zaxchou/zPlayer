@@ -39,7 +39,7 @@ try {
     $dll = Join-Path $base 'libmpv-2.dll'
     [IO.File]::WriteAllText($exe,'original')
     [IO.File]::WriteAllText($dll,'previous')
-    $lock = [IO.File]::Open($exe,'Open','Read','None')
+    $lock = [IO.File]::Open($exe,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::None)
     try { Assert-Blocked { Install-Archive $archive $hash $base $ver } } finally { $lock.Dispose() }
     if ([IO.File]::ReadAllText($dll) -ne 'previous' -or [IO.File]::ReadAllText($exe) -ne 'original') { throw 'Rollback failed' }
     Install-Archive $archive $hash $base $ver

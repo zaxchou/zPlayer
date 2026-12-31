@@ -6,7 +6,7 @@
 
 Tek elle ileri geri sarın. Önizleme için ← veya → tuşunu basılı tutun, tam konuma gitmek için bırakın. F3 ile çubuğu otomatik gizleyerek altyazıları görünür tutun.
 
-[Kararlı sürüm 1.2.8](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Değişiklikler](../CHANGELOG.md)　·　[Ölçüm yöntemi](benchmarks/1.2.0.md)　·　[Sorun bildir](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Kararlı sürüm 1.2.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Değişiklikler](../CHANGELOG.md)　·　[Ölçüm yöntemi](benchmarks/1.2.0.md)　·　[Sorun bildir](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　**Türkçe**　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@ Tek elle ileri geri sarın. Önizleme için ← veya → tuşunu basılı tutun,
 
 ## Paket seçin
 
-| 1.2.8 | Kurulum | Taşınabilir |
+| 1.2.9 | Kurulum | Taşınabilir |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zplayer_1.2.8_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zplayer_1.2.8_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.9/zPlayer-1.2.9-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.9/zPlayer-1.2.9-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.9/zPlayer-1.2.9-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.9/zPlayer-1.2.9-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.9/zplayer_1.2.9_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.9/zPlayer-1.2.9-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.9/zplayer_1.2.9_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.9/zPlayer-1.2.9-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.2.9/SHA256SUMS.txt)
 
 Windows’ta kendi hesabınıza kurun veya ZIP dosyasının tamamını çıkarın. `zPlayer.exe` ile `libmpv-2.dll` aynı klasörde kalsın. Güncellemeden sonra **F2** ile **Add or repair** seçeneğini seçin (0.8.2 sürümünde **Evet**). Windows varsayılan uygulamalarında müzik ve video oynatıcılarını ayrı ayrı seçin. Windows dosyaları imzasızdır. Sağlama toplamlarını doğrulayın.
 
@@ -31,7 +31,7 @@ F4 ile çıkışta listeyi temizleme seçeneğini kapatırsanız yerel dosya yol
 Debian 12 veya Ubuntu 24.04 ve üstü önerilir. ARM64 için amd64 yerine arm64 yazın. Taşınabilir paket libmpv2 ve Zenity gerektirir.
 
 ```sh
-sudo apt install ./zplayer_1.2.8_amd64.deb
+sudo apt install ./zplayer_1.2.9_amd64.deb
 ```
 
 Windows kararlı güncellemeleri GitHub’dan arka planda indirip doğrular. Kurulumu F5 ile onaylayın. F4 ile otomatik indirmeyi kapatabilirsiniz.

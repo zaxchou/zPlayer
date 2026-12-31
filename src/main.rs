@@ -22,11 +22,11 @@ struct Options {
     speed: Option<f64>,
     software: bool,
     new_window: bool,
-    #[cfg(windows)]
+    #[cfg(any(windows, test))]
     quality: bool,
     zero_copy: Option<bool>,
     low_latency: bool,
-    #[cfg(windows)]
+    #[cfg(any(windows, test))]
     lean_gpu: bool,
     auto_hwdec: bool,
     measure: bool,
@@ -47,6 +47,22 @@ impl Options {
             self.software = true;
         } else if prefer_direct && !wine && self.zero_copy.is_none() {
             self.zero_copy = Some(true);
+        }
+    }
+
+    #[cfg(any(windows, test))]
+    fn saved_queue(&mut self, profile: u8, wine: bool) {
+        if !wine
+            && !self.low_latency
+            && !self.software
+            && !self.auto_hwdec
+            && !self.quality
+            && !self.measure
+            && !self.probe
+            && matches!(profile, 1 | 2)
+        {
+            self.low_latency = true;
+            self.lean_gpu = profile == 2;
         }
     }
 
@@ -405,6 +421,17 @@ impl Ui {
                 }
                 "escape" if self.list.open => self.list.show(m, false),
                 #[cfg(windows)]
+                "gpu-settings" => self.gpu_settings = !self.gpu_settings,
+                #[cfg(windows)]
+                "gpu-auto" | "gpu-latency" | "gpu-lean" => {
+                    self.prefs.gpu_queue = match key {
+                        "gpu-lean" => 2,
+                        "gpu-latency" => 1,
+                        _ => 0,
+                    };
+                    self.save(m);
+                }
+                #[cfg(windows)]
                 "zero-copy" => {
                     self.prefs.zero_copy = !self.prefs.zero_copy;
                     if self.save(m) {
@@ -442,6 +469,10 @@ impl Ui {
                     toast(m, self.prefs.lang.tr(message));
                 }
                 "settings" => {
+                    #[cfg(windows)]
+                    {
+                        self.gpu_settings = false;
+                    }
                     self.settings = !self.settings;
                     self.help = false;
                     self.visible = false;
@@ -499,6 +530,8 @@ impl Ui {
                     }
                     self.save(m);
                 }
+                #[cfg(windows)]
+                "escape" if self.settings && self.gpu_settings => self.gpu_settings = false,
                 "escape" if self.settings => self.settings = false,
                 "escape" if self.help => self.help = false,
                 "escape" if self.info && menu == Menu::Closed => self.info = false,
@@ -799,6 +832,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     if ui.idle {
         // A window without a file creates its GPU context in initialize().
         ui.prefs = settings::Settings::load();
+        opts.saved_queue(ui.prefs.gpu_queue, wine);
     }
     #[cfg(windows)]
     opts.resolve_windows(ui.idle && ui.prefs.zero_copy, wine);
@@ -816,6 +850,17 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         // then apply the user's mapper before releasing that hook.
         if !cfg!(windows) || !ui.idle {
             ui.prefs = settings::Settings::load();
+            #[cfg(windows)]
+            {
+                let explicit = opts.low_latency;
+                opts.saved_queue(ui.prefs.gpu_queue, wine);
+                if !explicit && opts.low_latency {
+                    m.cmd(&["set", "swapchain-depth", "1"])?;
+                    if opts.lean_gpu {
+                        m.cmd(&["set", "hwdec-extra-frames", "5"])?;
+                    }
+                }
+            }
             #[cfg(windows)]
             if opts.zero_copy.is_none() && ui.prefs.zero_copy {
                 opts.resolve_windows(true, wine);
@@ -1370,6 +1415,30 @@ mod tests {
         assert!(!ui.show_toolbar_for("move"));
     }
 
+    #[test]
+    fn queue_profile_never_overrides_explicit_backend_or_measurement() {
+        for (profile, latency, lean) in [
+            (0, false, false),
+            (1, true, false),
+            (2, true, true),
+            (9, false, false),
+        ] {
+            let mut o = Options::default();
+            o.saved_queue(profile, false);
+            assert_eq!((o.low_latency, o.lean_gpu), (latency, lean));
+        }
+        for flag in ["--software", "--auto-hwdec", "--probe a", "--measure a"] {
+            let mut o = parse(flag).unwrap();
+            o.saved_queue(2, false);
+            assert!(!o.low_latency && !o.lean_gpu);
+        }
+        let mut o = Options::default();
+        o.saved_queue(2, true);
+        assert!(!o.low_latency);
+        o.low_latency = true;
+        o.saved_queue(2, false);
+        assert!(!o.lean_gpu);
+    }
     #[test]
     fn windows_mapper_preference_respects_the_selected_backend() {
         for (wine, explicit, pref, software, expected) in [

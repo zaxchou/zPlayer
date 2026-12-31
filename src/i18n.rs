@@ -17,6 +17,18 @@ impl Language {
                 "拖入多個檔案可建立播放清單",
                 "Drop multiple files to create a playlist",
             ),
+            "直接读取解码表面，画面异常时请关闭" => (
+                "直接讀取解碼表面，畫面異常時請關閉",
+                "Read decoder textures directly. Disable if artifacts appear.",
+            ),
+            "硬解队列" => ("硬解佇列", "GPU queue"),
+            "默认" => ("預設", "Default"),
+            "低延迟" => ("低延遲", "Low latency"),
+            "省显存" => ("省顯示記憶體", "Low memory"),
+            "重启后生效，出现卡顿时请恢复默认队列" => (
+                "重啟後生效，出現卡頓時請恢復預設佇列",
+                "Restart to apply. Restore Default if playback stutters.",
+            ),
             "D3D11 零拷贝" => ("D3D11 零複製", "D3D11 zero-copy"),
             "重启后生效，画面异常时请关闭零拷贝" => (
                 "重啟後生效，畫面異常時請關閉零複製",

@@ -74,6 +74,7 @@ pub struct Settings {
     pub repeat: bool,
     pub clear_playlist: bool,
     pub auto_update: bool,
+    pub gpu_queue: u8,
     pub zero_copy: bool,
     pub remember_volume: bool,
     pub volume: u8,
@@ -89,6 +90,7 @@ impl Default for Settings {
             repeat: false,
             clear_playlist: true,
             auto_update: true,
+            gpu_queue: 0,
             zero_copy: false,
             remember_volume: true,
             volume: 100,
@@ -106,6 +108,8 @@ impl Settings {
                 ("theme", "light") => s.light = true,
                 ("keyboard_toolbar", "true") => s.keyboard_toolbar = true,
                 ("resume", "false") => s.resume = false,
+                ("gpu_queue", "1") => s.gpu_queue = 1,
+                ("gpu_queue", "2") => s.gpu_queue = 2,
                 ("zero_copy", "true") => s.zero_copy = true,
                 ("auto_update", "false") => s.auto_update = false,
                 ("clear_playlist", "false") => s.clear_playlist = false,
@@ -144,7 +148,7 @@ impl Settings {
             Language::English => "en",
         };
         format!(
-            "language={}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nclear_playlist={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\nzero_copy={}\n",
+            "language={}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nclear_playlist={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\nzero_copy={}\ngpu_queue={}\n",
             lang,
             if self.light { "light" } else { "dark" },
             self.keyboard_toolbar,
@@ -155,7 +159,8 @@ impl Settings {
             self.volume,
             self.jump,
             self.auto_update,
-            self.zero_copy
+            self.zero_copy,
+            self.gpu_queue
         )
     }
     pub fn save(&self) -> io::Result<()> {
@@ -336,6 +341,7 @@ mod tests {
             repeat: true,
             clear_playlist: false,
             auto_update: false,
+            gpu_queue: 2,
             zero_copy: true,
             keyboard_toolbar: true,
             remember_volume: false,

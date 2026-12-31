@@ -167,6 +167,8 @@ pub struct Ui {
     pub prefs: crate::settings::Settings,
     pub settings: bool,
     #[cfg(windows)]
+    pub gpu_settings: bool,
+    #[cfg(windows)]
     pub updater: crate::update::Updater,
     pub idle: bool,
     pub failure: bool,
@@ -605,6 +607,49 @@ impl Ui {
         let width = self.page_width();
         let left = x - width / 2 + 26;
         let right = left + width - 52;
+        #[cfg(windows)]
+        if self.gpu_settings {
+            let y = self.page_top(288);
+            self.sheet_header(
+                Rect(left - 26, y, width, 288),
+                icons::VIDEO_CLIP,
+                "D3D11",
+                "gpu-settings",
+            );
+            let hit = Rect(left - 8, y + 68, right - left + 16, 66);
+            self.targets.push((hit, Action::Key("zero-copy")));
+            if hit.has(self.mouse) {
+                self.panel(hit, 9, Hover, 0);
+            }
+            self.left(left, y + 86, 22, Text, "D3D11 零拷贝");
+            self.left(
+                left,
+                y + 114,
+                18,
+                Muted,
+                "直接读取解码表面，画面异常时请关闭",
+            );
+            self.switch(right, y + 100, self.prefs.zero_copy);
+            self.panel(Rect(left, y + 146, right - left, 1), 0, Edge, 0);
+            self.left(left, y + 171, 21, Text, "硬解队列");
+            let q = self.prefs.gpu_queue;
+            self.preferences_row(
+                Rect(left, y + 194, right - left, 40),
+                &[
+                    ("默认", "gpu-auto", q == 0),
+                    ("低延迟", "gpu-latency", q == 1),
+                    ("省显存", "gpu-lean", q == 2),
+                ],
+            );
+            self.left(
+                left,
+                y + 260,
+                18,
+                Muted,
+                "重启后生效，出现卡顿时请恢复默认队列",
+            );
+            return;
+        }
         let available = self.size.1 - if self.idle { 122 } else { 24 };
         let rows = if cfg!(windows) { 7 } else { 6 };
         let pitch = ((available - 68) / rows).clamp(38, if self.idle { 74 } else { 60 });
@@ -708,8 +753,8 @@ impl Ui {
             ("单片循环", "repeat", self.prefs.repeat, icons::ARROW_SYNC),
             #[cfg(windows)]
             (
-                "D3D11 零拷贝",
-                "zero-copy",
+                "D3D11",
+                "gpu-settings",
                 self.prefs.zero_copy,
                 icons::VIDEO_CLIP,
             ),
@@ -737,6 +782,11 @@ impl Ui {
                 0
             };
             self.left(left + pad, row, 21, Text, name);
+            #[cfg(windows)]
+            if k == "gpu-settings" {
+                self.icon(right - 12, row, Muted, icons::CHEVRON_RIGHT);
+                continue;
+            }
             self.switch(right, row, on);
         }
         #[cfg(windows)]
@@ -1519,6 +1569,11 @@ mod tests {
                         ui.home();
                     }
                     ui.preferences();
+                    #[cfg(windows)]
+                    {
+                        ui.gpu_settings = true;
+                        ui.preferences();
+                    }
                     ui.shortcuts();
                     for (Rect(x, y, a, b), action) in ui.targets {
                         assert!(

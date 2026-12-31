@@ -22,7 +22,7 @@ def check(player, clip, folder):
     shutil.copyfile(clip, second)
     if os.name == 'nt':
         with (prefs / 'settings.ini').open('a') as file:
-            file.write('zero_copy=true\n')
+            file.write('zero_copy=true\ngpu_queue=2\n')
     restart = r'playback restart complete @ ([\d.]+)'
 
     def wait(pattern, offset=0):
@@ -59,9 +59,10 @@ def check(player, clip, folder):
             initial = float(wait(restart)[1])
             if not attempt and os.name == 'nt':
                 events = log.read_text(errors='replace')
-                mapper = events.find('Set property: d3d11va-zero-copy=yes -> 1')
-                if not 0 <= mapper < events.find('playback restart complete'):
-                    raise RuntimeError('Saved mapper did not precede playback')
+                for option in ('d3d11va-zero-copy=yes', 'swapchain-depth=1', 'hwdec-extra-frames=5'):
+                    applied = events.find(f'Set property: {option} -> 1')
+                    if not 0 <= applied < events.find('playback restart complete'):
+                        raise RuntimeError(f'{option} did not precede playback')
             send = sender(app.pid)
             wait('Set property: pause -> 1', key('space'))
             if attempt == 0:

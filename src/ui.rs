@@ -504,8 +504,12 @@ impl Ui {
         self.panel(Rect(x - r, y - r, 2 * r, 2 * r), r, color, 0);
     }
     fn left(&mut self, x: i32, y: i32, size: i32, color: Paint, text: &str) {
+        self.left_content(x, y, size, color, self.prefs.lang.tr(text));
+    }
+    // Sanitized filenames and tags are content, even when a title happens
+    // to match the translation key of a button.
+    fn left_content(&mut self, x: i32, y: i32, size: i32, color: Paint, text: &str) {
         let color = self.color(color);
-        let text = self.prefs.lang.tr(text);
         let family = font();
         let _ = writeln!(
             self.ass,

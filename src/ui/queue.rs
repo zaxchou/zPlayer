@@ -4,6 +4,29 @@ use crate::playlist::Edit;
 
 const PLAYING: &str = "m 0 7 l 3 7 3 18 0 18 m 6 1 l 9 1 9 18 6 18 m 12 5 l 15 5 15 18 12 18";
 
+// Use the already sanitized row, without rescanning the original path.
+fn row_title(title: &str, budget: usize) -> std::borrow::Cow<'_, str> {
+    let mut units = 0;
+    let mut prefix = 0;
+    for (i, c) in title.char_indices() {
+        units += if (c.is_ascii_lowercase() && !matches!(c, 'm' | 'w')) || c.is_ascii_digit() {
+            1
+        } else {
+            2
+        };
+        // Reserve the ellipsis and up to five wide trailing characters.
+        if units + 12 <= budget {
+            prefix = i + c.len_utf8();
+        }
+        if units > budget {
+            let tail = title.char_indices().rev().nth(4).unwrap().0;
+            let suffix = title[tail..].rsplit('…').next().unwrap_or_default();
+            return format!("{}…{suffix}", &title[..prefix]).into();
+        }
+    }
+    title.into()
+}
+
 impl Ui {
     pub(super) fn queue(&mut self, m: &Mpv) {
         // Reserve room below the floating list for subtitles when possible.
@@ -147,32 +170,16 @@ impl Ui {
                 name
             };
             let can_queue = !self.idle && current.is_some_and(|index| i != index && i != index + 1);
-            // Keep the action area reserved even while the pointer is entering.
-            let max_units = if can_queue { 26 } else { 34 };
-            let mut short = String::new();
-            let mut title: &str = title;
-            if rect.has(self.mouse) {
-                let mut units = 0;
-                for (index, ch) in title.char_indices() {
-                    units += if ch.is_ascii_lowercase() && !matches!(ch, 'm' | 'w') {
-                        1
-                    } else {
-                        2
-                    };
-                    if units > max_units {
-                        short.push_str(&title[..index]);
-                        short.push('…');
-                        title = &short;
-                        break;
-                    }
-                }
-            }
-            self.left(
+            // Reserve the same width before hover so the episode suffix
+            // stays put when the badge gives way to row controls.
+            let available = width - 66 - if can_queue { 250 } else { 147 };
+            let title = row_title(title, (available / 11).max(14) as usize);
+            self.left_content(
                 x + 66,
                 top + 21,
                 21,
                 if selected { Accent } else { Text },
-                title,
+                &title,
             );
             self.targets.push((
                 Rect(x + 12, top, width - if can_queue { 254 } else { 150 }, 43),
@@ -278,6 +285,30 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn episode_and_literal_filename_survive_hover_in_english() {
+        let mut ui = Ui {
+            size: (1100, 680),
+            ..Default::default()
+        };
+        ui.prefs.lang = crate::settings::Language::English;
+        ui.list.names = vec![
+            "设置.mp4".into(),
+            "这是非常非常非常非常非常长的标题…第09集.mkv".into(),
+        ];
+        ui.list.count = 2;
+        ui.list.current = Some(1);
+        for mouse in [(0, 0), (630, 144)] {
+            ui.mouse = mouse;
+            ui.ass.clear();
+            ui.targets.clear();
+            ui.queue_sheet(4, false);
+            assert!(ui.ass.contains("设置"));
+            assert!(ui.ass.contains("…第09集"));
+            assert!(!ui.ass.contains("……"));
+        }
+    }
 
     #[test]
     fn short_video_queues_fit_the_visible_rows_and_reflect_pause() {

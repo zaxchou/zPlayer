@@ -169,11 +169,11 @@ impl Ui {
                 &song.album
             };
             let title_y = if both { y - 8 } else { y - 2 };
-            self.left(left, title_y, song.title_size, Text, &song.title);
+            self.left_content(left, title_y, song.title_size, Text, &song.title);
             if both {
-                self.left(left, y + 22, 20, Text, &song.artist);
+                self.left_content(left, y + 22, 20, Text, &song.artist);
             }
-            self.left(
+            self.left_content(
                 left,
                 y + if both { 49 } else { 37 },
                 if both { 18 } else { 20 },

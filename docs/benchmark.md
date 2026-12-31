@@ -1,5 +1,18 @@
 # 如何验证 zPlayer 的播放性能
 
+## 1.2.3 · 8K H.264 软解取舍
+
+[Windows 同机对照原始记录](https://github.com/zaxchou/zPlayer/actions/runs/52917133802)使用 1.2.0 与候选构建，六轮交替顺序，每轮每版三次定位。各次进程先取定位中位数，再按进程取中位数。36 次落点误差均为 0 ms。以下数据不代表实体 GPU。
+
+| Windows 软件解码 | 定位 | 三次定位的 CPU 时间 | 工作集峰值 |
+| --- | ---: | ---: | ---: |
+| 四线程基线 | 1070.41 ms | 13.336 s | 921.85 MiB |
+| 三线程候选 | 1106.62 ms | 12.219 s | 825.65 MiB |
+
+接受约 3.4% 的定位时间代价，换取约 96 MiB 峰值降幅。仅对可用逻辑处理器不超过四个、有效帧率不超过 32 的超 4K AVC 软解应用此调整。HEVC 与硬解策略保持原样。[Linux 线程数实验](benchmarks/h264-123.csv)每组四次，另有长播任务并行，CPU 时间包含进程启动与退出，不能跨平台直接比较。
+
+## 历史测试
+
 [1.2.0 · Windows 横评、两次同机复测和 4K / 8K 定位](benchmarks/1.2.0.md)
 
 [Windows 播放器横评](benchmarks/windows-players.md) · zPlayer、PotPlayer 与 VLC

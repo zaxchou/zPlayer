@@ -91,6 +91,16 @@ def measure(exe, video, flags, seek=False):
                 if decoder in fields and (fields.get(surface) not in ('other', 'd3d11') or
                                           fields[surface] == 'd3d11' and fields[decoder] != 'd3d11va'):
                     raise RuntimeError(f'Incorrect surface for {decoder}')
+                if decoder in fields:
+                    route = fields.get(surface + '_path')
+                    if fields[decoder] == 'no' and route != 'software':
+                        raise RuntimeError('Software fallback misreported')
+                    if fields[decoder].endswith('-copy') and route != 'copy-back':
+                        raise RuntimeError('Copy-back misreported')
+                    if (fields[surface] == 'd3d11') != (route in ('native', 'direct-request')):
+                        raise RuntimeError('Surface path mismatch')
+                    if fields[surface] == 'd3d11' and (route == 'direct-request') != ('--zero-copy' in flags):
+                        raise RuntimeError('Unexpected direct sampling request')
         # All five generated samples are 24 or 30 fps. This checks the actual
         # configured option even on runners without a hardware decoder.
         low = '--low-latency' in flags or '--lean-gpu' in flags

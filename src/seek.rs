@@ -97,7 +97,14 @@ impl Seeks {
         self.large = pixels > 1920. * 1088.;
         // Wait for the negotiated decoder. A hardware request alone is not
         // enough: large or unsupported profiles may fall back to software.
-        self.software_uhd = self.large && software();
+        let slow = self.large && software();
+        if slow != self.software_uhd {
+            // Keep pending input, but do not transfer the old decoder's
+            // coalescing window across a device reset or software fallback.
+            self.burst_window = Duration::ZERO;
+            self.previous_gap = Duration::ZERO;
+        }
+        self.software_uhd = slow;
         self.defer_first = self.software_uhd && pixels > 4096. * 2160.;
     }
 
@@ -424,6 +431,24 @@ mod tests {
         assert_eq!(seeks.exit_target(t + Duration::from_secs(6)), None);
         seeks.restarted(|| 20.);
         assert_eq!(seeks.exit_target(t + PREVIEW), None);
+    }
+
+    #[test]
+    fn switching_backends_drops_only_old_timing() {
+        let mut s = Seeks::default();
+        let pixels = 7680. * 4320.;
+        s.configure(pixels, || true);
+        let now = Instant::now();
+        s.push(now, 3, 100., || 10.);
+        s.push(now + Duration::from_millis(75), 3, 100., || panic!());
+        let pending = s.due;
+        assert!(pending.is_some() && !s.burst_window.is_zero());
+        s.configure(pixels, || true);
+        assert!(!s.burst_window.is_zero());
+        s.configure(pixels, || false);
+        assert!(s.burst_window.is_zero() && s.previous_gap.is_zero());
+        assert_eq!(s.due, pending);
+        assert_eq!(s.target, 16.);
     }
 
     #[test]

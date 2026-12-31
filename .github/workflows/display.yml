@@ -55,8 +55,10 @@ jobs:
           $env:APPDATA = Join-Path $env:RUNNER_TEMP 'visible-video'
           New-Item -ItemType Directory -Force "$env:APPDATA/zPlayer" | Out-Null
           "language=en`nresume=true`nauto_update=false" | Set-Content "$env:APPDATA/zPlayer/settings.ini" -Encoding ascii
+          $env:ZPLAYER_EMPTY_CACHE = '1'
           python -u .github/compare/first_frame.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:ZPLAYER_EMPTY_CACHE = '0'
           $env:WITH_AUDIO = 'true'
           python -u .github/compare/first_frame.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

@@ -7,6 +7,7 @@ import os
 import statistics
 import subprocess
 import time
+import tempfile
 
 user = ct.windll.user32
 gdi = ct.windll.gdi32
@@ -81,12 +82,12 @@ def green(x, y):
     return (color & 255) < 60 and ((color >> 8) & 255) > 190 and (color >> 16) < 60
 
 
-def measure(name):
+def measure(name, env=None):
     args = players[name]
     exe = Path(args[0]).resolve()
     assert not green(monitor[0] // 2, monitor[1] // 2), "Stale video"
     start = time.perf_counter()
-    proc = subprocess.Popen([exe, *args[1:], *files], cwd=exe.parent)
+    proc = subprocess.Popen([exe, *args[1:], *files], cwd=exe.parent, env=env)
     try:
         pos = None
         while time.perf_counter() - start < 5 and proc.poll() is None:
@@ -125,7 +126,6 @@ for order in orders * (6 if os.getenv("ZPLAYER_AB") == "1" else 3 if len(results
         if ms is None:
             raise RuntimeError("Incomplete timed run")
         results[player].append(ms)
-user.ReleaseDC(None, dc)
 for player, samples in results.items():
     print("Median", player, statistics.median(samples), "ms", samples)
     if os.getenv("ZPLAYER_AB") == "1":
@@ -134,3 +134,19 @@ for player, samples in results.items():
         print("P90", player, sorted(samples)[10], "ms")
 if len(results) < 2 or not ({"zPlayer", "candidate"} & results.keys()):
     raise RuntimeError("A valid comparison requires zPlayer and at least one competitor or baseline")
+
+# Keep first-use costs separate from warm launches. Isolate BOTH builds,
+# without deleting user data or claiming to clear the Windows file cache.
+if os.getenv("ZPLAYER_EMPTY_CACHE") == "1" and os.getenv("ZPLAYER_AB") == "1":
+    fresh = {name: [] for name in results}
+    for order in orders * 6:
+        for player in order:
+            with tempfile.TemporaryDirectory() as local:
+                elapsed = measure(player, dict(os.environ, LOCALAPPDATA=local))
+                if elapsed is None:
+                    raise RuntimeError("No visible frame with empty shader cache")
+                fresh[player].append(elapsed)
+    for name, values in fresh.items():
+        print("Empty cache", name, statistics.median(values), "ms P90",
+              sorted(values)[10], "ms", values)
+user.ReleaseDC(None, dc)

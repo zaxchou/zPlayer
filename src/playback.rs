@@ -42,9 +42,12 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
         // it lazily and checks the compiler versions before reusing code.
         if let Some(dir) = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from)
             && dir.is_absolute()
-            && let Some(cache) = dir.join(r"zPlayer\shaders").to_str()
+            && let Some(base) = dir.to_str()
         {
-            let _ = m.option_text(c"gpu-shader-cache-dir", cache);
+            // mp_mkdirp splits on '/' only, even on Windows. It must
+            // create both levels on a clean installation.
+            let cache = format!("{base}/zPlayer/shaders");
+            let _ = m.option_text(c"gpu-shader-cache-dir", &cache);
         }
         if !o.auto_hwdec {
             // Keep decoder surfaces on the renderer's device. Do not probe

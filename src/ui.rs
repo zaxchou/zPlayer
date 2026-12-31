@@ -188,19 +188,33 @@ pub struct Ui {
     pointer_pixels: (f64, f64),
 }
 
+enum ClockMode {
+    Elapsed,
+    Remaining,
+    Static,
+}
+
 // The time label changes once per media second. On a long film the thumb
 // may stay on one pixel much longer. Never wake at the video frame rate.
-fn next_progress(pos: f64, duration: f64, speed: f64, width: i32) -> Duration {
+fn next_progress(pos: f64, duration: f64, speed: f64, width: i32, clock: ClockMode) -> Duration {
     if !pos.is_finite() || !speed.is_finite() || speed <= 0. {
         return Duration::from_millis(250);
     }
     let pos = pos.max(0.);
-    let mut delta = 1. - pos.fract();
+    let mut delta = match clock {
+        // Hover and tips replace the live time. Only the thumb advances.
+        ClockMode::Static => f64::INFINITY,
+        ClockMode::Remaining if duration.is_finite() && duration > pos => {
+            let fraction = (duration - pos).fract();
+            if fraction == 0. { 1. } else { fraction }
+        }
+        _ => 1. - pos.fract(),
+    };
     if width > 0 && duration.is_finite() && duration > pos {
         let step = duration / f64::from(width);
         delta = delta.min(step - pos % step);
     }
-    Duration::from_secs_f64((delta / speed).clamp(0.25, 1.))
+    Duration::from_secs_f64((delta / speed).clamp(0.25, 4.))
 }
 
 struct TrackMenu {
@@ -1121,7 +1135,14 @@ impl Ui {
             }
             Menu::Subs | Menu::Audio => self.tracks(m, &layout),
         }
-        next_progress(pos, duration, speed, bar.2)
+        let clock = if !show_time || preview {
+            ClockMode::Static
+        } else if self.remaining {
+            ClockMode::Remaining
+        } else {
+            ClockMode::Elapsed
+        };
+        next_progress(pos, duration, speed, bar.2, clock)
     }
     fn speed_menu(&mut self, layout: &Layout, speed: f64) {
         let menu = layout.popup(352, 206, 4);
@@ -1279,6 +1300,11 @@ impl Ui {
             self.music(m.controls.paused || m.controls.ended);
             if self.visible {
                 refresh = self.controls(m);
+                // Linux drop counters share the progress deadline. Windows
+                // schedules its own one-second resource sample separately.
+                if self.info && !cfg!(windows) {
+                    refresh = refresh.min(Duration::from_secs(1));
+                }
             }
         }
         if self.modal_open() {
@@ -1335,12 +1361,24 @@ mod tests {
     }
 
     #[test]
+    fn countdown_and_hover_use_the_next_visible_boundary() {
+        let delay = |at, mode| next_progress(at, 7200.75, 1., 1000, mode).as_millis();
+        assert_eq!(delay(0.25, ClockMode::Elapsed), 750);
+        assert_eq!(delay(0.25, ClockMode::Remaining), 500);
+        assert_eq!(delay(0.75, ClockMode::Remaining), 1000);
+        assert_eq!(delay(0.25, ClockMode::Static), 4000);
+        assert_eq!(delay(7.1, ClockMode::Static), 250);
+    }
+
+    #[test]
     fn progress_waits_for_a_visible_change() {
-        let ms = |pos, duration, speed| next_progress(pos, duration, speed, 1000).as_millis();
+        let ms = |pos, duration, speed| {
+            next_progress(pos, duration, speed, 1000, ClockMode::Elapsed).as_millis()
+        };
         assert_eq!(ms(9., 7200., 1.), 1000);
         assert_eq!(ms(9.5, 7200., 1.), 500);
         assert_eq!(ms(9., 7200., 2.), 500);
-        assert_eq!(ms(9., 7200., 0.25), 1000);
+        assert_eq!(ms(9., 7200., 0.25), 4000);
         assert_eq!(ms(9., 30., 1.), 250);
         assert_eq!(ms(1., 1500., 1.), 500);
         assert_eq!(ms(0., f64::NAN, 1.), 1000);

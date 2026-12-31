@@ -81,6 +81,18 @@ wait_for '#EXTM3U' "$list"
 printf '%s\n' '#EXTM3U' "$tmp/A.mp4" "$tmp/B 2.mp4" "$tmp/C 中文.mp4" | diff - "$list"
 xdotool key Escape
 wait_for 'drag-and-drop=replace'
+# Closing a paused decoder leaves the selected file in the live queue.
+xdotool key ctrl+w
+wait_for 'Run command: stop'
+sleep .5
+test "$(grep -Fc "Playing: $tmp/B 2.mp4" "$log")" -eq 1
+xdotool key space
+wait_for 'Run command: playlist-play-index'
+for _ in {1..80}; do
+    if [[ $(grep -Fc "Playing: $tmp/B 2.mp4" "$log") == 2 ]]; then break; fi
+    sleep .1
+done
+test "$(grep -Fc "Playing: $tmp/B 2.mp4" "$log")" -eq 2
 stop
 start second "$list"
 xdotool key Next

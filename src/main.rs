@@ -680,6 +680,22 @@ impl Ui {
                     m.cmd(&["cycle", "fullscreen"])?;
                 }
                 _ if self.idle => (),
+                "close-media" => {
+                    self.leave_mini(m)?;
+                    let selected = playlist::position(m);
+                    // Unlike pause, stop tears down the decoder and its surfaces.
+                    // Keep the window, queue and selection. The unload hook saves time.
+                    m.cmd(&["stop", "keep-playlist"])?;
+                    self.list.pending = selected;
+                    self.list.show(m, false);
+                    self.siblings = None;
+                    self.song = None;
+                    self.settings = false;
+                    self.help = false;
+                    self.info = false;
+                    self.visible = false;
+                    self.idle = true;
+                }
                 "play" => {
                     if m.yes("eof-reached") {
                         m.cmd(&["seek", "0", "absolute"])?;
@@ -1594,6 +1610,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
             // Don't let key-up show the toolbar or bypass queued inputs.
             Event::ArrowUp => ui.seeks.key(false, Instant::now()),
+            Event::Action(key, _) if key == "close-media" && (entering || !loaded) => (),
             Event::Action(key, repeated) => {
                 if matches!(key.as_ref(), "forward" | "back") {
                     ui.seeks.key(repeated, Instant::now());

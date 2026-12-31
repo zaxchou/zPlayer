@@ -193,6 +193,8 @@ Get-Process zPlayer
 <a id="gpu-check"></a>
 ## 0.9.0 · 在自己的 Windows 电脑上比较四种显卡设置
 
+在 Windows 的 Measure-Gpu.ps1 命令后加 `-InspectPool` 可从临时日志读取固定解码表面池的分配次数 FixedPoolEvents 和最大表面数 LargestFixedPool。后者为空表示没有观测到记录，不能作为显存为零的依据。此项会开启详细日志，耗时对照需保持相同开关。需将 [Read-SurfacePool.ps1](../tools/Read-SurfacePool.ps1) 放在工具同一目录。原始日志包含媒体路径，工具结束时删除。
+
 下载 [Measure-Gpu.ps1](../tools/Measure-Gpu.ps1)。在 Windows PowerShell 5.1 或更高版本运行，替换程序和本地视频路径。每一轮都会分别启动默认、零拷贝、低延迟和两者组合四次，下一轮反转顺序。测试不会修改播放器设置，也不会上传结果。报告不含文件名。
 
 ```powershell

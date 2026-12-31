@@ -1,6 +1,15 @@
 # zPlayer 实机测试交接
 
-**当前基线为 [v1.3.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.3.0) · Windows x64 · 2026-12-31**  
+## 1.4.0 云端对照
+
+[Windows 逐次记录与报告](https://github.com/zaxchou/zPlayer/blob/benchmarks/results/1.4.0/windows-x64/2026-12-31/README.md) · [Linux 解码线程实验](https://github.com/zaxchou/zPlayer/blob/benchmarks/results/1.4.0/linux-x64/2026-12-31/README.md) · [源码 91a00d7](https://github.com/zaxchou/zPlayer/commit/91a00d73e5e1f5b3f09186224f9587294872fffb)
+
+两台 Windows Server 2025 虚拟机上，1.3.0 → 1.4.0 的 1080p 无音轨预热启动中位数分别为 396 → 241 ms、373 → 227 ms。空着色器目录下分别为 389.5 → 405 ms、371 → 371 ms。两组均为软件解码，不能和下面的实体显卡测试横向计算收益。
+
+## 1.3.0 实体 GPU 基线
+
+**当前实体机基线为 [v1.3.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.3.0) · Windows x64 · 2026-12-31**
+
 [完整测量报告和 CSV](https://github.com/zaxchou/zPlayer/blob/benchmarks/results/1.3.0/windows-x64/2026-12-31/README.md) · [报告纯文本](https://raw.githubusercontent.com/zaxchou/zPlayer/benchmarks/results/1.3.0/windows-x64/2026-12-31/README.md)
 
 本分支保存性能数据。开发请基于 [main](https://github.com/zaxchou/zPlayer/tree/main)，测试对象为正式版 927b0f8。记录阶段尚未实施 1.3.1。以下为实体机的观测，不能与 [云端虚拟机记录](https://github.com/zaxchou/zPlayer/blob/v1.3.0/docs/benchmarks/1.3.0.md) 直接计算版本收益。
@@ -22,7 +31,7 @@ Windows 11，i7-11700K，32 GiB，RTX 3070 8 GiB（621.47）为默认 GPU，另�
 
 ## 后续协作建议
 
-下一阶段 1.3.1 至 1.4.0 优先独立的 zPlayer Benchmark。保持 Rust、libmpv、Fluent UI、系统字体和深浅主题，避免给日常播放增加常驻采样开销。方案尚待确定。
+1.4.0 优先优化打开速度。实体机下一次复测请将空缓存和预热分开，检查 D3D11VA/P010、画质、持续播放丢帧和长 GOP 定位。高核心数 CPU 的 8K H.264 回退增加默认档和省显存档对照。独立 Benchmark 保留开发版。
 
 1. 云端可先复用现有 `--probe`、`--measure`、`--measure-seek`，验证输出解析、软解回退分类、缺失计数器与 Markdown/CSV 导出。参考 [测量说明](https://github.com/zaxchou/zPlayer/blob/main/docs/benchmark.md)、[路线图](https://github.com/zaxchou/zPlayer/blob/main/docs/roadmap.md) 和 [历史改动](https://github.com/zaxchou/zPlayer/blob/main/CHANGELOG.md)。
 2. 候选版交回提交号、Windows x64 构建及哈希、复测命令和未验证项。在实体机上使用相同 libmpv、样片、窗口与电源设置，交替测正式版和候选版。

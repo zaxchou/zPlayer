@@ -129,6 +129,10 @@ impl Language {
             "＋  载入外挂字幕" => ("＋  載入外掛字幕", "+  Add subtitles"),
             "关闭字幕" => ("關閉字幕", "Subtitles off"),
             "循环切换全部轨道" => ("循環切換全部軌道", "Cycle all tracks"),
+            "独立偏移需要 mpv 0.38+" => (
+                "獨立偏移需要 mpv 0.38+",
+                "Independent delay requires mpv 0.38+",
+            ),
             "第二字幕" => ("第二字幕", "Second subtitle"),
             "字幕底色" => ("字幕底色", "Background"),
             "需要两条字幕" => (

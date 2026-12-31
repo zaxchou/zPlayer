@@ -21,6 +21,7 @@ struct Options {
     rest: Vec<String>,
     sub: Option<String>,
     fuzzy_subs: bool,
+    sub_codepage: Option<String>,
     speed: Option<f64>,
     software: bool,
     new_window: bool,
@@ -111,6 +112,22 @@ impl Options {
                 }
                 "--probe" => o.probe = true,
                 "--headless" => o.headless = true,
+                "--sub-codepage" => {
+                    let value = args.next().ok_or("缺少字幕编码")?;
+                    if !matches!(
+                        value.to_ascii_lowercase().as_str(),
+                        "auto"
+                            | "gb18030"
+                            | "gbk"
+                            | "big5"
+                            | "shift_jis"
+                            | "windows-1252"
+                            | "utf-8"
+                    ) {
+                        return Err("可选编码 auto / gb18030 / gbk / big5 / shift_jis / windows-1252 / utf-8".into());
+                    }
+                    o.sub_codepage = Some(value.to_ascii_lowercase());
+                }
                 "--fuzzy-subs" => o.fuzzy_subs = true,
                 "--sub" => o.sub = Some(args.next().ok_or("缺少字幕路径")?),
                 "--speed" => {
@@ -214,6 +231,9 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup) -> Result<Mpv, String
             c"Subs:Subtitles:subs:subtitles"
         },
     )?;
+    if let Some(value) = &o.sub_codepage {
+        m.option_text(c"sub-codepage", value)?;
+    }
     // Optional built-ins differ across mpv releases.
     for name in [
         c"osc",
@@ -750,6 +770,26 @@ impl Ui {
                         toast(m, self.prefs.lang.tr(status));
                     }
                 }
+                "second-earlier" | "second-later" => {
+                    if m.get("secondary-sub-delay").is_empty() {
+                        toast(m, self.prefs.lang.tr("独立偏移需要 mpv 0.38+"));
+                    } else if m.number("secondary-sid") > 0. {
+                        let step = if key == "second-later" { 1. } else { -1. };
+                        let seconds =
+                            ((m.number("secondary-sub-delay") * 10.).round() + step) / 10.;
+                        m.cmd(&[
+                            "set",
+                            "file-local-options/secondary-sub-delay",
+                            &seconds.to_string(),
+                        ])?;
+                        toast(
+                            m,
+                            &format!("{}  {seconds:+.1} s", self.prefs.lang.tr("第二字幕")),
+                        );
+                    } else {
+                        toast(m, self.prefs.lang.tr("第二字幕已关闭"));
+                    }
+                }
                 "earlier" | "later" => {
                     let delay = m.number("sub-delay") + if key == "later" { 0.1 } else { -0.1 };
                     let delay = (delay * 10.).round() as i32;
@@ -772,6 +812,9 @@ impl Ui {
                     m.cmd(&["set", "file-local-options/sub-delay", "0"])?;
                     m.cmd(&["set", "file-local-options/sub-scale", "1"])?;
                     set_box(m, false)?;
+                    if !m.get("secondary-sub-delay").is_empty() {
+                        m.cmd(&["set", "file-local-options/secondary-sub-delay", "0"])?;
+                    }
                     toast(m, self.prefs.lang.tr("重置字幕"));
                 }
                 "info" => self.info = !self.info,
@@ -988,6 +1031,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         || opts.zero_copy.is_some()
         || opts.low_latency
         || opts.speed.is_some()
+        || opts.sub_codepage.is_some()
         || opts.fuzzy_subs
         || opts.sub.is_some());
     #[cfg(windows)]
@@ -1677,6 +1721,15 @@ mod tests {
         }
     }
 
+    #[test]
+    fn subtitle_matching_and_codepage_are_opt_in() {
+        assert!(!parse("a.mp4").unwrap().fuzzy_subs);
+        let manual = parse("a.mp4 --fuzzy-subs --sub-codepage GB18030").unwrap();
+        assert!(manual.fuzzy_subs);
+        assert_eq!(manual.sub_codepage.as_deref(), Some("gb18030"));
+        assert!(parse("--sub-codepage").is_err());
+        assert!(parse("--sub-codepage --software").is_err());
+    }
     #[test]
     fn cli_validates_speed_and_arguments() {
         for arg in [

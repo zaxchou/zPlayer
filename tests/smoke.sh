@@ -24,5 +24,7 @@ output=$("$bin" --probe --headless "$tmp/测试 movie.mp4")
 echo "$output" | grep -q 'sid=no '
 mv "$tmp/测试 movie2.zh.srt" "$tmp/other.srt"
 probe "$tmp/测试 movie.mp4" --sub "$tmp/other.srt"
+iconv -f UTF-8 -t GB18030 "$tmp/other.srt" > "$tmp/legacy.srt"
+probe "$tmp/测试 movie.mp4" --sub "$tmp/legacy.srt" --sub-codepage GB18030
 printf 'bad video' >"$tmp/broken.mp4"
 if "$bin" --probe --headless "$tmp/broken.mp4"; then exit 1; fi

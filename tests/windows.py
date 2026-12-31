@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import sys
 
 
@@ -21,6 +22,23 @@ def check(exe, directory):
             raise RuntimeError(f'Out of order startup milestones: {times}')
         if f'video={expected} ' not in result.stdout or 'audio=aac' not in result.stdout:
             raise RuntimeError(f'Unexpected streams in {video.name}')
+    # Isolate the sidecars so that the benchmarks still get the original clips.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        clip = root / "Episode 1.mp4"
+        clip.write_bytes(clips[0].read_bytes())
+        subs = root / "Subtitles"
+        subs.mkdir()
+        other = subs / "Episode 10.zh.srt"
+        matching = subs / "Episode 1.zh.srt"
+        other.write_text("1\n00:00:00,000 --> 00:00:05,000\n中文字幕\n", encoding="gb18030")
+        for sid in ("no", "1"):
+            result = subprocess.run([exe, "--probe", "--headless", "--sub-codepage", "gb18030", clip],
+                                    check=True, capture_output=True, text=True, timeout=30)
+            if f"sid={sid} " not in result.stdout:
+                raise RuntimeError(f"Subtitle matching failed: {result.stdout}")
+            if sid == "no":
+                other.rename(matching)
     if os.environ.get('GITHUB_ACTIONS') != 'true':
         return
     # Require windowed playback, allowing software rendering on hosted VMs.

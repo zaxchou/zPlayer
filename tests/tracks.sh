@@ -25,13 +25,20 @@ win=$(timeout 10s xdotool search --sync --onlyvisible --pid "$pid" |head -1)
 xdotool windowfocus "$win"
 sleep .5
 xdotool key --delay 230 space v v j j v j shift+j a shift+a
-xdotool key --delay 220 ctrl+j v v ctrl+b ctrl+b ctrl+j
+xdotool key --delay 220 ctrl+j v v ctrl+b ctrl+b ctrl+shift+Left ctrl+shift+Right ctrl+shift+Right ctrl+0 ctrl+j
 sleep .4
 xdotool key q
 wait "$pid"
 pid=
 # V twice must hide and restore. J twice reaches sid=no, V reselects a track.
 test "$(grep -c 'command: cycle,.*name="sub-visibility"' "$ZPLAYER_LOG")" = 4
+if grep -Eq 'mpv v?0\.3[5-7]\.' "$ZPLAYER_LOG"; then
+  ! grep -q 'Set property: file-local-options/secondary-sub-delay=' "$ZPLAYER_LOG" || exit 1
+else
+  for delay in -0.1 0.1 0; do
+    grep -Fq "Set property: file-local-options/secondary-sub-delay=$delay -> 1" "$ZPLAYER_LOG"
+  done
+fi
 for option in secondary-sid=2 secondary-sid=no secondary-sub-visibility=no secondary-sub-visibility=yes sub-back-color=#99000000 sub-back-color=#00000000; do
   grep -Fq "Set property: file-local-options/$option -> 1" "$ZPLAYER_LOG"
 done

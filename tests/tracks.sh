@@ -5,7 +5,7 @@ tmp=$(mktemp -d)
 pid=
 finish() {
   if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; fi
-  if [[ -f $ZPLAYER_LOG ]]; then grep -E 'command: cycle,|Set property: aid' "$ZPLAYER_LOG" |tail -15 || true; fi
+  if [[ -f $ZPLAYER_LOG ]]; then grep -E 'command: cycle,|Set property: (aid|file-local-options)' "$ZPLAYER_LOG" |tail -15 || true; fi
   rm -rf "$tmp"
 }
 trap finish EXIT
@@ -25,12 +25,16 @@ win=$(timeout 10s xdotool search --sync --onlyvisible --pid "$pid" |head -1)
 xdotool windowfocus "$win"
 sleep .5
 xdotool key --delay 230 space v v j j v j shift+j a shift+a
+xdotool key --delay 220 ctrl+j v v ctrl+b ctrl+b ctrl+j
 sleep .4
 xdotool key q
 wait "$pid"
 pid=
 # V twice must hide and restore. J twice reaches sid=no, V reselects a track.
-test "$(grep -c 'command: cycle,.*name="sub-visibility"' "$ZPLAYER_LOG")" = 2
+test "$(grep -c 'command: cycle,.*name="sub-visibility"' "$ZPLAYER_LOG")" = 4
+for option in secondary-sid=2 secondary-sid=no secondary-sub-visibility=no secondary-sub-visibility=yes sub-back-color=#99000000 sub-back-color=#00000000; do
+  grep -Fq "Set property: file-local-options/$option -> 1" "$ZPLAYER_LOG"
+done
 test "$(grep -c 'command: cycle,.*name="sid"' "$ZPLAYER_LOG")" = 5
 grep -q 'Set property: sub-visibility=yes -> 1' "$ZPLAYER_LOG"
 grep -q 'command: cycle,.*name="aid"' "$ZPLAYER_LOG"

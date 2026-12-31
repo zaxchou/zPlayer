@@ -323,7 +323,11 @@ impl Ui {
                 if prop == "sid" && id == 0 {
                     // Hide the selected language, so V can restore that very track.
                     m.cmd(&["set", "sub-visibility", "no"])?;
+                    sync_second(m)?;
                 } else {
+                    if prop == "sid" {
+                        clear_second(m)?;
+                    }
                     m.cmd(&["set", prop, &id.to_string()])?;
                     if prop == "sid" {
                         m.cmd(&["set", "sub-visibility", "yes"])?;
@@ -655,6 +659,47 @@ impl Ui {
                         m.cmd(&["frame-back-step"])?;
                     }
                 }
+                "second-sub" => {
+                    let main = m.number("sid") as i32;
+                    let active = m.number("secondary-sid") as i32;
+                    let tracks = m.track_labels("sub", 256);
+                    let mut choices = tracks.iter().filter(|(id, _)| *id != main);
+                    if main <= 0 || choices.clone().next().is_none() {
+                        toast(m, self.prefs.lang.tr("需要两条字幕"));
+                    } else {
+                        if active > 0 {
+                            choices.find(|(id, _)| *id == active);
+                        }
+                        if let Some((id, name)) = choices.next() {
+                            m.cmd(&["set", "file-local-options/secondary-sid", &id.to_string()])?;
+                            m.cmd(&["set", "sub-visibility", "yes"])?;
+                            sync_second(m)?;
+                            toast(
+                                m,
+                                &format!(
+                                    "{}  {id}  {}",
+                                    self.prefs.lang.tr("第二字幕"),
+                                    ui::plain(name)
+                                ),
+                            );
+                        } else {
+                            clear_second(m)?;
+                            toast(m, self.prefs.lang.tr("第二字幕已关闭"));
+                        }
+                    }
+                }
+                "sub-box" => {
+                    let on = !subtitle_box(m);
+                    set_box(m, on)?;
+                    toast(
+                        m,
+                        self.prefs.lang.tr(if on {
+                            "字幕底色已开启"
+                        } else {
+                            "字幕底色已关闭"
+                        }),
+                    );
+                }
                 "toggle-sub" => {
                     // Cycling can leave sid=no. Merely toggling visibility
                     // then has no effect on the picture.
@@ -668,6 +713,7 @@ impl Ui {
                             toast(m, self.prefs.lang.tr("没有字幕"));
                         }
                     }
+                    sync_second(m)?;
                 }
                 "nextsub" | "nextaudio" | "prevsub" | "prevaudio" => {
                     let sub = key.ends_with("sub");
@@ -681,6 +727,9 @@ impl Ui {
                     } else {
                         "up"
                     };
+                    if sub {
+                        clear_second(m)?;
+                    }
                     m.cmd(&["cycle", prop, direction])?;
                     let id = m.number(prop) as i32;
                     if id > 0 {
@@ -722,6 +771,7 @@ impl Ui {
                 "sub-reset" => {
                     m.cmd(&["set", "file-local-options/sub-delay", "0"])?;
                     m.cmd(&["set", "file-local-options/sub-scale", "1"])?;
+                    set_box(m, false)?;
                     toast(m, self.prefs.lang.tr("重置字幕"));
                 }
                 "info" => self.info = !self.info,
@@ -838,6 +888,48 @@ impl Ui {
     }
 }
 
+fn clear_second(m: &Mpv) -> Result<(), String> {
+    if m.number("secondary-sid") > 0. {
+        m.cmd(&["set", "file-local-options/secondary-sid", "no"])?;
+    }
+    Ok(())
+}
+
+fn sync_second(m: &Mpv) -> Result<(), String> {
+    if m.number("secondary-sid") > 0. {
+        m.cmd(&[
+            "set",
+            "file-local-options/secondary-sub-visibility",
+            if m.yes("sub-visibility") { "yes" } else { "no" },
+        ])?;
+    }
+    Ok(())
+}
+
+fn set_box(m: &Mpv, on: bool) -> Result<(), String> {
+    // Older libmpv infers the box from the background alpha.
+    if !m.get("sub-border-style").is_empty() {
+        m.cmd(&[
+            "set",
+            "file-local-options/sub-border-style",
+            if on {
+                "background-box"
+            } else {
+                "outline-and-shadow"
+            },
+        ])?;
+    }
+    m.cmd(&[
+        "set",
+        "file-local-options/sub-back-color",
+        if on { "#99000000" } else { "#00000000" },
+    ])
+}
+
+fn subtitle_box(m: &Mpv) -> bool {
+    m.get("sub-back-color").eq_ignore_ascii_case("#99000000")
+}
+
 fn subtitle_scale(value: f64, larger: bool) -> f64 {
     let step = if larger { 1. } else { -1. };
     ((value * 10.).round() + step).clamp(5., 30.) / 10.
@@ -845,6 +937,7 @@ fn subtitle_scale(value: f64, larger: bool) -> f64 {
 
 fn add_sub(m: &Mpv, path: &str) -> Result<(), String> {
     m.cmd(&["sub-add", path, "select"])?;
+    clear_second(m)?;
     m.cmd(&["set", "sub-visibility", "yes"])
 }
 

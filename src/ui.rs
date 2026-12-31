@@ -1351,6 +1351,22 @@ impl Ui {
                 *id == current,
             ));
         }
+        if sub && !cached.rows.is_empty() {
+            if cached.rows.len() > 1 && items.len() < limit {
+                items.push((
+                    "第二字幕".into(),
+                    Action::Key("second-sub"),
+                    m.number("secondary-sid") > 0.,
+                ));
+            }
+            if items.len() < limit {
+                items.push((
+                    "字幕底色".into(),
+                    Action::Key("sub-box"),
+                    crate::subtitle_box(m),
+                ));
+            }
+        }
         if items.is_empty() {
             items.push(("没有音轨".into(), Action::Key("close"), false))
         }
@@ -1361,6 +1377,12 @@ impl Ui {
         self.floating(menu, 16);
         for (i, (label, action, on)) in items.into_iter().enumerate() {
             let r = Rect(menu.0 + 10, menu.1 + 10 + i as i32 * 44, menu.2 - 20, 42);
+            let hint = match action {
+                Action::Key("addsub") => Some("Ctrl+S"),
+                Action::Key("second-sub") => Some("Ctrl+J"),
+                Action::Key("sub-box") => Some("Ctrl+B"),
+                _ => None,
+            };
             self.targets.push((r, action));
             if on || r.has(self.mouse) {
                 self.panel(r, 9, Hover, 0)
@@ -1372,6 +1394,9 @@ impl Ui {
                 if on { Accent } else { Text },
                 &label,
             );
+            if let Some(hint) = hint {
+                self.label(r.0 + r.2 - 80, r.1 + 21, 18, Muted, hint);
+            }
             if on {
                 self.icon(r.0 + r.2 - 22, r.1 + 21, Accent, icons::CHECKMARK);
             }

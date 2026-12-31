@@ -113,7 +113,7 @@ impl Node {
         }
     }
 
-    fn track_label(&self, kind: &[u8]) -> Option<(i32, String)> {
+    fn track_label(&self, kind: &[u8], selected: Option<i32>) -> Option<(i32, String)> {
         let mut matches = false;
         let mut id = None;
         let (mut title, mut lang, mut codec) = (None, None, None);
@@ -135,7 +135,7 @@ impl Node {
                 }
             }
         });
-        if !matches {
+        if !matches || selected.is_some_and(|n| Some(n) != id) {
             return None;
         }
         let primary = title.or(lang).or(codec).unwrap_or_default();
@@ -590,12 +590,22 @@ impl Mpv {
         .flatten()
     }
 
+    pub fn selected_label(&self, kind: &str, id: i32) -> Option<String> {
+        self.with_node(c"track-list", |tracks| {
+            tracks.elements().iter().find_map(|node| {
+                node.track_label(kind.as_bytes(), Some(id))
+                    .map(|(_, name)| name)
+            })
+        })
+        .flatten()
+    }
+
     pub fn track_labels(&self, kind: &str, limit: usize) -> Vec<(i32, String)> {
         self.with_node(c"track-list", |tracks| {
             tracks
                 .elements()
                 .iter()
-                .filter_map(|node| node.track_label(kind.as_bytes()))
+                .filter_map(|node| node.track_label(kind.as_bytes(), None))
                 .take(limit)
                 .collect()
         })
@@ -772,8 +782,9 @@ mod tests {
                 format: MAP,
                 value: Value { list: &list },
             };
-            assert_eq!(track.track_label(b"sub"), None);
-            track.track_label(b"audio")
+            assert_eq!(track.track_label(b"sub", None), None);
+            assert_eq!(track.track_label(b"audio", Some(2)), None);
+            track.track_label(b"audio", Some(3))
         };
         assert_eq!(read(&values), Some((3, "zh · 中文".into())));
         values[4] = text(c"");

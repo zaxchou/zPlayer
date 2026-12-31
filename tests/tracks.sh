@@ -5,6 +5,7 @@ tmp=$(mktemp -d)
 pid=
 finish() {
   if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; fi
+  if [[ -f $ZPLAYER_LOG ]]; then grep -E 'command: cycle,|Set property: aid' "$ZPLAYER_LOG" |tail -15 || true; fi
   rm -rf "$tmp"
 }
 trap finish EXIT
@@ -23,15 +24,17 @@ pid=$!
 win=$(timeout 10s xdotool search --sync --onlyvisible --pid "$pid" |head -1)
 xdotool windowfocus "$win"
 sleep .5
-xdotool key --delay 230 space v v j j v a
+xdotool key --delay 230 space v v j j v j shift+j a shift+a
 sleep .4
 xdotool key q
 wait "$pid"
 pid=
 # V twice must hide and restore. J twice reaches sid=no, V reselects a track.
 test "$(grep -c 'command: cycle,.*name="sub-visibility"' "$ZPLAYER_LOG")" = 2
-test "$(grep -c 'command: cycle,.*name="sid"' "$ZPLAYER_LOG")" = 3
+test "$(grep -c 'command: cycle,.*name="sid"' "$ZPLAYER_LOG")" = 5
 grep -q 'Set property: sub-visibility=yes -> 1' "$ZPLAYER_LOG"
 grep -q 'command: cycle,.*name="aid"' "$ZPLAYER_LOG"
-grep -q 'Set property: aid -> 1' "$ZPLAYER_LOG"
+test "$(grep -c 'Set property: aid -> 1' "$ZPLAYER_LOG")" = 2
+grep -q 'command: cycle,.*name="aid".*-1' "$ZPLAYER_LOG"
+grep -q 'command: cycle,.*name="sid".*-1' "$ZPLAYER_LOG"
 echo 'Subtitle visibility, cycle to off and restore passed'

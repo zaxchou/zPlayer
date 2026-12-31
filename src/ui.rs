@@ -233,7 +233,7 @@ pub fn clock(t: f64) -> String {
     }
 }
 
-fn plain(s: &str) -> String {
+pub(crate) fn plain(s: &str) -> String {
     s.chars()
         .take(13)
         .map(|c| match c {
@@ -527,11 +527,11 @@ impl Ui {
             ("音量", "↑", "↓"),
             ("全屏", "F", ""),
             ("载入字幕", "Ctrl + S", ""),
-            ("切换字幕", "J", ""),
+            ("切换字幕", "J / Shift+J", ""),
             ("字幕大小", "Ctrl + ↑ ↓", ""),
             ("字幕偏移", "Ctrl + ← →", ""),
             ("重置字幕", "Ctrl + 0", ""),
-            ("切换音轨", "A", ""),
+            ("切换音轨", "A / Shift+A", ""),
             ("播放列表", "L", ""),
             ("播放信息", "I", ""),
         ]

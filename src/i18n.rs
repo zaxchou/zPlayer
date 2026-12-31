@@ -108,6 +108,7 @@ impl Language {
             "关闭字幕" => ("關閉字幕", "Subtitles off"),
             "循环切换全部轨道" => ("循環切換全部軌道", "Cycle all tracks"),
             "没有字幕" => ("沒有字幕", "No subtitles"),
+            "音轨已关闭" => ("音軌已關閉", "Audio off"),
             "没有音轨" => ("沒有音軌", "No audio tracks"),
             "逐帧后退 / 前进" => ("逐格後退 / 前進", "Step frames"),
             "回到开头" => ("回到開頭", "Go to start"),

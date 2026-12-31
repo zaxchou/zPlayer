@@ -534,21 +534,37 @@ impl Ui {
                         }
                     }
                 }
-                "nextsub" | "nextaudio" => {
-                    let sub = key == "nextsub";
-                    if sub {
-                        m.cmd(&["set", "sub-visibility", "yes"])?
+                "nextsub" | "nextaudio" | "prevsub" | "prevaudio" => {
+                    let sub = key.ends_with("sub");
+                    let (prop, kind, title, off) = if sub {
+                        ("sid", "sub", "字幕", "关闭字幕")
+                    } else {
+                        ("aid", "audio", "音轨", "音轨已关闭")
+                    };
+                    let direction = if key.starts_with("prev") {
+                        "down"
+                    } else {
+                        "up"
+                    };
+                    m.cmd(&["cycle", prop, direction])?;
+                    let id = m.number(prop) as i32;
+                    if id > 0 {
+                        if sub {
+                            m.cmd(&["set", "sub-visibility", "yes"])?;
+                        }
+                        let name = m.selected_label(kind, id).unwrap_or_default();
+                        toast(
+                            m,
+                            &format!("{}  {id}  {}", self.prefs.lang.tr(title), ui::plain(&name)),
+                        );
+                    } else {
+                        let status = if m.track_labels(kind, 1).is_empty() {
+                            if sub { "没有字幕" } else { "没有音轨" }
+                        } else {
+                            off
+                        };
+                        toast(m, self.prefs.lang.tr(status));
                     }
-                    let p = if sub { "sid" } else { "aid" };
-                    m.cmd(&["cycle", p])?;
-                    toast(
-                        m,
-                        &format!(
-                            "{}  {}",
-                            self.prefs.lang.tr(if sub { "字幕" } else { "音轨" }),
-                            m.get(p)
-                        ),
-                    );
                 }
                 "earlier" | "later" => {
                     let delay = m.number("sub-delay") + if key == "later" { 0.1 } else { -0.1 };
@@ -1259,7 +1275,18 @@ mod tests {
     fn playback_keys_and_pointer_have_independent_toolbar_behavior() {
         let mut ui = Ui::default();
         for key in [
-            "forward", "back", "play", "louder", "quieter", "mute", "faster", "full", "nextsub",
+            "forward",
+            "back",
+            "play",
+            "louder",
+            "quieter",
+            "mute",
+            "faster",
+            "full",
+            "nextsub",
+            "prevsub",
+            "prevaudio",
+            "nextaudio",
             "info",
         ] {
             assert!(!ui.show_toolbar_for(key), "{key}");

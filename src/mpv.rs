@@ -61,8 +61,7 @@ const MAP: c_int = 8;
 // libmpv supplies an initial value and then only sends changes. Never
 // subscribe to time-pos: continuous updates would wake a hidden window.
 const WATCHED: &[(&str, c_int)] = &[
-    ("osd-width", DOUBLE),
-    ("osd-height", DOUBLE),
+    ("osd-dimensions", NODE),
     ("duration", DOUBLE),
     ("speed", DOUBLE),
     ("volume", DOUBLE),
@@ -110,6 +109,28 @@ impl Node {
                 let key = CStr::from_ptr(*list.keys.add(i as usize));
                 visit(key.to_bytes(), &*list.values.add(i as usize));
             }
+        }
+    }
+
+    // Read both axes from one observation. Separate property events can
+    // otherwise paint a new width against the previous height during resize.
+    fn viewport(&self) -> (f64, f64) {
+        let mut size = (0., 0.);
+        self.fields(|key, value| {
+            if value.format == INT {
+                // SAFETY: INT tags the int64 member of this borrowed node.
+                let n = unsafe { value.value.int64 } as f64;
+                match key {
+                    b"w" => size.0 = n,
+                    b"h" => size.1 = n,
+                    _ => (),
+                }
+            }
+        });
+        if size.0 > 0. && size.1 > 0. {
+            size
+        } else {
+            (0., 0.)
         }
     }
 
@@ -207,8 +228,6 @@ impl Controls {
     fn update(&mut self, key: &str, value: Option<f64>) {
         let number = value.unwrap_or(0.);
         match key {
-            "osd-width" => self.width = number,
-            "osd-height" => self.height = number,
             // A monitor handoff can momentarily report an unavailable DPI.
             // Keep the last valid monitor until the new scale arrives.
             "display-hidpi-scale" if number.is_finite() && number > 0. => {
@@ -238,6 +257,15 @@ impl Controls {
             return;
         }
         let p = unsafe { &*ev.data.cast::<Property>() };
+        if key == "osd-dimensions" {
+            (self.width, self.height) = if p.format == NODE && !p.data.is_null() {
+                // Owned by mpv until the next wait, no node escapes this call.
+                unsafe { &*p.data.cast::<Node>() }.viewport()
+            } else {
+                (0., 0.)
+            };
+            return;
+        }
         let value = if p.format != expected || p.data.is_null() {
             None
         } else {
@@ -807,6 +835,27 @@ mod tests {
         assert_eq!(read(&values), Some((3, "aac · zh".into())));
         assert_eq!(read(&values[..3]), Some((3, "aac".into())));
         assert_eq!(read(&values[..1]), None);
+    }
+
+    #[test]
+    fn viewport_never_combines_dimensions_from_different_events() {
+        let keys = [c"h", c"mt", c"w"].map(CStr::as_ptr);
+        let sizes = [2160, 40, 3840].map(|int64| Node {
+            format: INT,
+            value: Value { int64 },
+        });
+        for (count, expected) in [(3, (3840., 2160.)), (2, (0., 0.))] {
+            let list = NodeList {
+                count,
+                keys: keys.as_ptr(),
+                values: sizes.as_ptr(),
+            };
+            let node = Node {
+                format: MAP,
+                value: Value { list: &list },
+            };
+            assert_eq!(node.viewport(), expected);
+        }
     }
 
     #[test]

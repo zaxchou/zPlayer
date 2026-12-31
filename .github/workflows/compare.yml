@@ -2,6 +2,10 @@ name: Windows playback comparison
 on:
   workflow_dispatch:
     inputs:
+      candidate:
+        description: Build the current revision instead of replaying the 0.8.0 baseline
+        type: boolean
+        default: true
       audio:
         description: Include the silent AAC track in the clip
         type: boolean
@@ -16,7 +20,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Compile candidate from this revision
+        if: inputs.candidate
+        run: cargo build --release --locked
       - name: Fetch and verify official Windows x64 packages
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
         shell: pwsh
         run: |
           function Get-Package($url, $file, $sha) {
@@ -24,12 +33,20 @@ jobs:
             if ($LASTEXITCODE -or ((Get-FileHash $file).Hash -ne $sha)) { throw "Invalid package $file" }
             Write-Host "$file $((Get-Item $file).Length) bytes"
           }
-          $release = 'https://github.com/zaxchou/zPlayer/releases/download/v0.8.0'
-          Get-Package "$release/zPlayer-0.8.0-Windows-x64-setup.exe" zPlayer.exe 535909377cff0f6f90fc91ce8837cce459517ef7190148a0002da191b5b197c6
-          Get-Package "$release/zPlayer-0.8.0-Windows-x64-portable.zip" zPlayer.zip 5d51553c02085e042f4212793e3e9b92de1eddcf6d17a05e4aa1db31f86475e8
+          if ($env:CANDIDATE -eq 'true') {
+            Get-Package 'https://github.com/immuch360/libmpv-builds/releases/download/libmpv-windows-20261113-2/mpv-dev-x86_64-20261113-git-0b7ed67.7z' backend.7z c774ffc6b8891e3891cfc62550c9553e402881311ee44751f06691e5b869aeaf
+            7z x backend.7z -ozPlayer libmpv-2.dll -y -bso0
+            if ($LASTEXITCODE) { throw 'Decoder extraction failed' }
+            Copy-Item target/release/zplayer.exe zPlayer/zPlayer.exe
+            Write-Host "Candidate $env:GITHUB_SHA $((Get-Item zPlayer/zPlayer.exe).VersionInfo.ProductVersion)"
+          } else {
+            $release = 'https://github.com/zaxchou/zPlayer/releases/download/v0.8.0'
+            Get-Package "$release/zPlayer-0.8.0-Windows-x64-setup.exe" zPlayer.exe 535909377cff0f6f90fc91ce8837cce459517ef7190148a0002da191b5b197c6
+            Get-Package "$release/zPlayer-0.8.0-Windows-x64-portable.zip" zPlayer.zip 5d51553c02085e042f4212793e3e9b92de1eddcf6d17a05e4aa1db31f86475e8
+            Expand-Archive zPlayer.zip -DestinationPath .
+          }
           Get-Package 'https://t1.daumcdn.net/potplayer/PotPlayer/Version/Latest/PotPlayerSetup64.exe' pot.exe 71374CE7F60136B8E8DD1618F736D37CCBEFCC5875FEB33650F9F8DE0BBA87E8
           Get-Package 'https://download.videolan.org/pub/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.exe' vlc.exe D711E1E1FE52052748C39080C7DCE63F6B7E4C315EFEDF1774A3F1957B782FF3
-          Expand-Archive zPlayer.zip -DestinationPath .
           foreach ($app in 'pot','vlc') {
             7z x "$app.exe" "-o$app" -y -bso0
             if ($LASTEXITCODE) { throw "Failed to unpack $app" }

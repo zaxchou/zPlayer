@@ -128,5 +128,5 @@ for order in orders * (6 if os.getenv("ZPLAYER_AB") == "1" else 3 if len(results
 user.ReleaseDC(None, dc)
 for player, samples in results.items():
     print("Median", player, statistics.median(samples), "ms", samples)
-if len(results) < 2:
-    raise RuntimeError("No valid comparison on this desktop")
+if len(results) < 2 or not ({"zPlayer", "candidate"} & results.keys()):
+    raise RuntimeError("A valid comparison requires zPlayer and at least one competitor or baseline")

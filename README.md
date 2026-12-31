@@ -4,7 +4,7 @@
 
 **zPlayer · 用 Rust 和 libmpv 打造的开源影音播放器**
 
-**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
+**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 
 | 快 · 约 0.25 秒看到画面 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
 | :---: | :---: | :---: |
@@ -14,7 +14,7 @@
 
 <sub>封面取自 0.8.0，上表为 1.4.0 在 Windows x64 虚拟机上的实测数据。测试视频为 1080p，预热后各测 6 次，取中位数，实际速度随电脑和视频而变。</sub>
 
-[下载正式版 1.4.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/1.4.0.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[下载正式版 1.4.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/1.4.0.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 **简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
 [Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)
@@ -23,14 +23,14 @@
 
 ## 选择下载包
 
-| 1.4.1 | 安装版 | 免安装版 |
+| 1.4.2 | 安装版 | 免安装版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zplayer_1.4.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zplayer_1.4.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/SHA256SUMS.txt)
 
 Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，双击 `zPlayer.exe`，保留同目录的 `libmpv-2.dll`。Windows 包未签名，请核对校验和。
 
@@ -39,12 +39,14 @@ Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，�
 Linux 推荐 Debian 12 或 Ubuntu 24.04 及以上。使用下方命令安装，ARM64 请将 amd64 改为 arm64。解压版需要系统提供 libmpv2 和 Zenity。
 
 ```sh
-sudo apt install ./zplayer_1.4.1_amd64.deb
+sudo apt install ./zplayer_1.4.2_amd64.deb
 ```
 
-按 **F4** 在 13 种界面语言、三档字号和两种布局密度之间切换。Windows 可在后台下载和校验更新，按 **F5** 手动检查。更新就绪后，点击首页的「重启更新」即可安装。在 F4 中开启「空闲时自动重启」可免去这一步。倒计时 10 秒内按 Esc 即可推迟，播放或暂停时不会自动重启。
+首次使用时，界面默认跟随系统语言。悬停查看操作提示，按 **F1** 查看快捷键，按 **F12** 打开「关于与更新」查看更新日志。
 
-应用界面支持简体中文、繁体中文和英语。ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
+按 **F4** 在 13 种界面语言、三档字号和两种布局密度之间切换。Windows 可在后台下载和校验更新，按 **F5** 手动检查。更新就绪后，点击首页的「重启更新」即可安装。在 F4 中开启「空闲时重启 zPlayer」可免去这一步。倒计时 10 秒内按 Esc 即可推迟，播放或暂停时不会自动重启。
+
+ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
 
 ## Windows 播放器横评
 

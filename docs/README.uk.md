@@ -6,7 +6,7 @@
 
 Перемотуйте однією рукою. Утримуйте ← або → для перегляду й відпустіть для точного переходу. F3 вмикає автоматичне приховування панелі, щоб було видно субтитри.
 
-[Стабільна версія 1.4.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Історія змін](../CHANGELOG.md)　·　[Методика](benchmarks/1.4.0.md)　·　[Повідомити про помилку](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Стабільна версія 1.4.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Історія змін](../CHANGELOG.md)　·　[Методика](benchmarks/1.4.0.md)　·　[Повідомити про помилку](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　**Українська**　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@
 
 ## Вибір пакунка
 
-| 1.4.1 | Інсталятор | Портативна версія |
+| 1.4.2 | Інсталятор | Портативна версія |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zplayer_1.4.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zplayer_1.4.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/SHA256SUMS.txt)
 
 У Windows установіть програму для свого облікового запису або розпакуйте ZIP повністю. Залиште `libmpv-2.dll` поруч із `zPlayer.exe`. Після оновлення натисніть **F2** і виберіть «Add or repair» (у версії 0.8.2 — «Так»). У стандартних програмах Windows окремо виберіть програвач для музики й відео. Файли Windows без підпису. Перевірте контрольні суми.
 
@@ -31,12 +31,14 @@
 Радимо Debian 12 або Ubuntu 24.04 і новіші. Для ARM64 замініть amd64 на arm64. Портативна версія потребує libmpv2 і Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.1_amd64.deb
+sudo apt install ./zplayer_1.4.2_amd64.deb
 ```
+
+Під час першого запуску zPlayer використовує мову системи. Наведіть вказівник на кнопку, щоб побачити підказку. Натисніть **F1**, щоб переглянути сполучення клавіш, або **F12**, щоб дізнатися про зміни.
 
 У F4 доступні 13 мов, три розміри тексту та два варіанти щільності інтерфейсу. У Windows можна стежити за завантаженням і встановити оновлення одним натисканням на головному екрані. Автоперезапуск під час простою типово вимкнено. Щоб перевірити наявність оновлень у Windows, натисніть **F5**.
 
-Інтерфейс доступний англійською, спрощеною та традиційною китайською. Пакунки ARM64 створені перехресною компіляцією й ще не перевірені на фізичних пристроях ARM64.
+Пакунки ARM64 створені перехресною компіляцією й ще не перевірені на фізичних пристроях ARM64.
 
 ## Порівняння програвачів Windows
 

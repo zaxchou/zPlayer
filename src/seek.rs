@@ -77,6 +77,8 @@ impl Keyframes {
 pub struct Seeks {
     frames: Keyframes,
     target: f64,
+    // Valid only while a burst has yet to send its first decoder request.
+    unsent_from: Option<f64>,
     awaiting: bool,
     held: bool,
     large: bool,
@@ -156,7 +158,11 @@ impl Seeks {
         let expired = self
             .last
             .is_some_and(|at| now >= at + Duration::from_secs(5));
-        if fresh && (!self.awaiting || expired) {
+        let anchored = fresh && !self.awaiting;
+        if fresh {
+            self.unsent_from = None;
+        }
+        if anchored || (fresh && expired) {
             self.target = pos();
         }
         let next = (self.target + f64::from(seconds)).clamp(0., duration);
@@ -172,6 +178,7 @@ impl Seeks {
             .last_step
             .replace(now)
             .map(|at| now.saturating_duration_since(at));
+        let origin = self.target;
         self.target = next;
         if fresh {
             self.previous_gap = Duration::ZERO;
@@ -192,6 +199,9 @@ impl Seeks {
             if !window.is_zero() {
                 // Coalesce the initial key pair before starting a long GOP.
                 // Native decoding and small streams still seek immediately.
+                if anchored {
+                    self.unsent_from = Some(origin);
+                }
                 self.due = Some(now + window);
                 return None;
             }
@@ -307,13 +317,35 @@ impl Seeks {
         Ok(())
     }
 
+    // A paused user can reverse the first step before any work was sent.
+    // A held key, a changing clock or an outstanding decode must still seek.
+    fn cancelled_pair(&mut self, paused: bool, stable: impl FnOnce(f64) -> bool) -> bool {
+        if paused
+            && !self.held
+            && self
+                .unsent_from
+                .is_some_and(|p| (p - self.target).abs() < 0.000_001 && stable(p))
+        {
+            self.clear();
+            return true;
+        }
+        false
+    }
+
     pub fn step(&mut self, m: &Mpv, seconds: i32) -> Result<(), String> {
         let duration = m.controls.duration;
         if !duration.is_finite() || duration <= 0. {
             self.clear();
             return m.cmd(&["seek", &seconds.to_string(), "relative+exact"]);
         }
-        if let Some(mode) = self.push(Instant::now(), seconds, duration, || m.time_pos()) {
+        let mode = self.push(Instant::now(), seconds, duration, || m.time_pos());
+        if self.cancelled_pair(m.controls.paused && !m.controls.ended, |origin| {
+            (m.time_pos() - origin).abs() < 0.000_001 && !m.yes("seeking")
+        }) {
+            return Ok(());
+        }
+        if let Some(mode) = mode {
+            self.unsent_from = None;
             match mode {
                 Mode::Exact => {
                     self.frames.invalidate();
@@ -354,6 +386,7 @@ impl Seeks {
             return false;
         }
         self.frames.invalidate();
+        self.unsent_from = None;
         self.held = false;
         self.last = Some(now);
         self.awaiting = true;
@@ -668,6 +701,26 @@ mod tests {
             assert_eq!(s.target, 7.);
             assert!(s.finish(s.due.unwrap()));
             assert!(!s.finish(t + PREVIEW));
+        }
+    }
+
+    #[test]
+    fn paused_8k_pair_only_cancels_before_any_submission() {
+        let t = Instant::now();
+        for gap in [25, 75] {
+            for (paused, same) in [(true, true), (false, true), (true, false)] {
+                let mut s = Seeks::default();
+                s.configure(7680. * 4320., || true);
+                assert_eq!(s.push(t, 3, 90., || 15.5), None);
+                assert!(!s.cancelled_pair(paused, |_| panic!()));
+                s.push(t + Duration::from_millis(gap), -3, 90., || panic!());
+                assert_eq!(
+                    s.cancelled_pair(paused, |p| same && p == 15.5),
+                    paused && same
+                );
+                assert_eq!(s.finish(t + UHD_PREVIEW), !(paused && same));
+                assert!(s.unsent_from.is_none());
+            }
         }
     }
 

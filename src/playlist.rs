@@ -149,16 +149,29 @@ impl Playlist {
         self.follow = false;
     }
 
+    // Jump directly to the selected row without querying the intervening
+    // filenames. fill_rows reuses the overlap when the target is nearby.
+    pub fn locate_current(&mut self) {
+        if let Some(index) = self.current {
+            self.first = index
+                .saturating_sub(self.page / 2)
+                .min(self.count.saturating_sub(self.page));
+        }
+    }
+
     pub fn refresh(&mut self, m: &Mpv, page: usize) {
         if self.changed || self.page != page {
             self.changed = false;
+            let was_visible = self
+                .current
+                .is_some_and(|i| (self.first..self.first + self.page).contains(&i));
             self.page = page;
             self.count = m.number("playlist-count") as usize;
             // mpv may select the first appended item while idle. The saved
             // selection remains authoritative until the player sends Start.
             let current = self.pending.or_else(|| position(m));
             if let Some(index) = current {
-                if self.follow || self.current != current {
+                if self.follow || self.current != current || was_visible {
                     if index < self.first {
                         self.first = index;
                     }
@@ -408,6 +421,29 @@ mod tests {
             assert!(!local_path(name));
         }
         assert!(local_path("音乐 1.mp3"));
+    }
+
+    #[test]
+    fn locating_a_track_in_a_large_list_only_loads_visible_rows() {
+        let mut q = Playlist {
+            page: 8,
+            count: 100000,
+            ..Default::default()
+        };
+        for (active, first) in [(0, 0), (50102, 50098), (99999, 99992)] {
+            q.current = Some(active);
+            q.locate_current();
+            assert_eq!(q.first, first);
+            let mut reads = 0;
+            q.fill_rows(|i| {
+                reads += 1;
+                i.to_string()
+            });
+            assert_eq!(reads, 8);
+            assert!(q.names.contains(&active.to_string()));
+            q.locate_current();
+            q.fill_rows(|_| panic!("unnecessary read"));
+        }
     }
 
     #[test]

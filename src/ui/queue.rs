@@ -48,8 +48,19 @@ impl Ui {
         } else {
             n.to_string()
         };
-        self.panel(Rect(x + 172, y + 14, 104, 28), 14, Canvas, 0);
-        self.label(x + 224, y + 28, 18, Muted, &label);
+        let count = Rect(x + 168, y + 11, 132, 34);
+        let hot = current.is_some() && count.has(self.mouse);
+        if current.is_some() {
+            self.targets.push((count, Action::Key("locate-current")));
+        }
+        self.panel(count, 9, if hot { Selected } else { Canvas }, 0);
+        self.label(
+            x + 234,
+            y + 28,
+            18,
+            if hot { Accent } else { Muted },
+            if hot { "定位当前项" } else { &label },
+        );
         if n > 0 {
             self.button(
                 Rect(right - 303, y + 10, 117, 36),

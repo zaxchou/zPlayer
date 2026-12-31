@@ -39,6 +39,7 @@ impl Language {
             ),
             "安装并重启" => ("安裝並重啟", "Install & restart"),
             "稍后" => ("稍後", "Later"),
+            "定位当前项" => ("定位目前項目", "Show current"),
             "播放列表" => ("播放清單", "Playlist"),
             "添加到列表" => ("新增到清單", "Add to playlist"),
             "添加" => ("新增", "Add"),

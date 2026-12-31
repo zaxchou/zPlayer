@@ -288,6 +288,13 @@ impl Ui {
                     self.list
                         .edit(m, self.list.pending.unwrap_or(0), playlist::Edit::Play)?;
                 }
+                "locate-current" => {
+                    if self.list.open {
+                        self.list.locate_current();
+                    } else {
+                        self.action(m, Action::Key("playlist"))?;
+                    }
+                }
                 "playlist" => {
                     self.list.show(m, !self.list.open);
                     self.help = false;

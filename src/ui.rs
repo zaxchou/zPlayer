@@ -177,6 +177,7 @@ pub struct Ui {
     pub visible: bool,
     pub dragging: bool,
     pub borderless: bool,
+    pub mini: Option<crate::window::Mini>,
     pub dragged_window: bool,
     pub remaining: bool,
     pub song: Option<Song>,
@@ -546,6 +547,13 @@ impl Ui {
                 "键盘快捷键"
             },
             "help",
+        );
+        self.left(
+            x + half - 322,
+            top + 28,
+            17,
+            Muted,
+            "F7 无边框   F8 迷你   F9 置顶",
         );
         self.panel(Rect(x, top + 70, 1, height - 132), 0, Edge, 0);
         for (i, (name, key, second)) in [

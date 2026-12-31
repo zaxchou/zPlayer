@@ -85,6 +85,48 @@ pub mod desktop {
         })
     }
 
+    pub(super) fn capture() -> Option<Bounds> {
+        rect(player_window())
+    }
+
+    pub(super) fn shrink(aspect: f64) -> bool {
+        let hwnd = player_window();
+        if hwnd.is_null() {
+            return false;
+        }
+        let Some(work) = area(unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) }) else {
+            return false;
+        };
+        let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96) as f64 / 96.;
+        let width = (448. * dpi)
+            .min(360. * dpi * aspect)
+            .min(f64::from(work.w) * 0.8);
+        let mut small = work.fit(width.round() as i32, (width / aspect).round() as i32);
+        let pad = (16. * dpi).round() as i32;
+        small.x = work.x + (work.w - small.w - pad).max(0);
+        small.y = work.y + (work.h - small.h - pad).max(0);
+        place(hwnd, small)
+    }
+    pub(super) fn restore(old: Bounds) -> bool {
+        let hwnd = player_window();
+        if hwnd.is_null() {
+            return false;
+        }
+        let r = RECT {
+            left: old.x,
+            top: old.y,
+            right: old.x + old.w,
+            bottom: old.y + old.h,
+        };
+        let Some(work) = area(unsafe { MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST) }) else {
+            return false;
+        };
+        let mut b = work.fit(old.w, old.h);
+        b.x = old.x.clamp(work.x, work.x + work.w - b.w);
+        b.y = old.y.clamp(work.y, work.y + work.h - b.h);
+        place(hwnd, b)
+    }
+
     pub fn next() -> bool {
         let hwnd = player_window();
         let Some(old) = rect(hwnd) else {
@@ -124,6 +166,73 @@ pub mod desktop {
             let scaled = |size| (f64::from(size) * ratio).round() as i32;
             place(hwnd, work.fit(scaled(old.w), scaled(old.h)))
         }
+    }
+}
+
+use crate::mpv::Mpv;
+
+pub struct Mini {
+    pub framed: bool,
+    pinned: bool,
+    #[cfg(windows)]
+    bounds: Bounds,
+    #[cfg(not(windows))]
+    scale: f64,
+}
+
+impl Mini {
+    pub fn enter(m: &Mpv) -> Result<Self, String> {
+        let w = m.number("dwidth");
+        let h = m.number("dheight");
+        if !(w > 0. && h > 0.) {
+            return Err("Mini · video only".into());
+        }
+        let saved = Self {
+            framed: m.yes("border"),
+            pinned: m.yes("ontop"),
+            #[cfg(windows)]
+            bounds: desktop::capture().ok_or("Mini · window unavailable")?,
+            #[cfg(not(windows))]
+            // window-scale is the last requested option, not the current
+            // size after an interactive resize. Restore the actual width.
+            scale:if m.controls.width>=1. {(m.controls.width+0.5)/w}else{m.number("window-scale")},
+        };
+        let result = (|| {
+            m.cmd(&["set", "border", "no"])?;
+            m.cmd(&["set", "ontop", "yes"])?;
+            #[cfg(windows)]
+            if !desktop::shrink((w / h).clamp(0.25, 4.)) {
+                return Err("Mini · resize failed".into());
+            }
+            #[cfg(not(windows))]
+            m.cmd(&[
+                "set",
+                "window-scale",
+                &(448_f64.min(m.controls.width.max(1.)) / w)
+                    .min(360. / h)
+                    .clamp(0.01, 10.)
+                    .to_string(),
+            ])?;
+            Ok(())
+        })();
+        if let Err(e) = result {
+            let _ = saved.restore(m);
+            return Err(e);
+        }
+        Ok(saved)
+    }
+    pub fn restore(&self, m: &Mpv) -> Result<(), String> {
+        m.cmd(&["set", "ontop", if self.pinned { "yes" } else { "no" }])?;
+        m.cmd(&["set", "border", if self.framed { "yes" } else { "no" }])?;
+        #[cfg(windows)]
+        if !desktop::restore(self.bounds) {
+            return Err("Mini · restore failed".into());
+        }
+        #[cfg(not(windows))]
+        if self.scale > 0. {
+            m.cmd(&["set", "window-scale", &self.scale.to_string()])?;
+        }
+        Ok(())
     }
 }
 

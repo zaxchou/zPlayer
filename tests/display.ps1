@@ -25,6 +25,31 @@ public static class Viewport {
             !PostMessageW(w, 0x101, (IntPtr)vk, (IntPtr)(bits | unchecked((int)0xc0000000))))
             throw new Exception("Could not send key");
     }
+    static Rect Bounds(IntPtr w) {
+        Rect r;
+        if (!GetWindowRect(w, out r)) throw new Exception("Player window missing");
+        return r;
+    }
+    public static void Mini(IntPtr w) {
+        Rect old = Bounds(w);
+        int frame = GetWindowLongW(w,-16) & 0xc00000;
+        int pin = GetWindowLongW(w,-20) & 8;
+        Tap(w,119); // F8
+        System.Threading.Thread.Sleep(1000);
+        Rect small = Bounds(w);
+        Console.WriteLine("Mini {0}x{1}", small.right-small.left, small.bottom-small.top);
+        if ((GetWindowLongW(w,-20) & 8) == 0 ||
+            (GetWindowLongW(w,-16) & 0xc00000) != 0 || small.right <= small.left ||
+            small.bottom <= small.top || small.right-small.left >= old.right-old.left)
+            throw new Exception("Expected a smaller frameless topmost video");
+        Tap(w,119);
+        System.Threading.Thread.Sleep(1000);
+        Rect back = Bounds(w);
+        if ((GetWindowLongW(w,-16) & 0xc00000) != frame || (GetWindowLongW(w,-20) & 8) != pin ||
+            Math.Abs((back.right-back.left)-(old.right-old.left)) > 3 ||
+            Math.Abs((back.bottom-back.top)-(old.bottom-old.top)) > 3)
+            throw new Exception("Window state lost on mini exit");
+    }
     public static void Borderless(IntPtr w) {
         // Hosted desktops can be only 1024x768. Overlapped windows are
         // constrained by SM_CXMAXTRACK. Use a borderless popup for both test
@@ -138,6 +163,7 @@ function Measure-Loop($build) {
             }
             Write-Host "Loop sample $($row | ConvertTo-Json -Compress)"
         }
+        [Viewport]::Mini($app.MainWindowHandle)
         $null = $app.CloseMainWindow()
         if (!$app.WaitForExit(5000)) { throw 'Loop player did not quit' }
         $count = @(Select-String -Path $env:ZPLAYER_LOG -SimpleMatch 'playback restart complete').Count

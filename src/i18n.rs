@@ -107,6 +107,11 @@ impl Language {
                 "Could not save settings. Applied for this session.",
             ),
             "片源" => ("片源", "Source"),
+            "迷你模式需要视频" => ("迷你模式需要影片", "Mini mode requires video"),
+            "F7 无边框   F8 迷你   F9 置顶" => (
+                "F7 無邊框   F8 迷你   F9 置頂",
+                "F7 Borderless   F8 Mini   F9 Pin",
+            ),
             "没有可切换的显示器" => ("沒有可切換的顯示器", "No other display available"),
             "请先恢复窗口大小" => (
                 "請先還原視窗大小",

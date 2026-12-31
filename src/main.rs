@@ -9,7 +9,6 @@ mod settings;
 mod ui;
 #[cfg(windows)]
 mod update;
-#[cfg(any(windows, test))]
 mod window;
 
 use mpv::{Event, Mpv};
@@ -276,6 +275,14 @@ fn toast(m: &Mpv, s: &str) {
     let _ = m.cmd(&["show-text", s, "1450"]);
 }
 impl Ui {
+    fn leave_mini(&mut self, m: &Mpv) -> Result<(), String> {
+        if let Some(saved) = &self.mini {
+            saved.restore(m)?;
+            self.borderless = !saved.framed;
+            self.mini = None;
+        }
+        Ok(())
+    }
     fn save(&self, m: &Mpv) -> bool {
         if self.prefs.save().is_err() {
             toast(m, self.prefs.lang.tr("无法保存设置，仅本次生效"));
@@ -556,7 +563,7 @@ impl Ui {
                 "escape" if self.settings => self.settings = false,
                 "escape" if self.help => self.help = false,
                 "escape" if self.info && menu == Menu::Closed => self.info = false,
-                "escape" if menu == Menu::Closed => m.cmd(&["set", "fullscreen", "no"])?,
+
                 #[cfg(windows)]
                 "next-screen" => {
                     if m.yes("fullscreen") || m.yes("window-maximized") {
@@ -565,12 +572,31 @@ impl Ui {
                         toast(m, self.prefs.lang.tr("没有可切换的显示器"));
                     }
                 }
+                "pin" => m.cmd(&["cycle", "ontop"])?,
+                "mini" if self.mini.is_some() => self.leave_mini(m)?,
+                "mini" if self.idle || self.song.is_some() => {
+                    toast(m, self.prefs.lang.tr("迷你模式需要视频"))
+                }
+                "mini" if m.yes("fullscreen") || m.yes("window-maximized") => {
+                    toast(m, self.prefs.lang.tr("请先恢复窗口大小"))
+                }
+                "mini" => {
+                    self.mini = Some(window::Mini::enter(m)?);
+                    self.borderless = true;
+                    self.visible = false;
+                }
+                "border" if self.mini.is_some() => self.leave_mini(m)?,
                 "border" => {
                     let framed = m.yes("border");
                     m.cmd(&["set", "border", if framed { "no" } else { "yes" }])?;
                     self.borderless = framed;
                 }
-                "full" => m.cmd(&["cycle", "fullscreen"])?,
+                "escape" if self.mini.is_some() && menu == Menu::Closed => self.leave_mini(m)?,
+                "escape" if menu == Menu::Closed => m.cmd(&["set", "fullscreen", "no"])?,
+                "full" => {
+                    self.leave_mini(m)?;
+                    m.cmd(&["cycle", "fullscreen"])?;
+                }
                 _ if self.idle => (),
                 "play" => {
                     if m.yes("eof-reached") {

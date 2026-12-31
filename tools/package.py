@@ -35,6 +35,34 @@ def pack_tree(path, base, paths):
                 out.write(item, item.relative_to(base))
 
 
+def digest(stream):
+    sha = hashlib.sha256()
+    while part := stream.read(256 * 1024):
+        sha.update(part)
+    return sha.digest()
+
+
+def pack_portable(portable, stage, seven_zip):
+    # Stronger Deflate for the decoder. Keep Windows Explorer and old .NET
+    # clients compatible and compare every byte against the exact Setup input.
+    paths = sorted(stage.iterdir())
+    names = [item.relative_to(stage.parent).as_posix() for item in paths]
+    subprocess.run([seven_zip, 'a', '-tzip', '-mm=Deflate', '-mx=9',
+                    '-mta=off', '-mtc=off', '-bso0', str(portable), *names],
+                   cwd=stage.parent, check=True)
+    with ZipFile(portable) as release:
+        if sorted(release.namelist()) != names:
+            raise ValueError('Unexpected portable package layout')
+        for path, name in zip(paths, names):
+            info = release.getinfo(name)
+            if info.compress_type not in (0, ZIP_DEFLATED):
+                raise ValueError(f'Unsupported compression for {name}')
+            with release.open(name) as packed, path.open('rb') as original:
+                if digest(packed) != digest(original):
+                    raise ValueError(f'Portable and installer files differ for {name}')
+            print(f'{name} bytes={info.file_size} deflated={info.compress_size}')
+
+
 def notices(folder, windows):
     registry = Path(os.getenv('CARGO_HOME', Path.home() / '.cargo')) / 'registry/src'
     lock = tomllib.loads((ROOT / 'Cargo.lock').read_text(encoding='utf-8'))
@@ -51,10 +79,11 @@ def notices(folder, windows):
 
 
 def build(exe, archive, dest, arch, seven_zip, makensis, legacy):
-    machine, digest = BACKENDS[arch]
+    machine, expected = BACKENDS[arch]
     check_pe(exe, machine)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
-        raise ValueError('Unexpected libmpv archive for ' + arch)
+    with archive.open('rb') as source:
+        if digest(source).hex() != expected:
+            raise ValueError('Unexpected libmpv archive for ' + arch)
     if legacy and arch != 'x64':
         raise ValueError('Only x64 clients shipped before 0.8')
     dest.mkdir(parents=True, exist_ok=True)
@@ -87,12 +116,7 @@ def build(exe, archive, dest, arch, seven_zip, makensis, legacy):
         guide = guide.replace('[快捷键面板](keys.png)', '快捷键面板')
         home = (ROOT / 'README.md').read_text(encoding='utf-8')
         (stage / 'README.md').write_text(guide + '\n' + home[home.index('## 参考与许可'):], encoding='utf-8')
-        pack_tree(portable, tmp, stage.iterdir())
-        # Track the player, decoder, notices and sources separately. No
-        # package contents or hashes depend on this diagnostic output.
-        with ZipFile(portable) as release:
-            for item in release.infolist():
-                print(f'{arch} {item.filename} bytes={item.file_size} deflated={item.compress_size}')
+        pack_portable(portable, stage, seven_zip)
         flag = '/' if os.name == 'nt' else '-'
         args = dict(VERSION=VERSION, ARCH=arch, OUT=setup, STAGE=stage, ICON=ROOT / 'assets/zplayer.ico')
         subprocess.run([makensis, flag + 'V2', *[f'{flag}D{k}={v}' for k, v in args.items()],

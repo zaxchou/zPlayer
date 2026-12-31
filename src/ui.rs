@@ -223,6 +223,7 @@ pub struct Ui {
     skin: OnceCell<skin::Skin>,
     pub prefs: crate::settings::Settings,
     pub settings: bool,
+    pub setting_focus: Option<&'static str>,
     #[cfg(windows)]
     pub gpu_settings: bool,
     #[cfg(windows)]
@@ -686,6 +687,73 @@ impl Ui {
         self.switch(x + half - 26, y, !self.prefs.keyboard_toolbar);
     }
 
+    fn setting_order(&self) -> &'static [&'static str] {
+        #[cfg(windows)]
+        if self.gpu_settings {
+            return &["zero-copy", "gpu-auto", "gpu-latency", "gpu-lean"];
+        }
+        &[
+            "hans",
+            "hant",
+            "en",
+            "dark",
+            "light",
+            "s3",
+            "s5",
+            "s10",
+            "s30",
+            "resume",
+            "remember-volume",
+            "keyboard-toolbar",
+            "repeat",
+            #[cfg(windows)]
+            "gpu-settings",
+            "clear-playlist",
+            #[cfg(windows)]
+            "auto-update",
+            #[cfg(windows)]
+            "update",
+            "edit-skin",
+            "reload-skin",
+        ]
+    }
+
+    // Use stable actions rather than target indices. Tab can arrive before
+    // the first paint or during a DPI change.
+    pub fn tab_setting(&mut self, reverse: bool) {
+        let order = self.setting_order();
+        let n = order.len();
+        let current = order.iter().position(|id| Some(*id) == self.setting_focus);
+        let next = if reverse {
+            (current.unwrap_or(0) + n - 1) % n
+        } else {
+            current.map_or(0, |i| (i + 1) % n)
+        };
+        self.setting_focus = Some(order[next]);
+    }
+
+    fn setting_ring(&mut self) {
+        let Some(key) = self.setting_focus else {
+            return;
+        };
+        let Some(&(target, _)) = self
+            .targets
+            .iter()
+            .rev()
+            .find(|(_, action)| *action == Action::Key(key))
+        else {
+            return;
+        };
+        // Transparent interior preserves the selected segment and hover fill.
+        let Rect(x, y, w, h) = target.inset(2);
+        let ink = self.color(Accent);
+        let (r, b) = (w - 7, h - 7);
+        let _ = writeln!(
+            self.ass,
+            r"{{\an7\pos({x},{y})\shad0\bord2\3c&H{ink:06X}&\1a&HFF&\p1}}m 7 0 l {r} 0 b {w} 0 {w} 0 {w} 7 l {w} {b} b {w} {h} {w} {h} {r} {h} l 7 {h} b 0 {h} 0 {h} 0 {b} l 0 7 b 0 0 0 0 7 0"
+        );
+    }
+
     fn preferences_row(&mut self, r: Rect, items: &[(&str, &'static str, bool)]) {
         self.panel(r, 9, Canvas, 0);
         for (i, &(name, key, active)) in items.iter().enumerate() {
@@ -864,7 +932,7 @@ impl Ui {
             ("单片循环", "repeat", self.prefs.repeat, icons::ARROW_SYNC),
             #[cfg(windows)]
             (
-                "D3D11",
+                "D3D11 硬解",
                 "gpu-settings",
                 self.prefs.zero_copy,
                 icons::VIDEO_CLIP,
@@ -1581,6 +1649,7 @@ impl Ui {
             self.queue(m);
         } else if self.settings {
             self.preferences();
+            self.setting_ring();
         } else if self.help {
             self.shortcuts();
         } else if self.metrics_visible() {
@@ -1615,6 +1684,44 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn settings_keyboard_visits_every_visible_control_once() {
+        for idle in [false, true] {
+            for size in [(660, 360), (920, 520), (1920, 1080)] {
+                let mut ui = Ui {
+                    size,
+                    idle,
+                    settings: true,
+                    ..Default::default()
+                };
+                #[cfg(windows)]
+                if size.0 == 920 {
+                    ui.gpu_settings = true;
+                }
+                ui.preferences();
+                let order = ui.setting_order();
+                for &key in order {
+                    ui.tab_setting(false);
+                    assert_eq!(ui.setting_focus, Some(key));
+                    assert_eq!(
+                        ui.targets
+                            .iter()
+                            .filter(|(_, a)| *a == Action::Key(key))
+                            .count(),
+                        1
+                    );
+                    let old = ui.ass.len();
+                    ui.setting_ring();
+                    assert!(ui.ass.len() > old);
+                }
+                ui.tab_setting(false);
+                assert_eq!(ui.setting_focus, Some(order[0]));
+                ui.tab_setting(true);
+                assert_eq!(ui.setting_focus, order.last().copied());
+            }
+        }
+    }
+
     #[test]
     fn shortcut_tabs_fit_compact_playback_and_home() {
         for idle in [false, true] {

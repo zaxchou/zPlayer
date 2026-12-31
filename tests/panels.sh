@@ -33,6 +33,14 @@ expect() {
     cat "$prefs"
     exit 1
 }
+# Queue an immediate keyboard change, then reverse through the same row.
+xdotool key F4 Tab Tab Tab Return
+expect language=en
+xdotool key shift+Tab space
+expect language=zh-TW
+xdotool key shift+Tab Return Escape
+expect language=zh-CN
+sleep .2
 click 1025 34
 expect theme=dark
 click 757 593

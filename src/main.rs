@@ -905,8 +905,22 @@ impl Ui {
         if matches!(key, "tab" | "prev-tab") {
             if self.help {
                 self.more_keys = !self.more_keys;
+            } else if self.settings {
+                self.tab_setting(key == "prev-tab");
             }
             return Ok(());
+        }
+        if self.settings
+            && matches!(key, "enter" | "space")
+            && let Some(action) = self.setting_focus
+        {
+            if action == "gpu-settings" || action == "update" {
+                self.setting_focus = None;
+            }
+            return self.action(m, Action::Key(action));
+        }
+        if !matches!(key, "move" | "leave") {
+            self.setting_focus = None;
         }
         let key = match key {
             "space" => "play",

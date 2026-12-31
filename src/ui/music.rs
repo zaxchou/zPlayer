@@ -14,14 +14,14 @@ pub struct Song {
 
 impl Song {
     pub fn read(m: &Mpv) -> Self {
-        let mut title = m.get("metadata/by-key/title");
+        let mut title = m.display_tag(c"metadata/by-key/title");
         if title.trim().is_empty() {
-            title = m.get("filename/no-ext");
+            title = m.display_tag(c"filename/no-ext");
         }
-        let mut artist = m.get("metadata/by-key/artist");
-        let album = m.get("metadata/by-key/album");
+        let mut artist = m.display_tag(c"metadata/by-key/artist");
+        let album = m.display_tag(c"metadata/by-key/album");
         if artist.trim().is_empty() {
-            artist = m.get("metadata/by-key/album_artist");
+            artist = m.display_tag(c"metadata/by-key/album_artist");
         }
         let mut song = Self::new(&title, &artist, &m.get("audio-codec-name"));
         song.album = if album.trim().is_empty() || album.trim() == artist.trim() {

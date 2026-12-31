@@ -1470,6 +1470,7 @@ impl Ui {
     pub fn discard_overlay(&mut self, m: &Mpv) -> Result<(), String> {
         m.cmd(&["osd-overlay", "1", "none", ""])?;
         self.last.clear();
+        self.track_menu = None;
         self.targets.clear();
         self.invalidate_metrics();
         self.trim_hidden_overlay();
@@ -1568,6 +1569,10 @@ impl Ui {
             std::mem::swap(&mut self.ass, &mut self.last);
             if self.last.is_empty() {
                 self.trim_hidden_overlay();
+            } else if self.ass.capacity() > 64 * 1024 && self.last.len() < 16 * 1024 {
+                // A large sheet was replaced by a small persistent overlay
+                // (e.g. music). There might never be a fully hidden paint.
+                self.ass = String::new();
             }
         }
         Ok(refresh)

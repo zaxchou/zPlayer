@@ -404,6 +404,28 @@ fn short_command(args: &[&str], buf: &mut [u8; 128]) -> Option<[Str; 9]> {
     Some(pointers)
 }
 
+// Audio cards display only a prefix and suffix. Keep both ends of
+// untrusted tags without making a second full copy of megabyte fields.
+fn tag_text(bytes: &[u8]) -> String {
+    if bytes.len() <= 256 {
+        return String::from_utf8_lossy(bytes).into_owned();
+    }
+    let mut head = 192;
+    let mut tail = bytes.len() - 64;
+    let continuation = |b: u8| b & 0xc0 == 0x80;
+    while head > 189 && continuation(bytes[head]) {
+        head -= 1;
+    }
+    while tail < bytes.len() - 61 && continuation(bytes[tail]) {
+        tail += 1;
+    }
+    let mut label = String::with_capacity(260);
+    label.push_str(&String::from_utf8_lossy(&bytes[..head]));
+    label.push('…');
+    label.push_str(&String::from_utf8_lossy(&bytes[tail..]));
+    label
+}
+
 impl Mpv {
     pub fn new(lib: Library) -> Result<Self, String> {
         // SAFETY: typed symbols follow mpv/client.h. The library lives through destroy().
@@ -591,13 +613,22 @@ impl Mpv {
     }
 
     pub fn get(&self, key: &str) -> String {
-        let key = CString::new(key).unwrap();
+        self.text_property(&CString::new(key).unwrap(), |s| {
+            String::from_utf8_lossy(s).into_owned()
+        })
+    }
+
+    pub fn display_tag(&self, key: &CStr) -> String {
+        self.text_property(key, tag_text)
+    }
+
+    fn text_property(&self, key: &CStr, convert: fn(&[u8]) -> String) -> String {
         unsafe {
             let s = (self.get)(self.ctx, key.as_ptr());
             if s.is_null() {
                 return String::new();
             }
-            let value = CStr::from_ptr(s).to_string_lossy().into_owned();
+            let value = convert(CStr::from_ptr(s).to_bytes());
             (self.free)(s.cast());
             value
         }
@@ -833,6 +864,18 @@ impl Drop for Mpv {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn music_tags_keep_multibyte_ends_without_caching_the_full_field() {
+        for n in 1..=4 {
+            let original = format!("{}{}{}", "a".repeat(n), "🎧".repeat(262144), "尾".repeat(n));
+            let shown = tag_text(original.as_bytes());
+            assert!(shown.starts_with(&"a".repeat(n)) && shown.ends_with(&"尾".repeat(n)));
+            assert!(shown.len() <= 259 && !shown.contains('�'));
+        }
+        assert_eq!(tag_text("片头 🎵".as_bytes()), "片头 🎵");
+        assert!(tag_text(&[0x80; 2048]).len() <= 771);
+    }
 
     #[test]
     fn command_boundaries_keep_empty_and_multibyte_arguments() {

@@ -1091,13 +1091,18 @@ impl Ui {
         if preview || (known && r.has(self.mouse)) {
             self.panel(r, 8, if preview { Selected } else { Hover }, 0);
         }
-        self.left(
-            r.0 + 12,
-            layout.row,
-            if compact { 20 } else { 22 },
-            if preview || remaining { Accent } else { Text },
-            &stamp,
-        );
+        let font_size = if compact { 20 } else { 22 };
+        if preview {
+            self.label(r.0 + width / 2, layout.row, font_size, Accent, &stamp);
+        } else {
+            self.left(
+                r.0 + 12,
+                layout.row,
+                font_size,
+                if remaining { Accent } else { Text },
+                &stamp,
+            );
+        }
     }
 
     fn controls(&mut self, m: &Mpv) -> Duration {
@@ -1270,16 +1275,14 @@ impl Ui {
             if selected || hovered {
                 self.panel(rect, 9, if selected { Selected } else { Hover }, 0);
             } else if key == "speed" {
-                self.panel(
-                    rect,
-                    9,
-                    if (speed - 1.).abs() < 0.001 {
-                        Canvas
-                    } else {
-                        Selected
-                    },
-                    0,
-                );
+                // A hairline keeps the neutral speed chip distinct from
+                // a selected or hovered control in both palettes.
+                if (speed - 1.).abs() < 0.001 {
+                    self.panel(rect, 9, Edge, 0);
+                    self.panel(rect.inset(1), 8, Surface, 0);
+                } else {
+                    self.panel(rect, 9, Selected, 0);
+                }
             }
             let color = if selected || hovered || key == "speed" {
                 Accent
@@ -1915,6 +1918,39 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn preview_badge_tracks_the_same_row_and_hit_box_at_every_dpi() {
+        for light in [true, false] {
+            for (width, height) in [
+                (640, 360),
+                (1280, 720),
+                (1920, 1080),
+                (3840, 2160),
+                (7680, 4320),
+            ] {
+                for dpi in [1., 1.25, 1.5, 1.75, 2., 2.5, 3.] {
+                    let size = logical_size(width as f64, height as f64, dpi, false);
+                    let l = Layout::new(size);
+                    let mut ui = Ui {
+                        size,
+                        pixels: (width as f64, height as f64),
+                        ..Default::default()
+                    };
+                    ui.prefs.light = light;
+                    ui.pointer_pixels = (width as f64 / 2., 0.);
+                    ui.timestamp(&l, 0., 7200., true);
+                    let r = ui.targets[0].0;
+                    assert!(r.0 + r.2 < l.settings.0 && r.1 + r.3 / 2 == l.row);
+                    assert!(
+                        ui.ass
+                            .contains(&format!(r"\an5\pos({},{})", r.0 + r.2 / 2, l.row))
+                    );
+                    assert!(ui.ass.contains("1:00:00"));
+                }
+            }
+        }
+    }
+
     #[test]
     fn toolbar_space_and_remaining_time_do_not_toggle_video() {
         for size in [(660, 360), (999, 500), (1000, 510), (1366, 768)] {

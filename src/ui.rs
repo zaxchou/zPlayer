@@ -170,8 +170,43 @@ impl Layout {
         Rect(left, self.size.1 - 126 - height, width, height)
     }
 }
+struct Telemetry {
+    at: std::time::Instant,
+    dimensions: String,
+    decoder: String,
+    fps: String,
+    dropped: String,
+}
+
+impl Telemetry {
+    fn read(m: &Mpv) -> Self {
+        let hw = m.get("hwdec-current");
+        #[cfg(windows)]
+        let hw = match crate::playback::path(m, &hw) {
+            "direct-request" => "D3D11 ZC".to_string(),
+            "native" => "D3D11 GPU".to_string(),
+            "converted" => "D3D11 → VO".to_string(),
+            "copy-back" if hw == "d3d11va-copy" => "D3D11 CPU".to_string(),
+            "unknown" => "—".to_string(),
+            _ => hw,
+        };
+        Self {
+            at: std::time::Instant::now(),
+            dimensions: format!("{}×{}", m.get("width"), m.get("height")),
+            decoder: if hw.is_empty() || hw == "no" {
+                "软件".into()
+            } else {
+                plain(&hw)
+            },
+            fps: format!("{:.2} fps", m.number("container-fps")),
+            dropped: m.get("frame-drop-count"),
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Ui {
+    telemetry: Option<Telemetry>,
     pub list: crate::playlist::Playlist,
     pub siblings: Option<crate::folder::Pending>,
     pub menu: Menu,
@@ -882,6 +917,10 @@ impl Ui {
 
     // The sampling deadline and the diagnostic paint must agree, even
     // when a settings page or a short-window menu covers the metrics.
+    pub fn invalidate_metrics(&mut self) {
+        self.telemetry = None;
+    }
+
     pub fn metrics_visible(&self) -> bool {
         self.info
             && !self.idle
@@ -909,16 +948,13 @@ impl Ui {
 
     fn metrics(&mut self, m: &Mpv) {
         let w = self.size.0;
-        let hw = m.get("hwdec-current");
-        #[cfg(windows)]
-        let hw = match crate::playback::path(m, &hw) {
-            "direct-request" => "D3D11 ZC".to_string(),
-            "native" => "D3D11 GPU".to_string(),
-            "converted" => "D3D11 → VO".to_string(),
-            "copy-back" if hw == "d3d11va-copy" => "D3D11 CPU".to_string(),
-            "unknown" => "—".to_string(),
-            _ => hw,
-        };
+        // Take the snapshot out while painting so the strings can be
+        // borrowed directly, without cloning them on every hover.
+        let snapshot = self
+            .telemetry
+            .take()
+            .filter(|sample| sample.at.elapsed() < Duration::from_secs(1))
+            .unwrap_or_else(|| Telemetry::read(m));
         let dpi = m.controls.display_scale;
         let window_label;
         let window = if w >= 1100 && dpi.is_finite() && dpi > 0. {
@@ -927,51 +963,28 @@ impl Ui {
         } else {
             "窗口"
         };
-        let values = [
-            (
-                "片源",
-                format!("{}×{}", m.get("width"), m.get("height")),
-                Accent,
-            ),
-            (
-                window,
-                format!("{:.0}×{:.0}", self.pixels.0, self.pixels.1),
-                Green,
-            ),
-            (
-                "解码",
-                if hw.is_empty() || hw == "no" {
-                    "软件".into()
-                } else {
-                    plain(&hw)
-                },
-                Purple,
-            ),
-            (
-                "源帧率",
-                format!("{:.2} fps", m.number("container-fps")),
-                Fixed(0xFFD580),
-            ),
-            ("输出丢帧", m.get("frame-drop-count"), Green),
+        let window_size = format!("{:.0}×{:.0}", self.pixels.0, self.pixels.1);
+        #[cfg(windows)]
+        let (cpu, memory) = self.resources.map_or_else(
+            || ("…".into(), "…".into()),
+            |(cpu, mib)| (format!("{cpu:.1}%"), format!("{mib:.0} MiB")),
+        );
+        let values: &[(&str, &str, Paint)] = &[
+            ("片源", &snapshot.dimensions, Accent),
+            (window, &window_size, Green),
+            ("解码", &snapshot.decoder, Purple),
+            ("源帧率", &snapshot.fps, Fixed(0xFFD580)),
+            ("输出丢帧", &snapshot.dropped, Green),
             #[cfg(windows)]
-            (
-                "CPU",
-                self.resources
-                    .map_or_else(|| "…".into(), |(v, _)| format!("{v:.1}%")),
-                Fixed(0xFF94DC),
-            ),
+            ("CPU", &cpu, Fixed(0xFF94DC)),
             #[cfg(windows)]
-            (
-                "工作集",
-                self.resources
-                    .map_or_else(|| "…".into(), |(_, v)| format!("{v:.0} MiB")),
-                Fixed(0xA2D3CD),
-            ),
+            ("工作集", &memory, Fixed(0xA2D3CD)),
         ];
-        self.metrics_panel(&values);
+        self.metrics_panel(values);
+        self.telemetry = Some(snapshot);
     }
 
-    fn metrics_panel(&mut self, values: &[(&str, String, Paint)]) {
+    fn metrics_panel(&mut self, values: &[(&str, &str, Paint)]) {
         let panel = self.metrics_rect(values.len());
         // Seven Windows metrics need two balanced rows on a narrow display.
         // The Linux panel has five cells and normally fits on a single line.
@@ -1458,6 +1471,7 @@ impl Ui {
         m.cmd(&["osd-overlay", "1", "none", ""])?;
         self.last.clear();
         self.targets.clear();
+        self.invalidate_metrics();
         self.trim_hidden_overlay();
         Ok(())
     }
@@ -1483,6 +1497,9 @@ impl Ui {
             self.track_menu = None;
         }
         self.home_animating = false;
+        if !self.metrics_visible() {
+            self.invalidate_metrics();
+        }
         self.targets.clear();
         self.ass.clear();
         let w = m.controls.width;
@@ -1892,13 +1909,13 @@ mod tests {
     #[test]
     fn windows_metrics_wrap_without_covering_menus() {
         let values = [
-            ("片源", "7680×4320".into(), Accent),
-            ("窗口", "3840×2160".into(), Green),
-            ("解码", "d3d11va-copy".into(), Purple),
-            ("源帧率", "120.00 fps".into(), Accent),
-            ("输出丢帧", "10000".into(), Green),
-            ("CPU", "100.0%".into(), Purple),
-            ("工作集", "12345 MiB".into(), Accent),
+            ("片源", "7680×4320", Accent),
+            ("窗口", "3840×2160", Green),
+            ("解码", "d3d11va-copy", Purple),
+            ("源帧率", "120.00 fps", Accent),
+            ("输出丢帧", "10000", Green),
+            ("CPU", "100.0%", Purple),
+            ("工作集", "12345 MiB", Accent),
         ];
         for width in [660, 899, 900, 1100, 1920] {
             let mut ui = Ui {

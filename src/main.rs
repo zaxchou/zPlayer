@@ -1296,6 +1296,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 let done = prev.at + Duration::from_secs(1);
                 if now >= done {
                     ui.resources = prev.report();
+                    ui.invalidate_metrics();
                     sample = platform::Sample::start();
                     dirty = true;
                     continue;
@@ -1356,6 +1357,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             Event::Shutdown if opts.probe || opts.measure => return Err("播放已中止".into()),
             Event::Shutdown => return Ok(()),
             Event::DecoderChange(software) => {
+                ui.invalidate_metrics();
                 // The initial restart handles negotiation. On subsequent
                 // changes retain the exact seek target and pending release.
                 if loaded && !entering {
@@ -1375,6 +1377,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::Start => {
+                ui.invalidate_metrics();
                 ui.siblings = None;
                 #[cfg(windows)]
                 {
@@ -1477,7 +1480,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 );
                 return Ok(());
             }
-            event @ (Event::Change | Event::Restart) => {
+            event @ (Event::Change | Event::VideoChange | Event::Restart) => {
+                if matches!(event, Event::VideoChange | Event::Restart) {
+                    ui.invalidate_metrics();
+                }
                 #[cfg(windows)]
                 if needs_icon && m.controls.width > 0. && m.controls.height > 0. {
                     needs_icon = !platform::instance::apply_icon(ui.prefs.light);

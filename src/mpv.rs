@@ -293,6 +293,7 @@ pub enum Event {
     Loaded,
     Restart,
     Change,
+    VideoChange,
     QueueChange,
     DecoderChange(bool),
     Motion,
@@ -769,7 +770,8 @@ impl Mpv {
                     self.controls.receive(ev);
                     Event::Change
                 }
-                17 | 24 => Event::Change,
+                17 => Event::VideoChange,
+                24 => Event::Change,
                 21 => Event::Restart,
                 25 if ev.userdata == 1 => Event::Unload((*ev.data.cast::<Hook>()).id),
                 25 => Event::Preloaded((*ev.data.cast::<Hook>()).id),

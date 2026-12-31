@@ -20,6 +20,7 @@ struct Options {
     file: Option<String>,
     rest: Vec<String>,
     sub: Option<String>,
+    fuzzy_subs: bool,
     speed: Option<f64>,
     software: bool,
     new_window: bool,
@@ -110,6 +111,7 @@ impl Options {
                 }
                 "--probe" => o.probe = true,
                 "--headless" => o.headless = true,
+                "--fuzzy-subs" => o.fuzzy_subs = true,
                 "--sub" => o.sub = Some(args.next().ok_or("缺少字幕路径")?),
                 "--speed" => {
                     let speed = args
@@ -192,7 +194,7 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup) -> Result<Mpv, String
         (c"hr-seek", c"absolute"),
         (c"audio-pitch-correction", c"yes"),
         (c"volume-max", c"100"),
-        (c"sub-auto", c"fuzzy"),
+        (c"sub-auto", if o.fuzzy_subs { c"fuzzy" } else { c"exact" }),
         (c"slang", c"zh,chi,zho,chs,sc,zh-CN,eng,en"),
         (c"osd-level", c"1"),
         (c"osd-bar", c"no"),
@@ -202,6 +204,16 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup) -> Result<Mpv, String
     ] {
         m.option(k, v)?
     }
+    // Let mpv find language-qualified siblings in a single directory walk.
+    // No recursive search and no second file scan by the UI.
+    m.option(
+        c"sub-file-paths",
+        if cfg!(windows) {
+            c"Subs;Subtitles"
+        } else {
+            c"Subs:Subtitles:subs:subtitles"
+        },
+    )?;
     // Optional built-ins differ across mpv releases.
     for name in [
         c"osc",
@@ -883,6 +895,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         || opts.zero_copy.is_some()
         || opts.low_latency
         || opts.speed.is_some()
+        || opts.fuzzy_subs
         || opts.sub.is_some());
     #[cfg(windows)]
     if reuse

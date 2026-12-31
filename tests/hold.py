@@ -40,9 +40,9 @@ def sender(pid):
         raise RuntimeError(f'Expected one player window, found {len(windows)}')
 
     def send(key, down):
-        vk = {'space': 32, 'Right': 39, 'Left': 37}[key]
+        vk = {'space': 32, 'Right': 39, 'Left': 37, 'q': 81}[key]
         flags = 1 | (user.MapVirtualKeyW(vk, 0) << 16)
-        if vk != 32:
+        if key in ('Right', 'Left'):
             flags |= 1 << 24
         if not down:
             flags |= 3 << 30

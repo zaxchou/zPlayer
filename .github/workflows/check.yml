@@ -50,6 +50,8 @@ jobs:
         run: timeout 60s xvfb-run -a python3 tests/toolbar.py target/release/zplayer clips/held.mkv
       - name: Verify single frames, per-file subtitles and immediate exit after a seek
         run: timeout 75s xvfb-run -a python3 tests/precision.py target/release/zplayer clips/held.mkv
+      - name: Exercise two-process playlist and resume
+        run: timeout 90s xvfb-run -a python3 tests/journey.py target/release/zplayer clips/held.mkv
       - name: Generate 1080p, 4K and 8K samples
         run: CLIP_SECONDS=2 tests/fixtures.sh clips
       - uses: actions/upload-artifact@v6
@@ -145,6 +147,9 @@ jobs:
       - name: Verify native arrow-key repeat and release
         if: matrix.arch == 'x64'
         run: python tests/hold.py portable/zPlayer/zPlayer.exe clips/held.mkv
+      - name: Verify packaged two-process playlist and resume
+        if: matrix.arch == 'x64'
+        run: python tests/journey.py portable/zPlayer/zPlayer.exe clips/held.mkv
       - name: Verify GPU comparison tool on a seekable clip
         if: matrix.arch == 'x64'
         shell: powershell

@@ -992,8 +992,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 dirty = true
             }
             Event::Unload(id) => {
-                ui.seeks = Default::default();
+                // A drop or native close may unload the file while the
+                // decoder is still presenting a temporary preview frame.
                 remember(&m, &mut ui, &mut current_video, loaded);
+                ui.seeks = Default::default();
                 loaded = false;
                 m.resume(id)?;
             }

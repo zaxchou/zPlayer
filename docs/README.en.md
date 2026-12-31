@@ -6,7 +6,7 @@
 
 Seek with one hand. Hold ← or → to preview, then release for an accurate jump. Use F3 to toggle automatic toolbar hiding and keep subtitles in view.
 
-[Download stable 1.4.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/1.4.0.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Download stable 1.4.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/1.4.0.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　**English**　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@ Seek with one hand. Hold ← or → to preview, then release for an accurate jum
 
 ## Choose your download
 
-| 1.4.0 | Installer | Portable |
+| 1.4.1 | Installer | Portable |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zplayer_1.4.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zplayer_1.4.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zplayer_1.4.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zplayer_1.4.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/zPlayer-1.4.1-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.1/SHA256SUMS.txt)
 
 On Windows, install for your account or extract the entire ZIP. Launch `zPlayer.exe` with `libmpv-2.dll` beside it. Press **F2** after upgrading and choose **Add or repair** (**Yes** in 0.8.2). Select zPlayer separately for music and video in Windows Default apps. Windows builds are unsigned. Check the hashes.
 
@@ -31,10 +31,10 @@ Turn off **Clear list on exit** in F4 to save local file paths and restore your 
 On Linux, use Debian 12 or Ubuntu 24.04 or later. For ARM64, replace amd64 with arm64 below. The portable archive needs system packages libmpv2 and Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.0_amd64.deb
+sudo apt install ./zplayer_1.4.1_amd64.deb
 ```
 
-On Windows, stable updates download from GitHub in the background. Press F5 to install after verification, or disable automatic downloads in F4.
+Press **F4** to choose from 13 interface languages, three text sizes and two layouts. Windows downloads and verifies updates in the background. Press **F5** to check manually. Click **Restart to update** on the home screen, or enable **Restart when idle** in F4. Press Esc during the 10-second countdown to postpone. Playing or paused media prevents an automatic restart.
 
 The app supports English, Simplified Chinese and Traditional Chinese. ARM64 packages are cross-compiled. Playback on physical ARM64 hardware remains untested.
 

@@ -6,7 +6,7 @@
 
 Avanza o retrocede con una mano. Mantén pulsada ← o → para previsualizar y suelta para saltar con precisión. F3 oculta la barra para dejar los subtítulos a la vista.
 
-[Descargar versión estable 1.2.7](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historial](../CHANGELOG.md)　·　[Metodología](benchmarks/1.2.7.md)　·　[Informar de un error](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Descargar versión estable 1.2.8](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historial](../CHANGELOG.md)　·　[Metodología](benchmarks/1.2.0.md)　·　[Informar de un error](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　**Español**　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@ Avanza o retrocede con una mano. Mantén pulsada ← o → para previsualizar y 
 
 ## Elige tu descarga
 
-| 1.2.7 | Instalador | Portátil |
+| 1.2.8 | Instalador | Portátil |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.7/zPlayer-1.2.7-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.7/zPlayer-1.2.7-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.7/zPlayer-1.2.7-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.7/zPlayer-1.2.7-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.7/zplayer_1.2.7_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.7/zPlayer-1.2.7-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.7/zplayer_1.2.7_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.7/zPlayer-1.2.7-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zplayer_1.2.8_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zplayer_1.2.8_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/zPlayer-1.2.8-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.2.7/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.2.8/SHA256SUMS.txt)
 
 En Windows, instala para tu cuenta o extrae el ZIP completo y abre `zPlayer.exe` junto a `libmpv-2.dll`. Tras actualizar, pulsa **F2** y elige **Add or repair** (**Sí** en la versión 0.8.2). En las aplicaciones predeterminadas de Windows, elige por separado el reproductor de música y el de vídeo. Los binarios de Windows no están firmados. Comprueba las sumas de verificación.
 
@@ -31,7 +31,7 @@ En F4, desactiva la opción de borrar la lista al salir para guardar las rutas l
 Se recomienda Debian 12 o Ubuntu 24.04 o posterior. Para ARM64 cambia amd64 por arm64. El paquete portátil necesita libmpv2 y Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.2.7_amd64.deb
+sudo apt install ./zplayer_1.2.8_amd64.deb
 ```
 
 En Windows, las actualizaciones estables se descargan de GitHub y se verifican en segundo plano. F5 confirma la instalación. F4 permite desactivar la descarga.

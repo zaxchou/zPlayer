@@ -42,10 +42,18 @@ def check(binary, movie, cycles, work, steady):
             x('windowfocus', window, 'windowsize', window, '1100', '680', 'mousemove', '0', '0')
             time.sleep(1)
             writer = csv.writer(sys.stdout, lineterminator='\n')
-            writer.writerow(['cycle', 'elapsed_s', 'rss_mib', 'cpu_s', 'threads', 'fds'])
+            writer.writerow(['cycle', 'elapsed_s', 'rss_mib', 'cpu_s', 'threads', 'fds',
+                             'control_cpu_s', 'control_voluntary_switches'])
+            # On Linux the main thread is the libmpv client. Process CPU
+            # includes video decoding and cannot isolate UI scheduling.
+            def control_cpu():
+                main = next(t for t in proc.threads() if t.id == app.pid)
+                return main.user_time + main.system_time
             start = time.monotonic()
             for i in range(cycles):
                 cpu = sum(proc.cpu_times()[:2])
+                ui_cpu = control_cpu()
+                switches = proc.num_ctx_switches().voluntary
                 for key in [] if steady else ['F4', 'F1', 'Escape', 'l', 'Escape', 'i', 'i', 'Right', 'Left']:
                     x('key', key)
                     time.sleep(.4)
@@ -55,7 +63,8 @@ def check(binary, movie, cycles, work, steady):
                 writer.writerow([i+1, round(time.monotonic()-start, 2),
                                  round(proc.memory_info().rss / 2**20, 2),
                                  round(sum(proc.cpu_times()[:2])-cpu, 3),
-                                 proc.num_threads(), proc.num_fds()])
+                                 proc.num_threads(), proc.num_fds(), round(control_cpu() - ui_cpu, 3),
+                                 proc.num_ctx_switches().voluntary - switches])
                 sys.stdout.flush()
             x('key', 'q')
             if app.wait(timeout=10):

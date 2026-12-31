@@ -6,7 +6,7 @@
 
 Mit einer Hand spulen. Für die Vorschau ← oder → gedrückt halten, zum genauen Springen loslassen. F3 blendet die Leiste automatisch aus und hält Untertitel frei.
 
-[Stabile Version 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Messverfahren](benchmarks/1.2.0.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Stabile Version 1.2.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Messverfahren](benchmarks/1.2.0.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　**Deutsch**　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@ Mit einer Hand spulen. Für die Vorschau ← oder → gedrückt halten, zum gena
 
 ## Download auswählen
 
-| 1.1.9 | Installation | Portabel |
+| 1.2.0 | Installation | Portabel |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zplayer_1.1.9_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zplayer_1.1.9_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zplayer_1.2.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zplayer_1.2.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/SHA256SUMS.txt)
 
 Unter Windows für das eigene Konto installieren oder das ZIP vollständig entpacken. `zPlayer.exe` und `libmpv-2.dll` im selben Ordner lassen. Nach dem Update **F2** drücken und **Add or repair** wählen (in 0.8.2 **Ja**). In den Windows-Standard-Apps Musik und Video getrennt zuweisen. Die Windows-Dateien sind unsigniert. Bitte Prüfsummen vergleichen.
 
@@ -31,7 +31,7 @@ In F4 das Leeren beim Beenden deaktivieren. Dann werden lokale Dateipfade gespei
 Empfohlen werden Debian ab 12 oder Ubuntu ab 24.04. Für ARM64 unten amd64 durch arm64 ersetzen. Die portable Ausgabe braucht libmpv2 und Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.1.9_amd64.deb
+sudo apt install ./zplayer_1.2.0_amd64.deb
 ```
 
 Windows lädt stabile Updates im Hintergrund von GitHub und prüft sie. F5 bestätigt die Installation. Unter F4 lässt sich der Download abschalten.
@@ -44,7 +44,7 @@ Bedienoberfläche auf Englisch sowie in vereinfachtem und traditionellem Chinesi
 
 | Windows x64 | Installationsdatei | Mit Tonspur | Ohne Tonspur |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.2.0** | — | **340.5 ms** | **341 ms** |
+| **zPlayer 1.2.0** | **13.0 MB** | **340.5 ms** | **341 ms** |
 | PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
 | VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
 

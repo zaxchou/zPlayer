@@ -6,7 +6,7 @@
 
 Перематывайте одной рукой. Удерживайте ← или → для просмотра и отпустите для точного перехода. F3 включает автоскрытие панели, чтобы она не закрывала субтитры.
 
-[Стабильная версия 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[История версий](../CHANGELOG.md)　·　[Методика](benchmarks/1.2.0.md)　·　[Сообщить об ошибке](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Стабильная версия 1.2.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[История версий](../CHANGELOG.md)　·　[Методика](benchmarks/1.2.0.md)　·　[Сообщить об ошибке](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　**Русский**　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@
 
 ## Выбор пакета
 
-| 1.1.9 | Установщик | Портативная версия |
+| 1.2.0 | Установщик | Портативная версия |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zplayer_1.1.9_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zplayer_1.1.9_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/zPlayer-1.1.9-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zplayer_1.2.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zplayer_1.2.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.1.9/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/SHA256SUMS.txt)
 
 В Windows установите плеер для текущего пользователя или распакуйте ZIP целиком. Оставьте `libmpv-2.dll` рядом с `zPlayer.exe`. После обновления нажмите **F2** и выберите «Add or repair» (в версии 0.8.2 — «Да»). В приложениях Windows по умолчанию отдельно выберите плеер для музыки и видео. Файлы Windows без цифровой подписи. Сверьте контрольные суммы.
 
@@ -31,7 +31,7 @@
 Рекомендуется Debian 12 или Ubuntu 24.04 и новее. Для ARM64 замените amd64 на arm64. Портативной версии нужны libmpv2 и Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.1.9_amd64.deb
+sudo apt install ./zplayer_1.2.0_amd64.deb
 ```
 
 В Windows стабильные обновления загружаются с GitHub и проверяются в фоне. Нажмите F5 для установки. Автозагрузку можно отключить через F4.
@@ -44,7 +44,7 @@ sudo apt install ./zplayer_1.1.9_amd64.deb
 
 | Windows x64 | Размер установщика | Со звуковой дорожкой | Без звуковой дорожки |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.2.0** | — | **340.5 ms** | **341 ms** |
+| **zPlayer 1.2.0** | **13.0 MB** | **340.5 ms** | **341 ms** |
 | PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
 | VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
 

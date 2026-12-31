@@ -6,7 +6,7 @@
 
 Gardez ← ou → enfoncée d’une main pour prévisualiser, puis relâchez pour viser précisément. F3 masque automatiquement la barre pour laisser les sous-titres visibles.
 
-[Version stable 1.0.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historique](../CHANGELOG.md)　·　[Protocole](benchmarks/windows-players.md)　·　[Signaler un problème](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Version stable 1.0.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historique](../CHANGELOG.md)　·　[Protocole](benchmarks/windows-players.md)　·　[Signaler un problème](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 **Français**　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@ Gardez ← ou → enfoncée d’une main pour prévisualiser, puis relâchez pou
 
 ## Choisir un téléchargement
 
-| 1.0.2 | Installation | Portable |
+| 1.0.3 | Installation | Portable |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zplayer_1.0.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zplayer_1.0.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.0.3/zPlayer-1.0.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.0.3/zPlayer-1.0.3-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.0.3/zPlayer-1.0.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.0.3/zPlayer-1.0.3-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.0.3/zplayer_1.0.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.0.3/zPlayer-1.0.3-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.0.3/zplayer_1.0.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.0.3/zPlayer-1.0.3-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.0.3/SHA256SUMS.txt)
 
 Sous Windows, installez le lecteur pour votre compte ou extrayez tout le ZIP. Lancez `zPlayer.exe` en laissant `libmpv-2.dll` à côté. Après la mise à jour, appuyez sur **F2** et choisissez **Add or repair** (**Oui** en version 0.8.2). Dans les applications par défaut de Windows, choisissez séparément le lecteur de musique et de vidéos. Les fichiers Windows ne sont pas signés. Vérifiez les sommes de contrôle.
 
@@ -31,7 +31,7 @@ Dans F4, désactivez l’effacement de la liste à la fermeture pour enregistrer
 Utilisez Debian 12 ou Ubuntu 24.04 ou une version ultérieure. Pour ARM64, remplacez amd64 par arm64. La version portable nécessite libmpv2 et Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.0.2_amd64.deb
+sudo apt install ./zplayer_1.0.3_amd64.deb
 ```
 
 Sous Windows, les mises à jour stables sont téléchargées depuis GitHub et vérifiées en arrière-plan. F5 confirme l’installation. F4 permet de désactiver le téléchargement automatique.

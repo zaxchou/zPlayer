@@ -28,6 +28,22 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
+    // Embed the helper without indentation and comment-only lines. Never
+    // rewrite commands or quoted arguments. Windows CI parses the result
+    // and checks token equivalence with the maintained PowerShell source.
+    println!("cargo:rerun-if-changed=tools/update.ps1");
+    let src = std::fs::read_to_string("tools/update.ps1").expect("update helper");
+    let compact = src
+        .lines()
+        .map(str::trim_start)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect::<Vec<_>>()
+        .join("\n");
+    std::fs::write(
+        PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("helper.ps1"),
+        compact,
+    )
+    .expect("write embedded helper");
     println!("cargo:rerun-if-changed=assets/windows.rc");
     println!("cargo:rerun-if-changed=assets/zplayer.ico");
     let msvc = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");

@@ -12,6 +12,17 @@ foreach ($name in @('zPlayer.exe','libmpv-2.dll','README.md','source.zip','licen
         throw "Setup does not match portable package: $name"
     }
 }
+# Even a lock on the second file must block Setup before replacing the first.
+$exe = Join-Path $folder 'zPlayer.exe'
+$marker = [datetime]::UtcNow.AddDays(-5)
+[IO.File]::SetLastWriteTimeUtc($exe,$marker)
+$stamp = [IO.File]::GetLastWriteTimeUtc($exe)
+$lock = [IO.File]::OpenRead((Join-Path $folder 'libmpv-2.dll'))
+try {
+    if (!(Start-Process $setup -ArgumentList '/S' -Wait -PassThru).ExitCode) { throw 'Locked Setup succeeded' }
+    if ([IO.File]::GetLastWriteTimeUtc($exe) -ne $stamp) { throw 'Setup replaced the running copy' }
+} finally { $lock.Dispose() }
+if ((Start-Process $setup -ArgumentList '/S' -Wait -PassThru).ExitCode) { throw 'Reinstall failed' }
 # Test the real window, not the icon stored in the executable.
 Add-Type -TypeDefinition @'
 using System;

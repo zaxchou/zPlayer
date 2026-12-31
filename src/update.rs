@@ -20,7 +20,7 @@ fn helper(mode: &str) -> io::Result<Command> {
         .args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command"])
         .arg(concat!(
             "$ErrorActionPreference='Stop'\n",
-            include_str!("../tools/update.ps1"),
+            include_str!(concat!(env!("OUT_DIR"), "/helper.ps1")),
             "\nInvoke-ZPlayerUpdate"
         ))
         .env_remove("PSModulePath")

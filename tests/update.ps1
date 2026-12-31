@@ -1,7 +1,26 @@
 # Run in Windows PowerShell 5.1 from the repository root after packaging.
 $ErrorActionPreference = 'Stop'
 $env:ZP_ARCH = 'x64'
-. ./tools/update.ps1
+# The byte-for-byte embedded script is shorter than the maintained source.
+# Verify that PowerShell sees identical commands, parameters and literal data.
+function ScriptTokens($path) {
+    $tokens = $null
+    $errors = $null
+    $null = [Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors)
+    if ($errors.Count) { throw $errors[0].Message }
+    foreach ($token in $tokens) {
+        if ($token.Kind -notin 'Comment','NewLine','EndOfInput') {
+            $token.Kind.ToString() + ':' + $token.Text
+        }
+    }
+}
+$embedded = Get-ChildItem target/release/build/zplayer-*/out/helper.ps1 | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+if (!$embedded) { throw 'Missing embedded update helper' }
+$source = (Get-Item ./tools/update.ps1).FullName
+if ((ScriptTokens $source) -join "`n" -cne ((ScriptTokens $embedded.FullName) -join "`n")) {
+    throw 'Embedded helper differs from source'
+}
+. $embedded.FullName
 # Construct without ShowDialog so hosted Windows tests remain unattended.
 $env:ZP_ERROR = 'Update failed'
 $env:ZP_CLOSE = 'Close'
@@ -68,6 +87,21 @@ try {
     if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash target/release/zplayer.exe).Hash) { throw 'Incorrect binary' }
     if (Get-ChildItem $base -File -Recurse -Include *.otf,*.ttf) { throw 'Bundled font' }
     if (!(Test-Path (Join-Path $base 'licenses.zip'))) { throw 'Missing notices' }
+    # An unchanged decoder is compared in memory and kept intact. A repair
+    # with one different byte and the same file length must still replace it.
+    $originalHash = Get-ArchiveDigest $dll
+    $read = [IO.File]::OpenRead($dll)
+    try { Install-Archive $archive $hash $base $ver } finally { $read.Dispose() }
+    $damage = [IO.File]::OpenWrite($dll)
+    try { $damage.WriteByte(0) } finally { $damage.Dispose() }
+    Install-Archive $archive $hash $base $ver
+    if ((Get-ArchiveDigest $dll) -ne $originalHash) { throw 'Decoder repair failed' }
+    $extra = Join-Path $work 'unexpected.zip'
+    [IO.File]::Copy($archive,$extra)
+    $edit = [IO.Compression.ZipFile]::Open($extra,[IO.Compression.ZipArchiveMode]::Update)
+    try { [void]$edit.CreateEntry('zPlayer/unknown.txt') } finally { $edit.Dispose() }
+    Assert-Blocked { Install-Archive $extra (Get-ArchiveDigest $extra) $base $ver }
+    if ([IO.File]::Exists((Join-Path $base 'unknown.txt'))) { throw 'Unexpected file installed' }
     # Exercise a real x64 upgrade before publishing. Use the pinned archive
     # as data only and run the candidate after verifying the installed binary.
     if ($env:GITHUB_ACTIONS -eq 'true') {

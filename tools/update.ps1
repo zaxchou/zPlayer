@@ -97,16 +97,45 @@ function Install-Archive($archive, $hash, $base, $version) {
     $backup = Join-Path $stage 'previous'
     $undo = [Collections.Stack]::new()
     $keep = $false
+    $unchanged = $null
     try {
         $stream = [IO.File]::OpenRead($archive)
         try {
             if ((Get-StreamDigest $stream) -ne $hash) { throw 'SHA-256 mismatch' }
-            [IO.Compression.ZipFile]::ExtractToDirectory($archive, $stage)
+            $stream.Position = 0
+            $zip = [IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Read,$true)
+            try {
+                $root = Join-Path $stage 'zPlayer'
+                [void][IO.Directory]::CreateDirectory($root)
+                $expected = @('zPlayer.exe','libmpv-2.dll','source.zip','licenses.zip','README.md')
+                if ($zip.Entries.Count -ne $expected.Count) { throw 'Unexpected package contents' }
+                foreach ($name in $expected) {
+                    $entry = $zip.GetEntry("zPlayer/$name")
+                    if (!$entry -or !$entry.Length -or $entry.Length -gt 128MB) { throw "Invalid package member $name" }
+                    # Compare the verified archive entry with the installed DLL
+                    # before writing anything. Keep a shared read lock until commit.
+                    $old = Join-Path $base $name
+                    if ($name -eq 'libmpv-2.dll' -and [IO.File]::Exists($old)) {
+                        if ([IO.File]::GetAttributes($old) -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked decoder' }
+                        $unchanged = [IO.File]::OpenRead($old)
+                        if ($unchanged.Length -eq $entry.Length) {
+                            $packed = $entry.Open()
+                            try { $same = (Get-StreamDigest $packed) -eq (Get-StreamDigest $unchanged) }
+                            finally { $packed.Dispose() }
+                            if ($same) { continue }
+                        }
+                        $unchanged.Dispose()
+                        $unchanged = $null
+                    }
+                    [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,(Join-Path $root $name))
+                }
+            } finally { $zip.Dispose() }
         } finally { $stream.Dispose() }
         $root = Join-Path $stage 'zPlayer'
         $root = [IO.Path]::GetFullPath($root)
         foreach ($file in @('zPlayer.exe','libmpv-2.dll')) {
-            Assert-Machine (Join-Path $root $file)
+            if ($unchanged -and $file -eq 'libmpv-2.dll') { Assert-Machine (Join-Path $base $file) }
+            else { Assert-Machine (Join-Path $root $file) }
         }
         $exe = Join-Path $root 'zPlayer.exe'
         if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion -ne $version) { throw 'Wrong executable version' }
@@ -144,6 +173,7 @@ function Install-Archive($archive, $hash, $base, $version) {
         }
         throw
     } finally {
+        if ($unchanged) { $unchanged.Dispose() }
         if (!$keep -and [IO.Directory]::Exists($stage)) { Remove-Item -LiteralPath $stage -Force -Recurse -ErrorAction SilentlyContinue }
     }
 }

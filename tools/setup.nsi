@@ -24,6 +24,23 @@ VIAddVersionKey "LegalCopyright" "zPlayer Contributors"
 !insertmacro MUI_LANGUAGE "SimpChinese"
 !insertmacro MUI_LANGUAGE "TradChinese"
 
+LangString InUse ${LANG_ENGLISH} "Close zPlayer and check write access before continuing."
+LangString InUse ${LANG_SIMPCHINESE} "请先关闭 zPlayer，并确认可以写入安装目录。"
+LangString InUse ${LANG_TRADCHINESE} "請先關閉 zPlayer，並確認可以寫入安裝目錄。"
+
+; Probe both binaries before overwriting or unregistering either one.
+!macro CheckWritable NAME
+  ${If} ${FileExists} "$INSTDIR\${NAME}"
+    System::Call 'kernel32::CreateFileW(w "$INSTDIR\${NAME}", i 0xc0000000, i 0, p 0, i 3, i 0, p 0) p.r0'
+    ${If} $0 == -1
+      MessageBox MB_ICONSTOP "$(InUse)" /SD IDOK
+      SetErrorLevel 2
+      Abort
+    ${EndIf}
+    System::Call 'kernel32::CloseHandle(p r0)'
+  ${EndIf}
+!macroend
+
 Function .onInit
 !if "${ARCH}" == "arm64"
   ${Unless} ${IsNativeARM64}
@@ -37,6 +54,8 @@ FunctionEnd
 
 Section
   SetShellVarContext current
+  !insertmacro CheckWritable "zPlayer.exe"
+  !insertmacro CheckWritable "libmpv-2.dll"
   SetOutPath "$INSTDIR"
   File "${STAGE}\zPlayer.exe"
   File "${STAGE}\libmpv-2.dll"
@@ -57,6 +76,8 @@ SectionEnd
 
 Section "Uninstall"
   SetShellVarContext current
+  !insertmacro CheckWritable "zPlayer.exe"
+  !insertmacro CheckWritable "libmpv-2.dll"
   ReadRegStr $0 HKCU "Software\Classes\zplayer.Video\shell\open\command" ""
   ${If} $0 == '"$INSTDIR\zPlayer.exe" "%1"'
     ExecWait '"$INSTDIR\zPlayer.exe" --unregister'

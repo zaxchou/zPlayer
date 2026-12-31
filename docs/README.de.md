@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Schnell, schlank und schön.** Ein Windows-Videoplayer in Rust. Das Testvideo startete in **0,3 s**. Der x64-Installer ist rund **13 MB** klein. Helles und dunkles Design zur Wahl. <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
+**Schnell, schlank und schön.** Ein Windows-Videoplayer in Rust. Das Testvideo startete in **0,3 s**. Der x64-Installer ist rund **13 MB** klein. Helles und dunkles Design zur Wahl. <sup>[↗ 1.3.0](benchmarks/1.3.0.md)</sup>
 
 Mit einer Hand spulen. Für die Vorschau ← oder → gedrückt halten, zum genauen Springen loslassen. F3 blendet die Leiste automatisch aus und hält Untertitel frei.
 
-[Stabile Version 1.2.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Messverfahren](benchmarks/1.2.0.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Stabile Version 1.2.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Messverfahren](benchmarks/1.3.0.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　**Deutsch**　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -40,13 +40,13 @@ Bedienoberfläche auf Englisch sowie in vereinfachtem und traditionellem Chinesi
 
 ## Windows-Player im Vergleich
 
-**Start bis zum ersten Bild** · **[1.2.0 · Messergebnisse](benchmarks/1.2.0.md)**
+**Start bis zum ersten Bild** · **[1.3.0 · Messergebnisse](benchmarks/1.3.0.md)**
 
 | Windows x64 | Installationsdatei | Mit Tonspur | Ohne Tonspur |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.2.0** | **13.0 MB** | **340.5 ms** | **341 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
-| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+| **zPlayer 1.3.0** | **13.0 MB** | **348.5 ms** | **258.5 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1081 ms |
+| VLC 3.0.24 | 46.3 MB | 623.5 ms | 434.5 ms |
 
 <details>
 <summary>0.8.0 · 1080p</summary>

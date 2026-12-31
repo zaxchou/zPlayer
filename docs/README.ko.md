@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**빠르고 가볍고 아름답게.** Rust로 만든 Windows 동영상 플레이어입니다. 테스트 영상 재생까지 약 **0.3초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다. <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
+**빠르고 가볍고 아름답게.** Rust로 만든 Windows 동영상 플레이어입니다. 테스트 영상 재생까지 약 **0.3초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다. <sup>[↗ 1.3.0](benchmarks/1.3.0.md)</sup>
 
 한 손으로 ← 또는 → 키를 길게 눌러 미리 보고 손을 떼면 정확한 위치로 이동합니다. F3으로 도구 모음을 자동으로 숨겨 자막을 가리지 않게 하세요.
 
-[안정 버전 다운로드 1.2.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[변경 기록](../CHANGELOG.md)　·　[측정 방법](benchmarks/1.2.0.md)　·　[문제 신고](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[안정 버전 다운로드 1.2.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[변경 기록](../CHANGELOG.md)　·　[측정 방법](benchmarks/1.3.0.md)　·　[문제 신고](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　**한국어** <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -40,13 +40,13 @@ Windows에서 GitHub의 안정 버전을 백그라운드로 받아 검증합니�
 
 ## Windows 플레이어 비교
 
-**시작부터 첫 화면까지** · **[1.2.0 · 측정 결과](benchmarks/1.2.0.md)**
+**시작부터 첫 화면까지** · **[1.3.0 · 측정 결과](benchmarks/1.3.0.md)**
 
 | Windows x64 | 설치 파일 크기 | 오디오 포함 | 영상만 |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.2.0** | **13.0 MB** | **340.5 ms** | **341 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
-| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+| **zPlayer 1.3.0** | **13.0 MB** | **348.5 ms** | **258.5 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1081 ms |
+| VLC 3.0.24 | 46.3 MB | 623.5 ms | 434.5 ms |
 
 <details>
 <summary>0.8.0 · 1080p</summary>

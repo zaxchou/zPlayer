@@ -2,7 +2,7 @@ name: Build and test
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'assets/**', 'tests/**', 'tools/**', 'Cargo.*', 'build.rs', '.github/workflows/check.yml']
+    paths: ['src/**', 'assets/**', 'tests/**', 'tools/**', 'Cargo.*', 'build.rs', '.github/check-readmes.py', '.github/workflows/check.yml']
   pull_request:
   workflow_call:
   workflow_dispatch:

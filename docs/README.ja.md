@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.3 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
+**速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.3 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.3.0](benchmarks/1.3.0.md)</sup>
 
 片手で ← または → を長押ししてプレビューし、離すと正確に移動します。F3 で操作バーを自動的に隠せば、字幕が見えます。
 
-[安定版をダウンロード 1.2.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/1.2.0.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[安定版をダウンロード 1.2.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/1.3.0.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　**日本語**　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -40,13 +40,13 @@ Windows では GitHub から安定版をバックグラウンドでダウンロ�
 
 ## Windows プレーヤー比較
 
-**起動から映像表示まで** · **[1.2.0 · 測定結果](benchmarks/1.2.0.md)**
+**起動から映像表示まで** · **[1.3.0 · 測定結果](benchmarks/1.3.0.md)**
 
 | Windows x64 | インストーラー容量 | 音声あり | 音声なし |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.2.0** | **13.0 MB** | **340.5 ms** | **341 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
-| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+| **zPlayer 1.3.0** | **13.0 MB** | **348.5 ms** | **258.5 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1081 ms |
+| VLC 3.0.24 | 46.3 MB | 623.5 ms | 434.5 ms |
 
 <details>
 <summary>0.8.0 · 1080p</summary>

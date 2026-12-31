@@ -187,16 +187,16 @@
 
 | 版本 | 第一轮 | 第二轮 | 第三轮 |
 | --- | --- | --- | --- |
-| 1.2.1 | Windows 解码链路 | 直接采样 | 兼容与回退 |
-| 1.2.2 | 解码表面 | GPU 队列 | 资源回收 |
-| 1.2.3 | 8K H.264 | 长 GOP 定位 | 前进后退 |
-| 1.2.4 | 事件唤醒 | 重绘 | 长时间播放 |
-| 1.2.5 | 内存分配 | 缓存上限 | 连续换片和压力测试 |
-| 1.2.6 | 启动关键路径 | 并行加载 | 首次和预热启动 |
-| 1.2.7 | Fluent 首页 | 控制栏和时间轴 | 双主题与缩放 |
-| 1.2.8 | 设置 | 列表与音乐 | 弹窗与键盘 |
-| 1.2.9 | Rust 体积 | libmpv 评估 | 打包和升级 |
-| 1.3.0 | 全功能回归 | 横向评测 | 发布与验收 |
+| [1.2.1](https://github.com/zaxchou/zPlayer/releases/tag/v1.2.1) | Windows 解码链路 | 直接采样 | 兼容与回退 |
+| [1.2.2](https://github.com/zaxchou/zPlayer/releases/tag/v1.2.2) | 解码表面 | GPU 队列 | 资源回收 |
+| [1.2.3](https://github.com/zaxchou/zPlayer/releases/tag/v1.2.3) | 8K H.264 | 长 GOP 定位 | 前进后退 |
+| [1.2.4](https://github.com/zaxchou/zPlayer/releases/tag/v1.2.4) | 事件唤醒 | 重绘 | 长时间播放 |
+| [1.2.5](https://github.com/zaxchou/zPlayer/releases/tag/v1.2.5) | 内存分配 | 缓存上限 | 连续换片和压力测试 |
+| [1.2.6](https://github.com/zaxchou/zPlayer/releases/tag/v1.2.6) | 启动关键路径 | 并行加载 | 首次和预热启动 |
+| [1.2.7](https://github.com/zaxchou/zPlayer/releases/tag/v1.2.7) | Fluent 首页 | 控制栏和时间轴 | 双主题与缩放 |
+| [1.2.8](https://github.com/zaxchou/zPlayer/releases/tag/v1.2.8) | 设置 | 列表与音乐 | 弹窗与键盘 |
+| [1.2.9](https://github.com/zaxchou/zPlayer/releases/tag/v1.2.9) | Rust 体积 | libmpv 评估 | 打包和升级 |
+| [1.3.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.3.0) | 全功能回归 | 横向评测 | 发布与验收 |
 
 ### 1.2.1
 
@@ -256,6 +256,7 @@
 
 1. **全功能回归**　Windows 与 Linux 自动测试加入暂停的 8K 反向按键和后续单次精确定位。检查 13 份说明的本地链接。Linux 101 项单测及十组交互回归通过，两段 8K 视频的抵消操作均未提交定位，随后实测目标与落点一致。
 2. **Windows 横向测量**　对照 1.2.0，两个 Windows 环境共测 192 次预热后开播、144 次定位，最大误差 16.67 毫秒。8K H.264 软解节省约 96 MiB 峰值工作集，单次定位中位数多 41 至 81 毫秒。[首帧横评、CPU、内存及逐次记录](benchmarks/1.3.0.md)。
+3. **发布与验收**　候选版通过 Windows x64 的 106 项单测、安装更新脚本、界面和 8K 按键回归，Linux 两架构各 101 项单测通过。更换四张 Windows 版 Wine 截图，核对 13 份说明、下载清单和本地链接。[构建与测试](https://github.com/zaxchou/zPlayer/actions/runs/52946289392)。
 
 ## 如何核验
 
@@ -263,6 +264,7 @@
 
 ```sh
 python3 .github/test-roadmap.py
+python3 .github/check-readmes.py
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 cargo build --release --locked

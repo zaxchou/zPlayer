@@ -4,7 +4,7 @@
 
 Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将程序安装到当前用户的 `%LOCALAPPDATA%\Programs\zPlayer`，开始菜单可直接打开。从系统「已安装的应用」卸载会保留个人偏好和续播记录。ZIP 版解压后运行 zPlayer.exe，程序与 libmpv-2.dll 必须在同一目录。两个版本都可按 **F2 → 关联格式**，添加或修复 Windows 视频和音乐播放器候选项。
 
-在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.2.9_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
+在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.3.0_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
 
 程序使用系统字体。Windows 首次启动如果没有检测到支持的中文字体，界面会先用英文。按 F4 可以切换语言。若中文有缺字，Windows 请安装相应语言的补充字体，Debian 和 Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。
 
@@ -12,7 +12,7 @@ Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将
 
 点击首页中央的 zPlayer 标志或「打开文件」，也可以按 **Ctrl + O** 或直接拖入视频或音乐。窗口变窄时，部分按钮只显示图标，悬停可查看名称。
 
-在[首页](https://github.com/zaxchou/zPlayer/blob/v1.2.0/docs/brand/home.png)或播放中按 **F1** 查看常用快捷键。点「更多」或按 **Tab** 切到[第二页](https://github.com/zaxchou/zPlayer/blob/v1.2.0/docs/brand/shortcuts.png)，可查看窗口、双字幕和列表操作。按 **Shift+Tab** 也可切换，按 **Esc** 关闭。
+在[首页](https://github.com/zaxchou/zPlayer/blob/v1.3.0/docs/brand/home.png)或播放中按 **F1** 查看常用快捷键。点「更多」或按 **Tab** 切到[第二页](https://github.com/zaxchou/zPlayer/blob/v1.3.0/docs/brand/shortcuts.png)，可查看窗口、双字幕和列表操作。按 **Shift+Tab** 也可切换，按 **Esc** 关闭。
 
 截图为 Windows x64 英文界面在 Wine 下的实际窗口。深色列表里的画面来自 NASA / Bill Anders《地出》，音乐和文件名用于演示。
 
@@ -136,7 +136,7 @@ folder=#047866
 | 切换、显隐字幕 | J / V | 字幕提前、延后 0.1 秒 | Ctrl+← / Ctrl+→ |
 | 逐帧后退、前进 | 英文逗号、句号 | 回到开头 | Home |
 | 缩放文字字幕 | Ctrl+↑ / Ctrl+↓ | 恢复字幕大小和时间 | Ctrl+0 |
-| 播放信息 | I | [快捷键面板](https://github.com/zaxchou/zPlayer/blob/v1.2.0/docs/brand/shortcuts.png) | F1，Tab 翻页 |
+| 播放信息 | I | [快捷键面板](https://github.com/zaxchou/zPlayer/blob/v1.3.0/docs/brand/shortcuts.png) | F1，Tab 翻页 |
 | 设置面板 | F4 | 隐藏工具栏开关 | F3 |
 | 关闭面板或退出全屏 | Esc | 退出 | Q |
 

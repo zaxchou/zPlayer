@@ -50,6 +50,11 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
                 // The decoder's own reference surface pool stays automatic.
                 m.option("swapchain-depth", "1")?;
             }
+            if o.lean_gpu {
+                // Bound only *extra* decoder surfaces on the opt-in path.
+                // The codec's reference pool and normal playback are untouched.
+                m.option("hwdec-extra-frames", "5")?;
+            }
             // Do not rely on backend defaults for --no-zero-copy.
             if let Some(direct) = o.zero_copy {
                 m.option("d3d11va-zero-copy", if direct { "yes" } else { "no" })?;

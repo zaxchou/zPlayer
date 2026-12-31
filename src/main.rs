@@ -26,6 +26,8 @@ struct Options {
     quality: bool,
     zero_copy: Option<bool>,
     low_latency: bool,
+    #[cfg(windows)]
+    lean_gpu: bool,
     auto_hwdec: bool,
     measure: bool,
     measure_seek: bool,
@@ -65,6 +67,11 @@ impl Options {
                     o.zero_copy = Some(enabled);
                 }
                 "--low-latency" => o.low_latency = true,
+                #[cfg(windows)]
+                "--lean-gpu" => {
+                    o.lean_gpu = true;
+                    o.low_latency = true;
+                }
                 "--auto-hwdec" => o.auto_hwdec = true,
                 "--measure" if !o.measure_seek => o.measure = true,
                 "--measure-seek" if !o.measure => {
@@ -1079,10 +1086,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         let decoder = m.get("hwdec-current");
                         #[cfg(windows)]
                         print!(
-                            "zero_copy_requested={} surface={} hwdec_threads={} ",
+                            "zero_copy_requested={} surface={} hwdec_threads={} extra_frames={} ",
                             m.yes("options/d3d11va-zero-copy"),
                             playback::surface(&m, &decoder),
-                            m.get("options/hwdec-threads")
+                            m.get("options/hwdec-threads"),
+                            m.get("options/hwdec-extra-frames")
                         );
                         println!(
                             "restart_ms={ms:.2} width={} height={} vo={} hwdec={} swapchain_depth={} pixel_format={}",
@@ -1285,6 +1293,8 @@ mod tests {
             "--zero-copy --auto-hwdec a.mp4",
             "--low-latency --software a.mp4",
             "--low-latency --auto-hwdec a.mp4",
+            "--lean-gpu --auto-hwdec a.mp4",
+            "--lean-gpu --software a.mp4",
             "--low-latency --probe --headless a.mp4",
             "--speed NaN",
             "--speed 4.01",
@@ -1308,6 +1318,12 @@ mod tests {
             parse("--low-latency --zero-copy a.mp4").is_ok(),
             cfg!(windows)
         );
+        #[cfg(windows)]
+        {
+            let lean = parse("--lean-gpu film.mp4").unwrap();
+            assert!(lean.lean_gpu && lean.low_latency);
+            assert!(!parse("--low-latency film.mp4").unwrap().lean_gpu);
+        }
         let list = parse("one.mp4 two.mp4 --speed 1.25 three.mkv").unwrap();
         assert_eq!(list.rest, ["two.mp4", "three.mkv"]);
         let o = parse("视频.mp4 --sub 电影.srt --speed 1.35 --probe --headless").unwrap();

@@ -1,0 +1,7 @@
+"Round","Profile","Device","InitialDecoder","ExtraFrames","FixedPoolEvents","LargestFixedPool","NativeAtAllSamples","RestartMs","ForwardMs","BackwardMs","ForwardAgainMs","MaxErrorMs","CpuSeconds","PeakMiB"
+"1","Default","NVIDIA GeForce RTX 3070","d3d11va","auto","1","24","True","521.49","218.05","90.9","180.6","16.67","0.938","515.5"
+"1","Direct","NVIDIA GeForce RTX 3070","d3d11va","auto","1","24","True","512.35","189.85","91.05","180.69","16.67","0.984","514.8"
+"1","LowLatency","NVIDIA GeForce RTX 3070","d3d11va","5","1","21","True","512.45","182.19","81.33","173.13","16.67","0.922","479.6"
+"1","DirectLowLatency","NVIDIA GeForce RTX 3070","d3d11va","5","1","21","True","507.49","183.59","81.41","173.26","16.67","0.828","479"
+"1","Lean","NVIDIA GeForce RTX 3070","d3d11va","5","1","21","True","487.81","181.7","81.14","171.98","16.67","0.891","479.8"
+"1","DirectLean","NVIDIA GeForce RTX 3070","d3d11va","5","1","21","True","1129.41","183.14","81.3","172.17","16.67","0.984","479.5"

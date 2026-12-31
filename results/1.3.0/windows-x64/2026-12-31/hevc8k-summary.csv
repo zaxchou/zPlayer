@@ -1,0 +1,5 @@
+profile,play_cpu_pct,peak_working_set_mib,PrivateMiB,DedicatedMiB,SharedMiB,min_vram,max_vram
+8k-default,0.11,458.6,931.38,2802.065,75.655,2802.065,2802.065
+8k-direct,0.77,458.5,858.3,2706.865,75.655,2698.295,2706.865
+8k-lean,0.05,443.7,916.865,2506.06,75.455,2506.055,2506.06
+8k-direct-lean,0.35,444.4,813.43,2402.295,75.515,2402.255,2402.3

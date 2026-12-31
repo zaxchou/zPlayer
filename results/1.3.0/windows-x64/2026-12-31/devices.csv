@@ -1,0 +1,15 @@
+clip,device,decoder,surface,texture,max_error_ms
+Intel-av1-1920x1080,Intel(R) UHD Graphics 750,d3d11va,d3d11,nv12,17.0
+Intel-avc-1920x1080,Intel(R) UHD Graphics 750,d3d11va,d3d11,nv12,0.0
+Intel-avc-3840x2160,Intel(R) UHD Graphics 750,d3d11va,d3d11,nv12,0.0
+Intel-avc-7680x4320,Intel(R) UHD Graphics 750,no,other,unknown,0.0
+Intel-hevc-3840x2160,Intel(R) UHD Graphics 750,d3d11va,d3d11,p010,16.67
+Intel-hevc-7680x4320,Intel(R) UHD Graphics 750,d3d11va,d3d11,p010,16.67
+Intel-vp9-1920x1080,Intel(R) UHD Graphics 750,d3d11va,d3d11,nv12,17.0
+NVIDIA-av1-1920x1080,NVIDIA GeForce RTX 3070,d3d11va,d3d11,nv12,17.0
+NVIDIA-avc-1920x1080,NVIDIA GeForce RTX 3070,d3d11va,d3d11,nv12,0.0
+NVIDIA-avc-3840x2160,NVIDIA GeForce RTX 3070,d3d11va,d3d11,nv12,0.0
+NVIDIA-avc-7680x4320,NVIDIA GeForce RTX 3070,no,other,unknown,0.0
+NVIDIA-hevc-3840x2160,NVIDIA GeForce RTX 3070,d3d11va,d3d11,p010,16.67
+NVIDIA-hevc-7680x4320,NVIDIA GeForce RTX 3070,d3d11va,d3d11,p010,16.67
+NVIDIA-vp9-1920x1080,NVIDIA GeForce RTX 3070,d3d11va,d3d11,nv12,17.0

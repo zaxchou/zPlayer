@@ -915,6 +915,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::QueueChange => {
+                if let Some(song) = &mut ui.song {
+                    let multiple = m.number("playlist-count") > 1.;
+                    dirty |= song.multiple != multiple;
+                    song.multiple = multiple;
+                }
                 if ui.list.open {
                     ui.list.changed = true;
                     dirty = true;

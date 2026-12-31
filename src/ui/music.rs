@@ -6,6 +6,7 @@ pub struct Song {
     title: String,
     artist: String,
     format: String,
+    pub multiple: bool,
 }
 
 impl Song {
@@ -21,7 +22,9 @@ impl Song {
         if artist.trim().is_empty() {
             artist = clock(m.number("duration"));
         }
-        Self::new(&title, &artist, &m.get("audio-codec-name"))
+        let mut song = Self::new(&title, &artist, &m.get("audio-codec-name"));
+        song.multiple = m.number("playlist-count") > 1.;
+        song
     }
 
     fn new(title: &str, artist: &str, codec: &str) -> Self {
@@ -30,7 +33,13 @@ impl Song {
         Self {
             title: format!("{{\\b1}}{title}"),
             artist: format!("{{\\b0}}{artist}"),
-            format: plain(codec).to_ascii_uppercase(),
+            format: codec
+                .chars()
+                .filter(char::is_ascii_alphanumeric)
+                .take(9)
+                .collect::<String>()
+                .to_ascii_uppercase(),
+            multiple: false,
         }
     }
 }
@@ -96,9 +105,37 @@ impl Ui {
             self.left(left, y + 39, 20, Muted, &song.artist);
             if !song.format.is_empty() {
                 let width = (song.format.len() as i32 * 10 + 22).clamp(66, 160);
-                let badge = Rect(x + 592 - width, y - 60, width, 28);
+                let badge = Rect(
+                    x + if song.multiple { 464 } else { 552 } - width,
+                    y - 60,
+                    width,
+                    28,
+                );
                 self.panel(badge, 8, Canvas, 0);
                 self.label(badge.0 + width / 2, y - 46, 18, Muted, &song.format);
+            }
+            // Small transport targets fit above the title on a 660px window.
+            for (offset, key, path) in [
+                (502, "previous", "m 0 0 l 2 0 2 16 0 16 m 16 0 l 16 16 4 8"),
+                (544, "next", "m 0 0 l 12 8 0 16 m 14 0 l 16 0 16 16 14 16"),
+                (586, "playlist", ""),
+            ] {
+                if !song.multiple && key != "playlist" {
+                    continue;
+                }
+                let cx = x + offset;
+                let r = Rect(cx - 19, y - 65, 38, 38);
+                self.targets.push((r, Action::Key(key)));
+                let hot = r.has(self.mouse);
+                if hot {
+                    self.panel(r, 8, Hover, 0);
+                }
+                let color = if hot { Accent } else { Muted };
+                if path.is_empty() {
+                    self.icon(cx, y - 46, color, icons::TEXT_BULLET_LIST_LTR);
+                } else {
+                    self.path(cx - 8, y - 54, color, 0, path);
+                }
             }
             self.song = Some(song);
         }

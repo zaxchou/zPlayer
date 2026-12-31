@@ -62,6 +62,13 @@ def check(exe, clip, folder):
         if float(key('Home', restart)[1]) > .04:
             raise RuntimeError('Home missed start')
         time.sleep(.25)
+        edge = log.stat().st_size
+        sp.run(['xdotool', 'key', '--delay', '30', 'Left', 'Left', 'Left'], check=True)
+        wait('zplayer-back', edge)
+        time.sleep(.25)
+        trace = log.read_bytes()[edge:].decode(errors='replace')
+        if 'hr-seek, skipping to' in trace or 'playback restart complete' in trace:
+            raise RuntimeError('Repeated Left at zero restarted the decoder')
         sp.run(['xdotool', 'key', '--delay', '6', 'Right', 'Right', 'Right', 'q'], check=True)
         if proc.wait(timeout=10):
             raise RuntimeError('Exit failed')

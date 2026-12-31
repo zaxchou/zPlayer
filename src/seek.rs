@@ -90,8 +90,8 @@ impl Seeks {
         let next = (self.target + f64::from(seconds)).clamp(0., duration);
         // Don't keep restarting the decoder while holding against an edge.
         // If an exact request is still due, preserve that request.
-        if self.held && next == self.target {
-            if self.due.is_some() {
+        if next == self.target {
+            if self.held && self.due.is_some() {
                 self.due = Some(now + RELEASE_TIMEOUT);
             }
             return None;
@@ -310,6 +310,31 @@ mod tests {
         assert_eq!(s.push(t + PREVIEW, 3, 10., || panic!()), None);
         assert!(s.finish(t + PREVIEW + RELEASE_TIMEOUT));
         assert!(!s.held);
+    }
+
+    #[test]
+    fn edge_taps_preserve_pending_deadlines_and_direction_changes() {
+        let t = Instant::now();
+        for (start, step) in [(0., -3), (60., 3)] {
+            let mut s = Seeks::default();
+            s.configure(7680. * 4320., || true);
+            assert_eq!(s.push(t, step, 60., || start), None);
+            assert_eq!(s.exit_target(t), None);
+            let inside = start - f64::from(step);
+            s.push(t, step, 60., || inside);
+            let due = s.due;
+            assert!(due.is_some());
+            assert_eq!(s.push(t, step, 60., || panic!()), None);
+            assert_eq!(s.due, due);
+            assert_eq!(s.exit_target(t), Some(start));
+            s.push(t, -step, 60., || panic!());
+            assert_eq!(s.exit_target(t), Some(inside));
+            assert!(s.finish(t));
+            s.restarted(|| start);
+            assert_eq!(s.exit_target(t), Some(inside));
+            s.restarted(|| inside);
+            assert_eq!(s.exit_target(t), None);
+        }
     }
 
     #[test]

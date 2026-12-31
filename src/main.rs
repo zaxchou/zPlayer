@@ -794,12 +794,14 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut ui = Ui::default();
     ui.idle = opts.file.is_none();
     #[cfg(windows)]
-    if interactive {
-        // The D3D11 surface mapper reads this option at device creation.
+    let wine = platform::is_wine();
+    #[cfg(windows)]
+    if ui.idle {
+        // A window without a file creates its GPU context in initialize().
         ui.prefs = settings::Settings::load();
     }
     #[cfg(windows)]
-    opts.resolve_windows(interactive && ui.prefs.zero_copy, platform::is_wine());
+    opts.resolve_windows(ui.idle && ui.prefs.zero_copy, wine);
     let mut trace = Startup::default();
     let mut m = setup(&opts, start, &mut trace)?;
     #[cfg(windows)]
@@ -809,9 +811,18 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         None
     };
     if interactive {
-        #[cfg(not(windows))]
-        {
+        // With a direct open, force-window=no and the preloaded hook keep
+        // the renderer unopened. Read preferences while the demuxer works,
+        // then apply the user's mapper before releasing that hook.
+        if !cfg!(windows) || !ui.idle {
             ui.prefs = settings::Settings::load();
+            #[cfg(windows)]
+            if opts.zero_copy.is_none() && ui.prefs.zero_copy {
+                opts.resolve_windows(true, wine);
+                if opts.zero_copy == Some(true) {
+                    m.cmd(&["set", "d3d11va-zero-copy", "yes"])?;
+                }
+            }
         }
         #[cfg(windows)]
         ui.updater.arm(ui.prefs.auto_update);
@@ -1065,9 +1076,6 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 if std::mem::take(&mut pending_input) {
                     bind_input(&m)?;
                 }
-                // The decoder can now produce frames while the rest of the
-                // command-line playlist is handed to mpv.
-                append_tail(&m)?;
             }
             Event::Loaded => {
                 if opts.probe {
@@ -1182,6 +1190,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         }
                         m.cmd(&["set", "force-window", "yes"])?;
                         starting_file = false;
+                        // The first two files are already queued. Avoid
+                        // contending with the first decode for a long list.
+                        // Early actions and failures drain this queue above.
+                        append_tail(&m)?;
                     }
                     entering = false;
                     // Keep startup free of toolbar font loading, subtitle movement

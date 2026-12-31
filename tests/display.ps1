@@ -169,6 +169,10 @@ function Measure-Loop($build) {
             Write-Host "Loop sample $($row | ConvertTo-Json -Compress)"
         }
         [Viewport]::Mini($app.MainWindowHandle)
+        [Viewport]::Tap($app.MainWindowHandle,120) # F9, enter mini with pin already active
+        Start-Sleep -Milliseconds 450
+        [Viewport]::Mini($app.MainWindowHandle)
+        [Viewport]::Tap($app.MainWindowHandle,120)
         $null = $app.CloseMainWindow()
         if (!$app.WaitForExit(5000)) { throw 'Loop player did not quit' }
         $count = @(Select-String -Path $env:ZPLAYER_LOG -SimpleMatch 'playback restart complete').Count

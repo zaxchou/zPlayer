@@ -564,7 +564,9 @@ impl Ui {
                     self.help = false;
                     self.visible = false;
                 }
+                "keys-basic" | "keys-more" if self.help => self.more_keys = key == "keys-more",
                 "help" => {
+                    self.more_keys = false;
                     self.help = !self.help;
                     self.settings = false;
                     self.visible = false;
@@ -868,6 +870,9 @@ impl Ui {
             return self.prompt_input(m, key);
         }
         if matches!(key, "tab" | "prev-tab") {
+            if self.help {
+                self.more_keys = !self.more_keys;
+            }
             return Ok(());
         }
         let key = match key {

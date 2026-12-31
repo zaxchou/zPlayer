@@ -19,13 +19,24 @@ ffmpeg -loglevel error -f lavfi -i color=s=640x360:r=24 -f lavfi -i anullsrc=r=4
   -c:v libx264 -preset ultrafast -c:a aac -c:s srt \
   -metadata:s:s:0 language=chi -metadata:s:s:1 language=eng \
   -metadata:s:a:0 language=eng -metadata:s:a:1 language=fra "$tmp/multi.mkv"
-"${1:-target/release/zplayer}" "$tmp/multi.mkv" &
+cp "$tmp/multi.mkv" "$tmp/second.mkv"
+"${1:-target/release/zplayer}" "$tmp/multi.mkv" "$tmp/second.mkv" &
 pid=$!
 win=$(timeout 10s xdotool search --sync --onlyvisible --pid "$pid" |head -1)
 xdotool windowfocus "$win"
 sleep .5
 xdotool key --delay 230 space v v j j v j shift+j a shift+a
 xdotool key --delay 220 ctrl+j v v ctrl+b ctrl+b ctrl+shift+Left ctrl+shift+Right ctrl+shift+Right ctrl+0 ctrl+j
+# Leave both a backdrop and a second subtitle active. Both must start
+# disabled on the next file so the first keystrokes turn them back on.
+xdotool key --delay 210 ctrl+b ctrl+j Next
+for _ in {1..90}; do
+    if grep -qF "Playing: $tmp/second.mkv" "$ZPLAYER_LOG"; then break; fi
+    sleep .1
+done
+grep -qF "Playing: $tmp/second.mkv" "$ZPLAYER_LOG"
+sleep .65
+xdotool key --delay 210 ctrl+b ctrl+j
 sleep .4
 xdotool key q
 wait "$pid"
@@ -48,4 +59,7 @@ grep -q 'command: cycle,.*name="aid"' "$ZPLAYER_LOG"
 test "$(grep -c 'Set property: aid -> 1' "$ZPLAYER_LOG")" = 2
 grep -q 'command: cycle,.*name="aid".*-1' "$ZPLAYER_LOG"
 grep -q 'command: cycle,.*name="sid".*-1' "$ZPLAYER_LOG"
-echo 'Subtitle visibility, cycle to off and restore passed'
+sed -n '/Playing: .*second.mkv/,$p' "$ZPLAYER_LOG" > "$tmp/next.log"
+grep -Fq 'Set property: file-local-options/secondary-sid=2 -> 1' "$tmp/next.log"
+grep -Fq 'Set property: file-local-options/sub-back-color=#99000000 -> 1' "$tmp/next.log"
+echo 'Subtitle visibility, dual tracks and per-file style reset passed'

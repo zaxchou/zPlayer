@@ -197,6 +197,7 @@ pub struct Ui {
     pub home_animating: bool,
     pub failure: bool,
     pub help: bool,
+    pub more_keys: bool,
     #[cfg(windows)]
     dialog: Option<prompt::Dialog>,
     pub info: bool,
@@ -539,45 +540,62 @@ impl Ui {
         let height = 120 + pitch * 8;
         let top = self.page_top(height);
         let panel = Rect(x - half, top, width, height);
-        self.sheet_header(
-            panel,
-            icons::KEYBOARD,
-            if self.wide_home() {
-                "播放与字幕"
-            } else {
-                "键盘快捷键"
-            },
-            "help",
+        self.sheet_header(panel, icons::KEYBOARD, "键盘快捷键", "help");
+        let tabs = Rect(x + half - 268, top + 10, 194, 36);
+        self.preferences_row(
+            tabs,
+            &[
+                ("常用", "keys-basic", !self.more_keys),
+                ("更多", "keys-more", self.more_keys),
+            ],
         );
-        self.left(
-            x + half - 322,
-            top + 28,
-            17,
-            Muted,
-            "F7 无边框   F8 迷你   F9 置顶",
-        );
+        if width >= 700 {
+            self.label(tabs.0 - 32, top + 28, 17, Muted, "Tab");
+        }
         self.panel(Rect(x, top + 70, 1, height - 132), 0, Edge, 0);
-        for (i, (name, key, second)) in [
-            ("打开文件", "Ctrl + O", ""),
-            ("播放 / 暂停", "Space", ""),
-            ("前后跳转", "←", "→"),
-            ("逐帧后退 / 前进", ",", "."),
-            ("回到开头", "Home", ""),
-            ("调整倍速", "[", "]"),
-            ("音量", "↑", "↓"),
-            ("全屏", "F", ""),
-            ("载入字幕", "Ctrl + S", ""),
-            ("切换字幕", "J / Shift+J", ""),
-            ("字幕大小", "Ctrl + ↑ ↓", ""),
-            ("字幕偏移", "Ctrl + ← →", ""),
-            ("重置字幕", "Ctrl + 0", ""),
-            ("切换音轨", "A / Shift+A", ""),
-            ("播放列表", "L", ""),
-            ("播放信息", "I", ""),
-        ]
-        .into_iter()
-        .enumerate()
-        {
+        let bindings = if self.more_keys {
+            [
+                ("无边框", "F7", ""),
+                ("迷你窗", "F8", ""),
+                ("窗口置顶", "F9", ""),
+                #[cfg(windows)]
+                ("下一显示器", "F10", ""),
+                #[cfg(not(windows))]
+                ("刷新配色", "F6", ""),
+                ("全屏", "F11", ""),
+                ("静音切换", "M", ""),
+                ("恢复原速", "Z", ""),
+                ("设置", "F4", ""),
+                ("字幕显隐", "V", ""),
+                ("第二字幕", "Ctrl+J", ""),
+                ("副字幕偏移", "Ctrl+Shift+← →", ""),
+                ("字幕底色", "Ctrl+B", ""),
+                ("追加文件", "Ctrl+L", ""),
+                ("文件夹连播", "Ctrl+Shift+L", ""),
+                ("定位当前项", "Ctrl+Home", ""),
+                ("保存列表", "Ctrl+Shift+S", ""),
+            ]
+        } else {
+            [
+                ("打开文件", "Ctrl + O", ""),
+                ("播放 / 暂停", "Space", ""),
+                ("前后跳转", "←", "→"),
+                ("逐帧后退 / 前进", ",", "."),
+                ("回到开头", "Home", ""),
+                ("调整倍速", "[", "]"),
+                ("音量", "↑", "↓"),
+                ("全屏", "F", ""),
+                ("载入字幕", "Ctrl + S", ""),
+                ("切换字幕", "J / Shift+J", ""),
+                ("字幕大小", "Ctrl + ↑ ↓", ""),
+                ("字幕偏移", "Ctrl + ← →", ""),
+                ("重置字幕", "Ctrl + 0", ""),
+                ("切换音轨", "A / Shift+A", ""),
+                ("播放列表", "L", ""),
+                ("播放信息", "I", ""),
+            ]
+        };
+        for (i, (name, key, second)) in bindings.into_iter().enumerate() {
             let x = x - half + 26 + (i as i32 / 8) * (half - 12);
             let offset = half - 144;
             let y = top + 62 + pitch / 2 + (i as i32 % 8) * pitch;
@@ -593,7 +611,18 @@ impl Ui {
                 self.label(x + offset + width / 2, y, size, Accent, text);
             };
             if second.is_empty() {
-                cap(offset, 104, key, 19);
+                cap(
+                    offset,
+                    104,
+                    key,
+                    if key.len() > 13 {
+                        15
+                    } else if key.len() > 10 {
+                        17
+                    } else {
+                        19
+                    },
+                );
             } else {
                 let size = if key == "," { 25 } else { 21 };
                 cap(offset, 50, key, size);
@@ -1531,6 +1560,55 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shortcut_tabs_fit_compact_playback_and_home() {
+        for idle in [false, true] {
+            for w in [660, 870, 1100, 1920] {
+                for lang in [
+                    crate::settings::Language::English,
+                    crate::settings::Language::Hans,
+                    crate::settings::Language::Hant,
+                ] {
+                    let mut ui = Ui {
+                        idle,
+                        help: true,
+                        size: (w, if idle { 464 } else { 360 }),
+                        ..Default::default()
+                    };
+                    ui.prefs.lang = lang;
+                    ui.shortcuts();
+                    assert!(ui.ass.contains("Ctrl + O"));
+                    for key in ["keys-basic", "keys-more"] {
+                        let &(Rect(x, y, w, h), action) = ui
+                            .targets
+                            .iter()
+                            .find(|(_, a)| *a == Action::Key(key))
+                            .unwrap();
+                        ui.mouse = (x + w / 2, y + h / 2);
+                        assert_eq!(ui.hit(), Some(action));
+                    }
+                    ui.targets.clear();
+                    ui.ass.clear();
+                    ui.more_keys = true;
+                    ui.shortcuts();
+                    for key in [
+                        "Ctrl+J",
+                        "Ctrl+B",
+                        "Ctrl+Shift+L",
+                        "Ctrl+Shift+S",
+                        "F8",
+                        "F9",
+                    ] {
+                        assert!(ui.ass.contains(key));
+                    }
+                    assert!(ui.targets.iter().all(|(r, _)| r.0 >= 0
+                        && r.1 >= 0
+                        && r.0 + r.2 <= ui.size.0
+                        && r.1 + r.3 <= ui.size.1));
+                }
+            }
+        }
+    }
     #[test]
     fn obscured_metrics_do_not_need_a_sampling_timer() {
         let mut ui = Ui {

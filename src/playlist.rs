@@ -4,7 +4,11 @@ use crate::{
     platform::{self, Dialog},
     settings::{self, Language},
 };
-use std::{fs, io, path::Path};
+use std::{
+    fs,
+    io::{self, BufRead, Read},
+    path::Path,
+};
 
 const SESSION: &str = "playlist.txt";
 // A marker before the active row survives duplicates and skipped missing files.
@@ -50,14 +54,42 @@ pub fn save_session(m: &Mpv, pending: Option<usize>) -> io::Result<()> {
     }
 }
 
+// Keep one path plus the reader buffer, independent of queue length.
+// Even a maximal Windows path in UTF-8 fits below this bound.
+const MAX_ROW: usize = 128 * 1024;
 fn restore_rows(
-    data: &str,
+    mut data: impl BufRead,
     mut load: impl FnMut(&str) -> Result<bool, String>,
 ) -> Result<(usize, Option<usize>), String> {
     let mut count = 0;
     let mut selected = None;
     let mut marked = false;
-    for file in data.lines() {
+    let mut row = Vec::new();
+    loop {
+        row.clear();
+        match data
+            .by_ref()
+            .take(MAX_ROW as u64 + 1)
+            .read_until(b'\n', &mut row)
+        {
+            Ok(0) | Err(_) => break,
+            Ok(n) if n > MAX_ROW => {
+                marked = false;
+                if !row.ends_with(b"\n") && data.skip_until(b'\n').is_err() {
+                    break;
+                }
+                continue;
+            }
+            _ => (),
+        }
+        let Ok(raw) = std::str::from_utf8(&row) else {
+            marked = false;
+            continue;
+        };
+        let file = raw
+            .strip_suffix("\r\n")
+            .or_else(|| raw.strip_suffix('\n'))
+            .unwrap_or(raw);
         if file == CURRENT {
             marked = true;
             continue;
@@ -112,11 +144,11 @@ pub fn position(m: &Mpv) -> Option<usize> {
 
 impl Playlist {
     pub fn restore_session(&mut self, m: &Mpv) -> Result<bool, String> {
-        let Ok(data) = settings::directory().and_then(|dir| fs::read_to_string(dir.join(SESSION)))
+        let Ok(data) = settings::directory().and_then(|dir| fs::File::open(dir.join(SESSION)))
         else {
             return Ok(false);
         };
-        let (count, selected) = restore_rows(&data, |file| {
+        let (count, selected) = restore_rows(io::BufReader::new(data), |file| {
             let path = Path::new(file);
             if !path.is_absolute() || !path.is_file() {
                 return Ok(false);
@@ -339,6 +371,20 @@ pub fn save(m: &Mpv, lang: Language) -> Result<bool, String> {
 mod tests {
     use super::*;
     #[test]
+    fn session_stream_skips_corrupt_rows_without_leaking_selection() {
+        let mut input = format!("{CURRENT}\n").into_bytes();
+        input.extend(std::iter::repeat_n(b'x', MAX_ROW + 90));
+        input.extend_from_slice(b"/truncated.mp4\nvalid.mp4\r\n#zPlayer-current\n\xff\n");
+        input.extend_from_slice("乐曲.flac\n".repeat(10000).as_bytes());
+        input.extend_from_slice(b"#zPlayer-current\nlast.mp4");
+        let result = restore_rows(io::BufReader::with_capacity(7, &input[..]), |file| {
+            assert!(matches!(file, "valid.mp4" | "乐曲.flac" | "last.mp4"));
+            Ok(true)
+        });
+        assert_eq!(result.unwrap(), (10002, Some(10001)));
+    }
+
+    #[test]
     fn scroll_reuses_overlap_and_invalidates_when_a_page_jumps() {
         let mut q = Playlist {
             count: 25,
@@ -366,13 +412,13 @@ mod tests {
     fn restored_selection_tracks_missing_files_duplicates_and_edits() {
         let input = format!("a\nmissing\n{CURRENT}\na\nb\n");
         let load = |file: &str| Ok(file != "missing");
-        let (count, pending) = restore_rows(&input, load).unwrap();
+        let (count, pending) = restore_rows(input.as_bytes(), load).unwrap();
         assert_eq!((count, pending), (3, Some(1)));
         assert_eq!(
-            restore_rows(&format!("{CURRENT}\nmissing\na"), load).unwrap(),
+            restore_rows(format!("{CURRENT}\nmissing\na").as_bytes(), load).unwrap(),
             (1, None)
         );
-        assert_eq!(restore_rows("a\nb", load).unwrap(), (2, None));
+        assert_eq!(restore_rows(&b"a\nb"[..], load).unwrap(), (2, None));
         let mut q = Playlist {
             pending,
             ..Default::default()

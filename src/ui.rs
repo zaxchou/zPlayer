@@ -1268,6 +1268,18 @@ impl Ui {
             || !self.last.is_empty()
     }
 
+    fn trim_hidden_overlay(&mut self) {
+        // Keep normal toolbar allocations for the next pointer motion, but
+        // release both oversized panel buffers once video is unobstructed.
+        debug_assert!(self.last.is_empty());
+        self.ass.clear();
+        for buf in [&mut self.last, &mut self.ass] {
+            if buf.capacity() > 32 * 1024 {
+                *buf = String::new();
+            }
+        }
+    }
+
     pub fn draw(&mut self, m: &mut Mpv) -> Result<Duration, String> {
         let mut refresh = Duration::from_secs(1);
         if !self.visible || !matches!(self.menu, Menu::Audio | Menu::Subs) {
@@ -1337,6 +1349,9 @@ impl Ui {
         if (resized && !self.ass.is_empty()) || self.ass != self.last {
             m.overlay(&mut self.ass, size)?;
             std::mem::swap(&mut self.ass, &mut self.last);
+            if self.last.is_empty() {
+                self.trim_hidden_overlay();
+            }
         }
         Ok(refresh)
     }
@@ -1345,6 +1360,21 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hidden_overlay_keeps_small_buffers_only() {
+        let mut ui = Ui {
+            ass: "x".repeat(65536),
+            ..Default::default()
+        };
+        ui.last.reserve(131072);
+        ui.trim_hidden_overlay();
+        assert_eq!(ui.ass.capacity() + ui.last.capacity(), 0);
+        ui.ass.reserve(4096);
+        let cap = ui.ass.capacity();
+        ui.trim_hidden_overlay();
+        assert_eq!(ui.ass.capacity(), cap);
+    }
+
     #[test]
     fn hidden_video_needs_only_one_clear_after_an_overlay() {
         let mut ui = Ui::default();

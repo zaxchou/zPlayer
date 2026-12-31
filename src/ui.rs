@@ -296,6 +296,16 @@ pub fn clock(t: f64) -> String {
     }
 }
 
+// Show the requested media time during scrubbing, independent of the
+// decoder's last keyframe. Do not round 59.9999 up into the next minute.
+fn preview_time(t: f64, compact: bool) -> String {
+    let mut result = clock(t);
+    if t.is_finite() && (t < 3600. || !compact) {
+        let _ = write!(result, ".{:03}", (t.max(0.) * 1000.) as u64 % 1000);
+    }
+    result
+}
+
 pub(crate) fn plain(s: &str) -> String {
     s.chars()
         .take(13)
@@ -1049,7 +1059,9 @@ impl Ui {
         } else {
             pos
         };
-        let stamp = if remaining {
+        let stamp = if preview && known {
+            preview_time(time, compact)
+        } else if remaining {
             format!("-{}", clock((duration - time).ceil()))
         } else if single {
             clock(time)
@@ -1146,15 +1158,33 @@ impl Ui {
                 0,
             )
         }
-        let radius = if hot { 9 } else { 7 };
-        self.circle(bar.0 + played, track_y, radius + 2, Surface);
-        self.circle(bar.0 + played, track_y, radius, Accent);
-        // Keep the seek preview within the existing overlay and clear of
-        // subtitles. Never query the decoder for a hover position.
         let preview = hot && self.menu == Menu::Closed;
+        let radius = if hot { 9 } else { 7 };
+        let thumb = bar.0 + played;
+        // Indicate the exact interval under the pointer directly on the
+        // track. Keep both endpoints distinct without a popup over video.
         if preview && !self.dragging {
-            self.circle(self.mouse.0, track_y, 4, Muted);
+            let x = self.mouse.0;
+            let distance = (x - thumb).abs();
+            if distance > radius + 8 {
+                let range_color = if x > thumb {
+                    self.blend(Track, Accent, 52)
+                } else {
+                    self.blend(Accent, Surface, 45)
+                };
+                self.panel(
+                    Rect(x.min(thumb), track_y - 3, distance, 6),
+                    3,
+                    range_color,
+                    0,
+                );
+                self.circle(x, track_y, 7, Surface);
+                self.circle(x, track_y, 5, Accent);
+                self.circle(x, track_y, 3, Surface);
+            }
         }
+        self.circle(thumb, track_y, radius + 2, Surface);
+        self.circle(thumb, track_y, radius, Accent);
         self.targets.push((play, Action::Key("play")));
         let cx = play.0 + play.2 / 2;
         self.circle(
@@ -1981,6 +2011,14 @@ mod tests {
                 assert_eq!(opens, 1); // The hero and button form one continuous target.
             }
         }
+    }
+
+    #[test]
+    fn hover_time_does_not_round_to_the_next_minute() {
+        assert_eq!(preview_time(59.9999, true), "00:59.999");
+        assert_eq!(preview_time(3600.125, true), "1:00:00");
+        assert_eq!(preview_time(3600.125, false), "1:00:00.125");
+        assert_eq!(preview_time(0., false), "00:00.000");
     }
 
     #[test]

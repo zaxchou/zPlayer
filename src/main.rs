@@ -44,15 +44,26 @@ impl Options {
     // Resolve once before creating the device. All subsequent tracks must use
     // the same policy as the renderer, including the software path under Wine.
     #[cfg(any(windows, test))]
-    fn resolve_windows(&mut self, prefer_direct: bool, wine: bool) {
+    fn resolve_windows(&mut self, wine: bool) {
         if self.software || self.auto_hwdec || self.headless {
             return;
         }
         if wine && self.adapter.is_none() && !self.low_latency && self.zero_copy != Some(true) {
             self.software = true;
-        } else if prefer_direct && !wine && self.zero_copy.is_none() {
-            self.zero_copy = Some(true);
         }
+    }
+
+    #[cfg(any(windows, test))]
+    fn allow_saved_direct(&self, enabled: bool, wine: bool) -> bool {
+        enabled
+            && !wine
+            && !self.quality
+            && !self.probe
+            && !self.measure
+            && !self.software
+            && !self.auto_hwdec
+            && !self.headless
+            && self.zero_copy.is_none()
     }
 
     #[cfg(any(windows, test))]
@@ -199,13 +210,19 @@ impl Startup {
     }
 }
 
-fn setup(o: &Options, start: Instant, trace: &mut Startup) -> Result<Mpv, String> {
+fn setup(o: &Options, start: Instant, trace: &mut Startup, _direct: bool) -> Result<Mpv, String> {
     let lib = mpv::library()?;
     if o.probe {
         trace.library = start.elapsed();
     }
     let m = Mpv::new(lib)?;
     playback::configure(&m, o)?;
+    #[cfg(windows)]
+    if _direct {
+        // Idle initialization creates a renderer. Keep this preference
+        // optional for older DLLs. Explicit flags are checked by configure.
+        let _ = m.option(c"d3d11va-zero-copy", c"yes");
+    }
     for (k, v) in [
         (c"config", c"no"),
         (c"load-scripts", c"no"),
@@ -1087,9 +1104,13 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         opts.saved_queue(ui.prefs.gpu_queue, wine);
     }
     #[cfg(windows)]
-    opts.resolve_windows(ui.idle && ui.prefs.zero_copy, wine);
+    opts.resolve_windows(wine);
+    #[cfg(windows)]
+    let startup_direct = ui.idle && opts.allow_saved_direct(ui.prefs.zero_copy, wine);
+    #[cfg(not(windows))]
+    let startup_direct = false;
     let mut trace = Startup::default();
-    let mut m = setup(&opts, start, &mut trace)?;
+    let mut m = setup(&opts, start, &mut trace, startup_direct)?;
     #[cfg(windows)]
     let inbox = if reuse {
         platform::instance::Inbox::open(&m)
@@ -1114,11 +1135,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             #[cfg(windows)]
-            if opts.zero_copy.is_none() && ui.prefs.zero_copy {
-                opts.resolve_windows(true, wine);
-                if opts.zero_copy == Some(true) {
-                    m.cmd(&["set", "d3d11va-zero-copy", "yes"])?;
-                }
+            if opts.allow_saved_direct(ui.prefs.zero_copy, wine) {
+                // An unsupported saved option must not prevent playback.
+                m.enable_direct_sampling();
             }
         }
         #[cfg(windows)]
@@ -1760,12 +1779,27 @@ mod tests {
                 zero_copy: explicit,
                 ..Default::default()
             };
-            options.resolve_windows(pref, wine);
+            options.resolve_windows(wine);
+            if options.allow_saved_direct(pref, wine) {
+                options.zero_copy = Some(true);
+            }
             assert_eq!((options.software, options.zero_copy), (software, expected));
         }
-        for choice in ["--software", "--auto-hwdec", "--probe --headless movie.mp4"] {
+        let quality = Options {
+            quality: true,
+            ..Default::default()
+        };
+        assert!(!quality.allow_saved_direct(true, false));
+        for choice in [
+            "--software",
+            "--auto-hwdec",
+            "--probe --headless movie.mp4",
+            "--measure movie.mp4",
+            "--probe movie.mp4",
+        ] {
             let mut opts = parse(choice).unwrap();
-            opts.resolve_windows(true, false);
+            opts.resolve_windows(false);
+            assert!(!opts.allow_saved_direct(true, false));
             assert_eq!(opts.zero_copy, None);
         }
     }

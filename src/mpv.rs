@@ -683,6 +683,22 @@ impl Mpv {
         };
         if rc < 0 { 0. } else { value }
     }
+    // Called only while the on_preloaded hook holds decoder creation.
+    // Avoid a string command and its temporary argument allocations.
+    #[cfg(windows)]
+    pub fn enable_direct_sampling(&self) {
+        let mut enabled: c_int = 1;
+        // SAFETY: MPV_FORMAT_FLAG expects an int pointer, consumed synchronously.
+        unsafe {
+            (self.set_property)(
+                self.ctx,
+                c"d3d11va-zero-copy".as_ptr(),
+                FLAG,
+                ptr::addr_of_mut!(enabled).cast(),
+            );
+        }
+    }
+
     pub fn yes(&self, key: &str) -> bool {
         let key = CString::new(key).unwrap();
         let mut flag: c_int = 0;

@@ -23,6 +23,8 @@ pub struct Seeks {
     large: bool,
     software_uhd: bool,
     defer_first: bool,
+    // Last step in a burst, distinct from the last decoder submission.
+    last_step: Option<Instant>,
     last: Option<Instant>,
     preview: Option<Instant>,
     pub due: Option<Instant>,
@@ -93,6 +95,10 @@ impl Seeks {
             }
             return None;
         }
+        let cadence = self
+            .last_step
+            .replace(now)
+            .map(|at| now.saturating_duration_since(at));
         self.target = next;
         if fresh {
             self.awaiting = true;
@@ -140,7 +146,16 @@ impl Seeks {
         }
         // Don't finalize a partial burst while the first UHD frame is
         // blocking delivery of keyboard events from the playback core.
-        let mut due = now + QUIET;
+        // With UHD software decoding even a single partial seek can take
+        // longer than the entire burst. Account for actual delivery cadence
+        // and a small amount of jitter without delaying the first 4K tap.
+        let quiet = if self.software_uhd && !self.defer_first {
+            (cadence.unwrap_or_default() + Duration::from_millis(18))
+                .clamp(QUIET, Duration::from_millis(110))
+        } else {
+            QUIET
+        };
+        let mut due = now + quiet;
         if self.large {
             if let Some(at) = self.preview {
                 due = due.max(at + Duration::from_millis(85));
@@ -323,6 +338,26 @@ mod tests {
         s.push(at(2000), 3, 60., || 10.5);
         assert_eq!(s.target, 13.5);
         s.push(at(8000), 3, 60., || 18.);
+        assert_eq!(s.target, 21.);
+    }
+
+    #[test]
+    fn uhd_taps_track_cadence_without_delaying_first_tap_or_release() {
+        let t = Instant::now();
+        let mut s = Seeks::default();
+        s.configure(3840. * 2160., || true);
+        assert_eq!(s.push(t, 3, 60., || 0.), Some(Mode::Exact));
+        for i in 1..6 {
+            let at = t + Duration::from_millis(75 * i);
+            assert_ne!(s.push(at, 3, 60., || panic!()), Some(Mode::Exact));
+            assert_eq!(s.due, Some(at + Duration::from_millis(93)));
+        }
+        let at = t + Duration::from_millis(450);
+        s.key(true, at);
+        s.push(at, 3, 60., || panic!());
+        s.key(false, at);
+        assert_eq!(s.due, Some(at));
+        assert!(s.finish(at));
         assert_eq!(s.target, 21.);
     }
 

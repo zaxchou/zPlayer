@@ -31,7 +31,7 @@ def stamp(line):
     return float(line.split(']')[0].lstrip('[ '))
 
 
-def measure(player, video, target, folder, out):
+def measure(player, video, target, folder, out, delay_ms):
     log = folder / 'mpv.log'
     log.write_text('')
     env = dict(os.environ, XDG_CONFIG_HOME=str(folder), ZPLAYER_LOG=str(log))
@@ -51,7 +51,7 @@ def measure(player, video, target, folder, out):
         for key, count, pos in [('Right', target // 3, target), ('Left', (target-9)//3, 9)]:
             before = cpu()
             offset = log.stat().st_size
-            x('key', '--delay', '30', *([key]*count))
+            x('key', '--delay', str(delay_ms), *([key]*count))
             end = time.monotonic()
             wait_for(log, rf'playback restart complete @ {pos}\.', proc, offset)
             delay = round((time.monotonic()-end)*1000)
@@ -81,7 +81,11 @@ def main():
     parser.add_argument('players', type=Path, nargs='+')
     parser.add_argument('--rounds', type=int, default=4)
     parser.add_argument('--codec', choices=['avc', 'hevc'], default='avc')
+    parser.add_argument('--size', choices=['3840x2160', '7680x4320'])
+    parser.add_argument('--delay-ms', type=int, default=30)
     args = parser.parse_args()
+    if args.delay_ms < 1:
+        parser.error('A positive delay is required')
     out = csv.writer(sys.stdout, lineterminator='\n')
     out.writerow('player clip key count first_restart_ms settle_ms cpu_s hr_seeks target landed'.split())
     with tempfile.TemporaryDirectory() as tmp:
@@ -89,12 +93,14 @@ def main():
         (folder / 'zPlayer').mkdir()
         (folder / 'zPlayer/settings.ini').write_text('jump=3\nresume=false\nremember_volume=false\n')
         for size, target, loops in [('3840x2160', 33, 7), ('7680x4320', 15, 3)]:
+            if args.size and args.size != size:
+                continue
             video = folder / f'{args.codec}-{size}.mp4'
             sp.run(['ffmpeg', '-v', 'error', '-stream_loop', str(loops), '-i',
                     args.clips / video.name, '-c', 'copy', video], check=True)
             for i in range(args.rounds):
                 for player in (args.players if i % 2 == 0 else reversed(args.players)):
-                    measure(player.resolve(), video, target, folder, out)
+                    measure(player.resolve(), video, target, folder, out, args.delay_ms)
             video.unlink()
 
 

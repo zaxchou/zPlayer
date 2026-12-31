@@ -34,6 +34,20 @@ struct Options {
 }
 
 impl Options {
+    // Resolve once before creating the device. All subsequent tracks must use
+    // the same policy as the renderer, including the software path under Wine.
+    #[cfg(any(windows, test))]
+    fn resolve_windows(&mut self, prefer_direct: bool, wine: bool) {
+        if self.software || self.auto_hwdec || self.headless {
+            return;
+        }
+        if wine && !self.low_latency && self.zero_copy != Some(true) {
+            self.software = true;
+        } else if prefer_direct && !wine && self.zero_copy.is_none() {
+            self.zero_copy = Some(true);
+        }
+    }
+
     fn parse(args: impl Iterator<Item = String>) -> Result<Self, String> {
         let mut o = Self::default();
         let mut args = args;
@@ -72,6 +86,9 @@ impl Options {
                 _ if !arg.starts_with("--") => o.rest.push(arg),
                 _ => return Err(format!("无法识别的参数 {arg}")),
             }
+        }
+        if o.software && o.auto_hwdec {
+            return Err("--software 和 --auto-hwdec 不能同时使用".into());
         }
         if (o.zero_copy.is_some() || o.low_latency)
             && (!cfg!(windows) || o.software || o.auto_hwdec || o.headless)
@@ -715,15 +732,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     if interactive {
         // The D3D11 surface mapper reads this option at device creation.
         ui.prefs = settings::Settings::load();
-        if ui.prefs.zero_copy
-            && opts.zero_copy.is_none()
-            && !opts.software
-            && !opts.auto_hwdec
-            && !platform::is_wine()
-        {
-            opts.zero_copy = Some(true);
-        }
     }
+    #[cfg(windows)]
+    opts.resolve_windows(interactive && ui.prefs.zero_copy, platform::is_wine());
     let mut m = setup(&opts)?;
     #[cfg(windows)]
     let inbox = if reuse {
@@ -1244,8 +1255,31 @@ mod tests {
     }
 
     #[test]
+    fn windows_mapper_preference_respects_the_selected_backend() {
+        for (wine, explicit, pref, software, expected) in [
+            (false, None, true, false, Some(true)),
+            (false, Some(false), true, false, Some(false)),
+            (true, None, true, true, None),
+            (true, Some(true), false, false, Some(true)),
+        ] {
+            let mut options = Options {
+                zero_copy: explicit,
+                ..Default::default()
+            };
+            options.resolve_windows(pref, wine);
+            assert_eq!((options.software, options.zero_copy), (software, expected));
+        }
+        for choice in ["--software", "--auto-hwdec", "--probe --headless movie.mp4"] {
+            let mut opts = parse(choice).unwrap();
+            opts.resolve_windows(true, false);
+            assert_eq!(opts.zero_copy, None);
+        }
+    }
+
+    #[test]
     fn cli_validates_speed_and_arguments() {
         for arg in [
+            "--software --auto-hwdec a.mp4",
             "--no-zero-copy --zero-copy a.mp4",
             "--zero-copy --software a.mp4",
             "--zero-copy --auto-hwdec a.mp4",

@@ -22,12 +22,6 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
     }
     #[cfg(windows)]
     {
-        // WineD3D can accept a D3D11 swap chain but corrupt the actual video.
-        // Explicit backend choices still win under Wine.
-        let wine = o.zero_copy != Some(true)
-            && !o.low_latency
-            && !o.auto_hwdec
-            && crate::platform::is_wine();
         m.option("vo", "gpu,direct3d")?;
         // Use linear texture filtering to reduce intermediate scaling passes.
         // The default high-quality scaler can allocate several full-size surfaces.
@@ -38,7 +32,7 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
             m.option("correct-downscaling", "no")?;
             m.option("linear-downscaling", "no")?;
         }
-        if o.software || wine {
+        if o.software {
             m.option("gpu-api", "opengl")?;
             m.option("gpu-sw", "yes")?;
             return m.option("hwdec", "no");
@@ -56,9 +50,9 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
                 // The decoder's own reference surface pool stays automatic.
                 m.option("swapchain-depth", "1")?;
             }
-            if o.zero_copy == Some(true) {
-                // Sampling decoder surfaces directly is driver dependent.
-                m.option("d3d11va-zero-copy", "yes")?;
+            // Do not rely on backend defaults for --no-zero-copy.
+            if let Some(direct) = o.zero_copy {
+                m.option("d3d11va-zero-copy", if direct { "yes" } else { "no" })?;
             }
             return Ok(());
         }

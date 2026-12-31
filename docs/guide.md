@@ -161,6 +161,7 @@ Windows 的 **F4 → D3D11** 可分别设置硬解队列和零拷贝。队列默
 | `zPlayer.exe --new-window "movie.mp4"` | 创建独立窗口 |
 | `zPlayer.exe --speed 1.5 --sub "other.srt" "movie.mp4"` | 指定起始倍速和外挂字幕 |
 | `zPlayer.exe --quality "movie.mp4"` | 使用播放库原有的高质量缩放。Windows 默认走双线性缩放，减少中间纹理和渲染步骤。大幅缩小画面时可能损失细节或产生锯齿 |
+| `zPlayer.exe --gpu-adapter "显卡完整名称" "movie.mp4"` | Windows 多显卡电脑指定 D3D11 设备，单独打开新窗口。请使用 DXGI 完整名称。硬解是否生效仍需按 I 确认 |
 | `zPlayer.exe --auto-hwdec "movie.mp4"` | 使用 mpv 自动选择兼容的解码路径 |
 | `zPlayer.exe --software "movie.mp4"` | 关闭硬解，Windows 改用 OpenGL 输出。Wine 默认使用此路径 |
 | `zPlayer.exe --low-latency "movie.mp4"` | Windows D3D11 将硬解线程数和呈现队列深度都限制为 1。若高负载下出现卡顿，去掉参数即可恢复正常线程策略和默认队列深度 2。可与 `--zero-copy` 组合，不能与 `--software` 或 `--auto-hwdec` 同用 |

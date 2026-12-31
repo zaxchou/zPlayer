@@ -4,6 +4,17 @@
 
 [0.8.0 与 0.6.1 对照实测](benchmarks/0.8.0.md)
 
+## 1.1.2 · 多显卡验证
+
+用 DXGI 完整名称分别指定机器上的 Intel、AMD 或 NVIDIA 设备。对相同片段按六种配置交替测试。`-Adapter` 开启临时日志并核对渲染器实际设备名，测试后删除日志。日志会带来额外开销，不可和未写日志的启动测试直接比较。设备同名时无法区分两张相同型号的卡。
+
+```powershell
+Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion
+./tools/Measure-Gpu.ps1 -Player ./zPlayer.exe -Video ./clip.mp4 -Adapter 'DXGI 完整名称' -IncludeLean -Rounds 3 -RequireD3D11
+```
+
+`-RequireD3D11` 要求开播和三次定位都保持 D3D11VA 硬解及 D3D11 表面。测量输出的 texture 系列字段记录后端报告的底层纹理格式，缺失时为 unknown。若要核实驱动内部的复制操作，还需 GPU 跟踪。当前只验证了日志匹配、Wine 模拟设备和软件回退，未取得三家实体显卡的速度和显存数据。
+
 ## 1.1.1 · 从打开文件到看到画面
 
 [Windows Server 2025 同机测试](https://github.com/zaxchou/zPlayer/actions/runs/52888315071)，x64，软件解码，候选提交 c1ff5e3。用两个取色点确认合成的 1080p 视频已显示。每组先依次启动旧版和候选版各一次，再交替顺序各测 12 次。首次样本受顺序及系统缓存影响，不能当成重启系统后的冷启动对比。

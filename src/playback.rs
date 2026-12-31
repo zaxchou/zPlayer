@@ -44,6 +44,9 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
             // Select the native context directly. Keep the mapper lazy: mpv
             // requests it on the renderer's own device only for eligible tracks.
             m.option(c"gpu-context", c"d3d11")?;
+            if let Some(name) = &o.adapter {
+                m.option_text(c"d3d11-adapter", name)?;
+            }
             m.option(c"d3d11-flip", c"yes")?;
             m.option(c"hwdec", c"d3d11va")?;
             if o.low_latency {

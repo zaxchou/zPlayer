@@ -24,6 +24,7 @@ struct Options {
     new_window: bool,
     #[cfg(any(windows, test))]
     quality: bool,
+    adapter: Option<String>,
     zero_copy: Option<bool>,
     low_latency: bool,
     #[cfg(any(windows, test))]
@@ -43,7 +44,7 @@ impl Options {
         if self.software || self.auto_hwdec || self.headless {
             return;
         }
-        if wine && !self.low_latency && self.zero_copy != Some(true) {
+        if wine && self.adapter.is_none() && !self.low_latency && self.zero_copy != Some(true) {
             self.software = true;
         } else if prefer_direct && !wine && self.zero_copy.is_none() {
             self.zero_copy = Some(true);
@@ -73,6 +74,18 @@ impl Options {
             match arg.as_str() {
                 #[cfg(windows)]
                 "--quality" => o.quality = true,
+                "--gpu-adapter" if cfg!(windows) => {
+                    o.adapter = Some(
+                        args.next()
+                            .filter(|name| {
+                                !name.trim().is_empty()
+                                    && !name.starts_with("--")
+                                    && name != "help"
+                                    && !name.contains(char::is_control)
+                            })
+                            .ok_or("请指定 D3D11 显卡名称")?,
+                    );
+                }
                 "--new-window" => o.new_window = true,
                 "--software" => o.software = true,
                 "--zero-copy" | "--no-zero-copy" => {
@@ -113,10 +126,12 @@ impl Options {
         if o.software && o.auto_hwdec {
             return Err("--software 和 --auto-hwdec 不能同时使用".into());
         }
-        if (o.zero_copy.is_some() || o.low_latency)
+        if (o.zero_copy.is_some() || o.low_latency || o.adapter.is_some())
             && (!cfg!(windows) || o.software || o.auto_hwdec || o.headless)
         {
-            return Err("--zero-copy 和 --low-latency 仅支持 Windows D3D11 播放".into());
+            return Err(
+                "--gpu-adapter、--zero-copy 和 --low-latency 仅支持 Windows D3D11 播放".into(),
+            );
         }
         if ((o.measure || o.probe || o.sub.is_some()) && o.file.is_none())
             || (o.headless && !o.probe)
@@ -806,6 +821,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let reuse = !(opts.new_window
         || !opts.rest.is_empty()
         || opts.quality
+        || opts.adapter.is_some()
         || opts.measure
         || opts.probe
         || opts.software
@@ -1415,6 +1431,32 @@ mod tests {
         assert!(!ui.show_toolbar_for("move"));
     }
 
+    #[test]
+    fn d3d11_adapter_is_one_argument_and_only_for_the_native_path() {
+        for command in [
+            "--gpu-adapter",
+            "--gpu-adapter --software",
+            "--gpu-adapter GPU --software",
+            "--gpu-adapter GPU --auto-hwdec",
+            "--gpu-adapter help",
+        ] {
+            assert!(parse(command).is_err());
+        }
+        for model in ["Intel(R) Arc(TM)", "AMD Radeon RX", "NVIDIA GeForce RTX"] {
+            let o = Options::parse(
+                ["--gpu-adapter", model, "film.mp4"]
+                    .into_iter()
+                    .map(str::to_owned),
+            );
+            if cfg!(windows) {
+                let o = o.unwrap();
+                assert_eq!(o.adapter.as_deref(), Some(model));
+                assert_eq!(o.file.as_deref(), Some("film.mp4"));
+            } else {
+                assert!(o.is_err());
+            }
+        }
+    }
     #[test]
     fn queue_profile_never_overrides_explicit_backend_or_measurement() {
         for (profile, latency, lean) in [

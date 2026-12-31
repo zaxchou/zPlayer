@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string] $Player,
     [Parameter(Mandatory)][string] $Video,
     [ValidateRange(1, 10)][int] $Rounds = 3,
+    [ValidatePattern('^[^"\\\r\n]+$')][string] $Adapter,
     [switch] $IncludeLean,
     [switch] $RequireD3D11
 )
@@ -22,8 +23,16 @@ function Measure-Profile([string]$name, [string]$flags, [int]$round) {
     $info.Arguments = '--measure-seek ' + $flags + ' "' + $clip + '"'
     $info.UseShellExecute = $false
     $info.RedirectStandardOutput = $true
-    $proc = [Diagnostics.Process]::Start($info)
+    $device = $null
+    $log = $null
+    $proc = $null
     try {
+        if ($Adapter) {
+            $log = [IO.Path]::GetTempFileName()
+            $info.EnvironmentVariables['ZPLAYER_LOG'] = $log
+            $info.Arguments = '--gpu-adapter "' + $Adapter + '" ' + $info.Arguments
+        }
+        $proc = [Diagnostics.Process]::Start($info)
         $read = $proc.StandardOutput.ReadToEndAsync()
         if (!$proc.WaitForExit(210000)) {
             $proc.Kill()
@@ -31,8 +40,12 @@ function Measure-Profile([string]$name, [string]$flags, [int]$round) {
         }
         if ($proc.ExitCode -ne 0) { throw "Player exited with code $($proc.ExitCode)" }
         $lines = $read.Result -split '\r?\n'
+        if ($log) {
+            $device = & "$PSScriptRoot/Confirm-Adapter.ps1" -LogPath $log -Expected $Adapter
+        }
     } finally {
-        $proc.Dispose()
+        if ($proc) { $proc.Dispose() }
+        if ($log) { [IO.File]::Delete($log) }
     }
     $start = $lines[0]
     $seeks = @($lines | Where-Object { $_ -match '^target_s=' })
@@ -56,6 +69,7 @@ function Measure-Profile([string]$name, [string]$flags, [int]$round) {
     [pscustomobject]@{
         Round = $round
         Profile = $name
+        Device = $device
         InitialDecoder = $decoder
         ExtraFrames = $pool
         NativeAtAllSamples = $native

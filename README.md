@@ -4,7 +4,7 @@
 
 **zPlayer · 用 Rust 和 libmpv 打造的开源影音播放器**
 
-**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/zPlayer-1.1.1-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/zPlayer-1.1.1-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
+**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/zPlayer-1.1.2-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/zPlayer-1.1.2-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 
 | 快 · 约 0.3 秒看到画面 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
 | :---: | :---: | :---: |
@@ -14,7 +14,7 @@
 
 <sub>封面和上表使用 zPlayer 0.8.0 的 Windows x64 实测数据。测试视频为 1080p，预热后各测 6 次，取中位数，实际速度随电脑和视频而变。</sub>
 
-[下载正式版 1.1.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/windows-players.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[下载正式版 1.1.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/windows-players.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 **简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
 [Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)
@@ -23,14 +23,14 @@
 
 ## 选择下载包
 
-| 1.1.1 | 安装版 | 免安装版 |
+| 1.1.2 | 安装版 | 免安装版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/zPlayer-1.1.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/zPlayer-1.1.1-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/zPlayer-1.1.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/zPlayer-1.1.1-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/zplayer_1.1.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/zPlayer-1.1.1-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/zplayer_1.1.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/zPlayer-1.1.1-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/zPlayer-1.1.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/zPlayer-1.1.2-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/zPlayer-1.1.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/zPlayer-1.1.2-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/zplayer_1.1.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/zPlayer-1.1.2-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/zplayer_1.1.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/zPlayer-1.1.2-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.1.1/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.1.2/SHA256SUMS.txt)
 
 Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，双击 `zPlayer.exe`，保留同目录的 `libmpv-2.dll`。Windows 包未签名，请核对校验和。
 
@@ -39,7 +39,7 @@ Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，�
 Linux 推荐 Debian 12 或 Ubuntu 24.04 及以上。使用下方命令安装，ARM64 请将 amd64 改为 arm64。解压版需要系统提供 libmpv2 和 Zenity。
 
 ```sh
-sudo apt install ./zplayer_1.1.1_amd64.deb
+sudo apt install ./zplayer_1.1.2_amd64.deb
 ```
 
 Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 查看版本并选择「安装并重启」。按 F4 可关闭自动下载。

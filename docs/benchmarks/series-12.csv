@@ -1,0 +1,2 @@
+version,github_run,hwdec,1080p_restart_ms,1080p_cpu_pct,1080p_peak_ws_MiB,idle_cpu_ms,idle_ws_MiB,4k_seek_ms,8k_seek_ms,setup_bytes,exe_bytes
+1.1.0,52885526557,no,192.80,55.55,105.0,0.0,176.14,207.77,742.74,12913952,572928

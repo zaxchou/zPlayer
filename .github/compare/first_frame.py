@@ -30,7 +30,13 @@ players = {
 }
 
 
+files = [clip]
 if os.getenv("ZPLAYER_AB") == "1":
+    count = int(os.getenv("ZPLAYER_QUEUE_SIZE", "1"))
+    if not 1 <= count <= 200:
+        raise ValueError('Expected 1 to 200 files')
+    files = [clip] * count
+    print("Queue length", count)
     players = {
         os.environ["BASELINE_VERSION"]: ["baseline/zPlayer/zPlayer.exe"],
         "candidate": ["candidate/zPlayer.exe"],
@@ -80,7 +86,7 @@ def measure(name):
     exe = Path(args[0]).resolve()
     assert not green(monitor[0] // 2, monitor[1] // 2), "Stale video"
     start = time.perf_counter()
-    proc = subprocess.Popen([exe, *args[1:], clip], cwd=exe.parent)
+    proc = subprocess.Popen([exe, *args[1:], *files], cwd=exe.parent)
     try:
         pos = None
         while time.perf_counter() - start < 5 and proc.poll() is None:
@@ -103,7 +109,7 @@ print("Desktop", sample, monitor, hex(gdi.GetPixel(dc, 100, 100)))
 results = {}
 for player in players:
     warmup = measure(player)
-    print("Warmup", player, warmup)
+    print("First launch for this case", player, warmup, "ms")
     if warmup is None and player == "PotPlayer":
         players[player] = ["pot/PotPlayer64.exe"]
         warmup = measure(player)

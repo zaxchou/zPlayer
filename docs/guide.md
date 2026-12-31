@@ -4,7 +4,7 @@
 
 Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将程序安装到当前用户的 `%LOCALAPPDATA%\Programs\zPlayer`，开始菜单可直接打开。从系统「已安装的应用」卸载会保留个人偏好和续播记录。ZIP 版解压后运行 zPlayer.exe，程序与 libmpv-2.dll 必须在同一目录。两个版本都可按 **F2 → 关联格式**，添加或修复 Windows 视频和音乐播放器候选项。
 
-在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.2.0_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
+在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.2.1_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
 
 程序使用系统字体。Windows 首次启动如果没有检测到支持的中文字体，界面会先用英文。按 F4 可以切换语言。若中文有缺字，Windows 请安装相应语言的补充字体，Debian 和 Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。
 
@@ -177,7 +177,7 @@ Windows 的关联和更新弹窗支持用 Tab、Shift+Tab 或方向键切换按�
 
 Windows 的 **F4 → D3D11** 可分别设置硬解队列和零拷贝。队列默认跟随播放器策略。低延迟对应 `--low-latency`，省显存对应 `--lean-gpu`，两项都在重启后生效。省显存只限制额外表面，不保证驱动的实际分配更小。出现卡顿请恢复默认。设置不会覆盖质量优先、自动后端、软件解码和测试模式。
 
-打开 **F4 → D3D11 → D3D11 零拷贝**，重启后可让渲染器尝试直接读取解码表面，减少显卡内部的一次纹理复制。默认关闭。若看到画面边缘异常、花屏或黑屏，请关闭后重启。诊断栏显示 `D3D11 ZC` 时，播放器已请求直接采样，且观察到 D3D11VA 硬解、D3D11 解码和输出表面。驱动内部是否复制仍需 GPU 工具确认。
+打开 **F4 → D3D11 → D3D11 零拷贝**，重启后可让渲染器尝试直接读取解码表面，减少显卡内部的一次纹理复制。默认关闭。若看到画面边缘异常、花屏或黑屏，请关闭后重启。诊断栏显示 `D3D11 ZC` 时，播放器已请求直接采样，且观察到 D3D11VA 硬解、D3D11 解码和输出表面。驱动内部是否复制仍需 GPU 工具确认。普通原生路径显示 D3D11 GPU，D3D11 CPU 表示硬解后回传系统内存，D3D11 → VO 表示没有确认完整的原生表面链路。旧库不支持已保存的直接采样选项时仍可打开影片。
 
 | 启动方式 | 用途 |
 | --- | --- |

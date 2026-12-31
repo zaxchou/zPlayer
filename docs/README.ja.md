@@ -6,7 +6,7 @@
 
 片手で ← または → を長押ししてプレビューし、離すと正確に移動します。F3 で操作バーを自動的に隠せば、字幕が見えます。
 
-[安定版をダウンロード 1.2.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/1.2.0.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[安定版をダウンロード 1.2.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/1.2.1.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　**日本語**　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@
 
 ## ダウンロード
 
-| 1.2.0 | インストーラー | ポータブル版 |
+| 1.2.1 | インストーラー | ポータブル版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zplayer_1.2.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zplayer_1.2.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/zPlayer-1.2.0-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.1/zPlayer-1.2.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.1/zPlayer-1.2.1-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.2.1/zPlayer-1.2.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.2.1/zPlayer-1.2.1-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.1/zplayer_1.2.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.1/zPlayer-1.2.1-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.2.1/zplayer_1.2.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.2.1/zPlayer-1.2.1-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.2.0/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.2.1/SHA256SUMS.txt)
 
 Windows では現在のユーザー用にインストールするか、ZIP をすべて展開し、`libmpv-2.dll` と同じ場所の `zPlayer.exe` を起動します。更新後に **F2** で「Add or repair」（0.8.2 では「はい」）を選び、Windows の既定のアプリで音楽と動画を個別に設定します。Windows 版は未署名です。チェックサムをご確認ください。
 
@@ -31,7 +31,7 @@ F4 で終了時のリスト消去をオフにすると、ローカルファイ�
 Debian 12 または Ubuntu 24.04 以降を推奨します。ARM64 では下の amd64 を arm64 に変更してください。ポータブル版には libmpv2 と Zenity が必要です。
 
 ```sh
-sudo apt install ./zplayer_1.2.0_amd64.deb
+sudo apt install ./zplayer_1.2.1_amd64.deb
 ```
 
 Windows では GitHub から安定版をバックグラウンドでダウンロードし、検証します。F5 でインストールを承認し、F4 で自動ダウンロードを無効にできます。

@@ -4,13 +4,17 @@
 
 Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将程序安装到当前用户的 `%LOCALAPPDATA%\Programs\zPlayer`，开始菜单可直接打开。从系统「已安装的应用」卸载会保留个人偏好和续播记录。ZIP 版解压后运行 zPlayer.exe，程序与 libmpv-2.dll 必须在同一目录。两个版本都可按 **F2 → 关联格式**，添加或修复 Windows 视频和音乐播放器候选项。
 
-在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.1.9_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
+在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.2.0_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
 
 程序使用系统字体。Windows 首次启动如果没有检测到支持的中文字体，界面会先用英文。按 F4 可以切换语言。若中文有缺字，Windows 请安装相应语言的补充字体，Debian 和 Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。
 
 ## 打开视频或音乐
 
 点击首页中央的 zPlayer 标志或「打开文件」，也可以按 **Ctrl + O** 或直接拖入视频或音乐。窗口变窄时，部分按钮只显示图标，悬停可查看名称。
+
+在[首页](https://github.com/zaxchou/zPlayer/blob/v1.2.0/docs/brand/home.png)或播放中按 **F1** 查看常用快捷键。点「更多」或按 **Tab** 切到[第二页](https://github.com/zaxchou/zPlayer/blob/v1.2.0/docs/brand/shortcuts.png)，可查看窗口、双字幕和列表操作。按 **Shift+Tab** 也可切换，按 **Esc** 关闭。
+
+截图为 Windows x64 英文界面在 Wine 下的实际窗口。深色列表里的画面来自 NASA / Bill Anders《地出》，音乐和文件名用于演示。
 
 ## 窗口快捷键
 
@@ -126,7 +130,7 @@ folder=#047866
 | 切换、显隐字幕 | J / V | 字幕提前、延后 0.1 秒 | Ctrl+← / Ctrl+→ |
 | 逐帧后退、前进 | 英文逗号、句号 | 回到开头 | Home |
 | 缩放文字字幕 | Ctrl+↑ / Ctrl+↓ | 恢复字幕大小和时间 | Ctrl+0 |
-| 播放信息 | I | [快捷键面板](keys.png) | F1 |
+| 播放信息 | I | [快捷键面板](https://github.com/zaxchou/zPlayer/blob/v1.2.0/docs/brand/shortcuts.png) | F1，Tab 翻页 |
 | 设置面板 | F4 | 隐藏工具栏开关 | F3 |
 | 关闭面板或退出全屏 | Esc | 退出 | Q |
 
@@ -157,7 +161,9 @@ Windows 的关联和更新弹窗支持用 Tab、Shift+Tab 或方向键切换按�
 
 ## 连续定位
 
-左右键单击精确跳转。硬解和常规分辨率立即提交。超过 4096 × 2160 像素的软解视频会先等 42 毫秒，以便合并紧接着的第二次按键。此时连续点按不足 230 毫秒会跳过中间预览，按住方向键时仍显示预览。快速点按时按步长累计目标位置。普通视频的关键帧预览间隔至少 120 毫秒，4K、8K 硬解至少 230 毫秒，软解至少 350 毫秒。快速点按结束后约 50 毫秒，且距离最近一次高分辨率预览请求至少 85 毫秒，播放器会在处理完队列里的按键后直接提交精确时间点。实际到达时间取决于关键帧间隔、编码和硬件。没有时长信息时保留逐次相对跳转。
+点按左右键精确跳转，连续点按会累加步长。硬解和常规分辨率的首次单击立即提交。高分辨率软解根据最近的按键节奏合并请求。超过 4096 × 2160 总像素的软解视频，起始合并时间为 88 毫秒，最近 8 秒有连按时可复用上次的节奏。这样能减少重复解码，但 8K 软解单击可能多等一会儿。
+
+关键帧预览间隔通常为 120 毫秒，4K、8K 硬解至少 230 毫秒，软解至少 350 毫秒。高分辨率软解在最后一次点按后按节奏等待 50 至 110 毫秒，其他视频通常等待 50 毫秒。若刚发出高分辨率预览，精确请求和预览至少间隔 85 毫秒。实际等待还受关键帧间隔、编码和硬件影响。没有时长信息时保留逐次相对跳转。
 
 按住方向键时，播放器根据键盘重复事件更新预览。松开后处理完已排队的按键就提交精确定位。在窗口失去焦点等情况下，如果没收到松键事件，最后一次重复输入后约 400 毫秒会自动定位。只提供单次按键事件的系统沿用快速点按策略。
 

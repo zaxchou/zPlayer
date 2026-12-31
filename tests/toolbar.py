@@ -62,6 +62,25 @@ def check(binary, clip, work):
         if previews != 2 or 'Set property: pause' in data:
             raise RuntimeError(f'Unexpected preview count {previews} or accidental pause toggle')
         print('Toolbar stayed paused, two distinct previews, released at 180 s')
+        # Only three different keyframes cover these eight positions.
+        # Wait for each new frame before traversing its already known interval.
+        move(295, 584)
+        x('mousedown', 1)
+        time.sleep(.2)
+        start = log.stat().st_size
+        for pos, frame in [(587, 120), (581, None), (572, None), (565, None),
+                           (640, 140), (629, 130), (624, None), (620, None)]:
+            before = log.stat().st_size
+            move(pos, 584)
+            if frame:
+                wait(f'playback restart complete @ {frame}[.]0', before)
+        release = log.stat().st_size
+        x('mouseup', 1)
+        match = wait(r'playback restart complete @ ([0-9.]+)', release)
+        count = log.read_bytes()[start:release].count(b'absolute-percent+keyframes')
+        if count != 3 or abs(float(match[1]) - 240 * 580 / 1020) > .05:
+            raise RuntimeError(f'Drag emitted {count} previews and landed at {match[1]}')
+        print('Eight pointer positions, three keyframes, exact release at', match[1])
         # A 770x540 window maps to 856x600 logical units. The speed menu
         # is right-aligned here. Its second row, second column is 1.5x.
         x('windowsize', win, 770, 540)

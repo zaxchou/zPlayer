@@ -704,8 +704,7 @@ impl Ui {
                     self.pointer(m);
                     let now = Instant::now();
                     if let Some(percent) = self.drag_preview(now) {
-                        let _ =
-                            m.cmd(&["seek", &percent.to_string(), "absolute-percent+keyframes"]);
+                        let _ = self.seeks.drag(m, percent);
                     }
                     return Ok(());
                 }

@@ -15,8 +15,67 @@ enum Mode {
     Preview,
 }
 
+// Only learn from completed, paused keyframe requests. No file scan or
+// background work. A match can suppress a preview, never the final seek.
+#[derive(Default)]
+struct Keyframes {
+    ranges: Vec<(f64, f64)>,
+    shown: Option<f64>,
+    pending: Option<f64>,
+    ambiguous: bool,
+}
+
+impl Keyframes {
+    fn request(&mut self, target: f64, paused: bool) -> bool {
+        if paused
+            && self.shown.is_some_and(|shown| {
+                self.ranges
+                    .iter()
+                    .any(|&(start, end)| shown == start && (start..=end).contains(&target))
+            })
+        {
+            return false;
+        }
+        self.shown = None;
+        // Multiple outstanding requests cannot be paired with a restart.
+        self.ambiguous |= self.pending.is_some() || !paused;
+        self.pending = if !self.ambiguous && target.is_finite() && target >= 0. {
+            Some(target)
+        } else {
+            None
+        };
+        true
+    }
+
+    fn landed(&mut self, pos: impl FnOnce() -> f64) {
+        let Some(target) = self.pending.take() else {
+            return;
+        };
+        let frame = pos();
+        if frame < 0. || !(0. ..=30.).contains(&(target - frame)) {
+            return;
+        }
+        self.shown = Some(frame);
+        if let Some((_, end)) = self.ranges.iter_mut().find(|e| e.0 == frame) {
+            *end = end.max(target);
+        } else {
+            if self.ranges.len() == 32 {
+                self.ranges.remove(0);
+            }
+            self.ranges.push((frame, target));
+        }
+    }
+
+    fn invalidate(&mut self) {
+        self.pending = None;
+        self.ambiguous = false;
+        self.shown = None;
+    }
+}
+
 #[derive(Default)]
 pub struct Seeks {
+    frames: Keyframes,
     target: f64,
     awaiting: bool,
     held: bool,
@@ -53,6 +112,10 @@ impl Seeks {
 
     pub fn clear(&mut self) {
         *self = Self {
+            frames: Keyframes {
+                ranges: std::mem::take(&mut self.frames.ranges),
+                ..Default::default()
+            },
             large: self.large,
             software_uhd: self.software_uhd,
             defer_first: self.defer_first,
@@ -182,6 +245,15 @@ impl Seeks {
         None
     }
 
+    pub fn drag(&mut self, m: &Mpv, percent: f64) -> Result<(), String> {
+        let seconds = m.controls.duration * percent / 100.;
+        if self.frames.request(seconds, m.controls.paused) {
+            m.cmd(&["seek", &percent.to_string(), "absolute-percent+keyframes"])
+                .inspect_err(|_| self.frames.invalidate())?;
+        }
+        Ok(())
+    }
+
     pub fn step(&mut self, m: &Mpv, seconds: i32) -> Result<(), String> {
         let duration = m.controls.duration;
         if !duration.is_finite() || duration <= 0. {
@@ -190,9 +262,15 @@ impl Seeks {
         }
         if let Some(mode) = self.push(Instant::now(), seconds, duration, || m.time_pos()) {
             match mode {
-                Mode::Exact => m.seek_exact(self.target).inspect_err(|_| self.clear())?,
+                Mode::Exact => {
+                    self.frames.invalidate();
+                    m.seek_exact(self.target).inspect_err(|_| self.clear())?;
+                }
                 Mode::Preview => {
-                    m.cmd(&["seek", &self.target.to_string(), "absolute+keyframes"])?
+                    if self.frames.request(self.target, m.controls.paused) {
+                        m.cmd(&["seek", &self.target.to_string(), "absolute+keyframes"])
+                            .inspect_err(|_| self.frames.invalidate())?;
+                    }
                 }
             }
         }
@@ -211,7 +289,9 @@ impl Seeks {
     pub fn restarted(&mut self, position: impl FnOnce() -> f64) {
         // A preview or a superseded exact seek can finish after the next
         // command was submitted. Only release the anchor at the final target.
-        if self.awaiting && self.due.is_none() && (position() - self.target).abs() < 0.5 {
+        if self.frames.pending.is_some() {
+            self.frames.landed(position);
+        } else if self.awaiting && self.due.is_none() && (position() - self.target).abs() < 0.5 {
             self.awaiting = false;
         }
     }
@@ -220,6 +300,7 @@ impl Seeks {
         if self.due.take().is_none() {
             return false;
         }
+        self.frames.invalidate();
         self.held = false;
         self.last = Some(now);
         self.awaiting = true;
@@ -238,6 +319,47 @@ impl Seeks {
 mod tests {
     use super::*;
 
+    #[test]
+    fn paused_keyframes_are_bounded_and_never_replace_the_final_seek() {
+        let mut s = Seeks::default();
+        let f = &mut s.frames;
+        assert!(f.request(49., true));
+        f.landed(|| 40.);
+        assert!(!f.request(41., true));
+        assert!(f.request(39., true));
+        f.landed(|| 30.);
+        assert!(f.request(43., true));
+        f.landed(|| 40.);
+        assert!(!f.request(48., true));
+        assert!(f.request(48., false));
+        f.landed(|| panic!());
+        f.invalidate(); // pause starts a fresh gesture
+        for i in 0..100 {
+            let n = f64::from(i + 100);
+            assert!(f.request(n + 0.5, true));
+            f.landed(|| n);
+        }
+        assert_eq!(f.ranges.len(), 32);
+        s.due = Some(Instant::now());
+        s.target = 199.25;
+        assert!(s.finish(Instant::now()));
+        assert_eq!(s.target, 199.25);
+        assert!(s.frames.request(199.25, true));
+        s.clear();
+        s.restarted(|| panic!());
+    }
+    #[test]
+    fn reject_unpaired_and_invalid_preview_points() {
+        let mut f = Keyframes::default();
+        for bad in [f64::NAN, -1., 15., f64::INFINITY] {
+            assert!(f.request(10., true));
+            f.landed(|| bad);
+        }
+        assert!(f.request(10., true));
+        assert!(f.request(11., true));
+        f.landed(|| panic!());
+        assert!(f.ranges.is_empty());
+    }
     #[test]
     fn immediate_exit_keeps_the_last_request_only_until_it_lands() {
         let mut seeks = Seeks::default();

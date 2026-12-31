@@ -151,6 +151,12 @@ pub fn tune_decoder(m: &Mpv, _opts: &Options) -> f64 {
     // Reuse metadata and the playback rate for both paths. Set both policies
     // before opening the decoder so a fallback never inherits the GPU limit.
     let video = m.video_hint();
+    // mpv creates the audio-only window before notifying FILE_LOADED.
+    // Request it while on_preloaded still holds the core, otherwise audio
+    // may reach PLAYBACK_RESTART before a current-vo exists.
+    if video.is_none() && _opts.file.is_some() && !_opts.probe && !_opts.headless {
+        let _ = m.cmd(&["set", "force-window", "yes"]);
+    }
     let speed = if video.is_some() {
         m.number("speed")
     } else {

@@ -138,11 +138,28 @@ impl Node {
         if !matches {
             return None;
         }
-        let label = title.or(lang).or(codec).unwrap_or_default();
-        // The menu shows at most 13 characters. Bound cached metadata
-        // even if a file contains a very large track title.
-        let prefix = &label[..label.len().min(13 * 4)];
-        Some((id?, String::from_utf8_lossy(prefix).into_owned()))
+        let primary = title.or(lang).or(codec).unwrap_or_default();
+        // Include language next to the title, or codec for untitled audio.
+        // Bound both fields before conversion, regardless of metadata size.
+        let detail = if title.is_some() {
+            lang
+        } else if kind == b"audio" {
+            codec
+        } else {
+            None
+        };
+        let prefix = |value: &[u8], n: usize| -> String {
+            String::from_utf8_lossy(&value[..value.len().min(n * 4)])
+                .chars()
+                .take(n)
+                .collect()
+        };
+        let label = if let Some(extra) = detail.filter(|d| *d != primary) {
+            format!("{} · {}", prefix(extra, 5), prefix(primary, 10))
+        } else {
+            prefix(primary, 13)
+        };
+        Some((id?, label))
     }
 
     fn video(&self) -> Option<VideoHint> {
@@ -729,7 +746,7 @@ mod tests {
     }
 
     #[test]
-    fn menu_tracks_filter_kind_and_prefer_title_over_language_and_codec() {
+    fn menu_tracks_filter_kind_and_disambiguate_audio_languages() {
         let text = |s: &CStr| Node {
             format: STRING,
             value: Value { string: s.as_ptr() },
@@ -758,9 +775,9 @@ mod tests {
             assert_eq!(track.track_label(b"sub"), None);
             track.track_label(b"audio")
         };
-        assert_eq!(read(&values), Some((3, "中文".into())));
+        assert_eq!(read(&values), Some((3, "zh · 中文".into())));
         values[4] = text(c"");
-        assert_eq!(read(&values), Some((3, "zh".into())));
+        assert_eq!(read(&values), Some((3, "aac · zh".into())));
         assert_eq!(read(&values[..3]), Some((3, "aac".into())));
         assert_eq!(read(&values[..1]), None);
     }

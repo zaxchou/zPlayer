@@ -23,7 +23,7 @@ pid=$!
 win=$(timeout 10s xdotool search --sync --onlyvisible --pid "$pid" |head -1)
 xdotool windowfocus "$win"
 sleep .5
-xdotool key --delay 230 space v v j j v
+xdotool key --delay 230 space v v j j v a
 sleep .4
 xdotool key q
 wait "$pid"
@@ -32,4 +32,6 @@ pid=
 test "$(grep -c 'command: cycle,.*name="sub-visibility"' "$ZPLAYER_LOG")" = 2
 test "$(grep -c 'command: cycle,.*name="sid"' "$ZPLAYER_LOG")" = 3
 grep -q 'Set property: sub-visibility=yes -> 1' "$ZPLAYER_LOG"
+grep -q 'command: cycle,.*name="aid"' "$ZPLAYER_LOG"
+grep -q 'Set property: aid -> 1' "$ZPLAYER_LOG"
 echo 'Subtitle visibility, cycle to off and restore passed'

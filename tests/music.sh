@@ -29,6 +29,9 @@ wait_for() {
     exit 1
 }
 wait_for 'audio=playing, video=eof' 1
+# The audio window request must precede playback restart, even with a fast sink.
+awk '/Set property: force-window=yes -> 1/ { requested=1 }
+     /playback restart complete/ { exit !requested }' "$log"
 win=$(timeout 8s xdotool search --sync --onlyvisible --pid "$pid" |head -1)
 xdotool windowfocus "$win" windowsize "$win" 1100 680 key space
 wait_for 'pause -> 1' 1

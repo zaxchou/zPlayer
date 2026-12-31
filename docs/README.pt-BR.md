@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Rápido, leve e bonito.** Um reprodutor para Windows feito em Rust. O vídeo de teste começou em **0,3 s**. Instalador x64 de cerca de **13 MB** e temas claro e escuro. <sup>[↗ 1.3.0](benchmarks/1.3.0.md)</sup>
+**Rápido, leve e bonito.** Um reprodutor para Windows feito em Rust. O vídeo de teste começou em **0,25 s**. Instalador x64 de cerca de **13 MB** e temas claro e escuro. <sup>[↗ 1.4.0](benchmarks/1.4.0.md)</sup>
 
 Avance ou volte com uma mão. Segure ← ou → para visualizar e solte para ir ao ponto exato. F3 oculta a barra automaticamente e deixa as legendas visíveis.
 
-[Baixar versão estável 1.3.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Histórico](../CHANGELOG.md)　·　[Metodologia](benchmarks/1.3.0.md)　·　[Relatar problema](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Baixar versão estável 1.4.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Histórico](../CHANGELOG.md)　·　[Metodologia](benchmarks/1.4.0.md)　·　[Relatar problema](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　**Português (Brasil)**　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@ Avance ou volte com uma mão. Segure ← ou → para visualizar e solte para ir 
 
 ## Escolha o pacote
 
-| 1.3.0 | Instalador | Portátil |
+| 1.4.0 | Instalador | Portátil |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zplayer_1.3.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zplayer_1.3.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zplayer_1.4.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zplayer_1.4.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/SHA256SUMS.txt)
 
 No Windows, instale na sua conta ou extraia todo o ZIP. Abra `zPlayer.exe` com `libmpv-2.dll` na mesma pasta. Após atualizar, pressione **F2** e escolha **Add or repair** (**Sim** na versão 0.8.2). Nos aplicativos padrão do Windows, defina os players de música e de vídeo separadamente. Os arquivos do Windows não são assinados. Confira os hashes.
 
@@ -31,7 +31,7 @@ Em F4, desative a limpeza da lista ao sair para salvar os caminhos locais e rest
 Recomendamos Debian 12 ou Ubuntu 24.04 ou posterior. Para ARM64, troque amd64 por arm64. A versão portátil exige libmpv2 e Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.3.0_amd64.deb
+sudo apt install ./zplayer_1.4.0_amd64.deb
 ```
 
 No Windows, atualizações estáveis são baixadas do GitHub e verificadas em segundo plano. F5 confirma a instalação. Desative o download automático com F4.
@@ -40,13 +40,15 @@ Interface em inglês, chinês simplificado e chinês tradicional. Os pacotes ARM
 
 ## Comparação no Windows
 
-**Tempo até a primeira imagem** · **[1.3.0 · Resultados](benchmarks/1.3.0.md)**
+**Tempo até a primeira imagem** · **[1.4.0 · Resultados](benchmarks/1.4.0.md)**
+
+Em duas máquinas virtuais Windows, o tempo de abertura do vídeo 1080p sem áudio caiu cerca de 39% após o aquecimento em relação à versão 1.3.0. Não houve ganho com o cache vazio. A tabela mostra outro teste.
 
 | Windows x64 | Tamanho do instalador | Com áudio | Sem áudio |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.3.0** | **13.0 MB** | **348.5 ms** | **258.5 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1081 ms |
-| VLC 3.0.24 | 46.3 MB | 623.5 ms | 434.5 ms |
+| **zPlayer 1.4.0** | **13.0 MB** | **226 ms** | **249.5 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1637.5 ms |
+| VLC 3.0.24 | 46.3 MB | 573 ms | 763.5 ms |
 
 <details>
 <summary>0.8.0 · 1080p</summary>

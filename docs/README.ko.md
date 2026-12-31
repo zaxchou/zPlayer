@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**빠르고 가볍고 아름답게.** Rust로 만든 Windows 동영상 플레이어입니다. 테스트 영상 재생까지 약 **0.3초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다. <sup>[↗ 1.3.0](benchmarks/1.3.0.md)</sup>
+**빠르고 가볍고 아름답게.** Rust로 만든 Windows 동영상 플레이어입니다. 테스트 영상 재생까지 약 **0.25초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다. <sup>[↗ 1.4.0](benchmarks/1.4.0.md)</sup>
 
 한 손으로 ← 또는 → 키를 길게 눌러 미리 보고 손을 떼면 정확한 위치로 이동합니다. F3으로 도구 모음을 자동으로 숨겨 자막을 가리지 않게 하세요.
 
-[안정 버전 다운로드 1.3.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[변경 기록](../CHANGELOG.md)　·　[측정 방법](benchmarks/1.3.0.md)　·　[문제 신고](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[안정 버전 다운로드 1.4.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[변경 기록](../CHANGELOG.md)　·　[측정 방법](benchmarks/1.4.0.md)　·　[문제 신고](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　**한국어** <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@
 
 ## 다운로드 선택
 
-| 1.3.0 | 설치형 | 무설치형 |
+| 1.4.0 | 설치형 | 무설치형 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zplayer_1.3.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zplayer_1.3.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zplayer_1.4.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zplayer_1.4.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/SHA256SUMS.txt)
 
 Windows에서는 현재 사용자용으로 설치하거나 ZIP 전체를 풀고 `libmpv-2.dll`과 같은 폴더의 `zPlayer.exe`를 실행합니다. 업데이트 후 **F2**를 누르고 **Add or repair**(0.8.2에서는 **예**)를 선택한 다음 Windows 기본 앱에서 음악과 동영상 플레이어를 각각 지정하세요. Windows 파일은 서명되지 않았으므로 체크섬을 확인하세요.
 
@@ -31,7 +31,7 @@ F4에서 종료 시 목록 지우기를 끄면 로컬 파일 경로가 저장되
 Debian 12 또는 Ubuntu 24.04 이상을 권장합니다. ARM64에서는 아래 amd64를 arm64로 바꾸세요. 무설치형에는 libmpv2와 Zenity가 필요합니다.
 
 ```sh
-sudo apt install ./zplayer_1.3.0_amd64.deb
+sudo apt install ./zplayer_1.4.0_amd64.deb
 ```
 
 Windows에서 GitHub의 안정 버전을 백그라운드로 받아 검증합니다. F5로 설치를 승인합니다. F4에서 자동 다운로드를 끌 수 있습니다.
@@ -40,13 +40,15 @@ Windows에서 GitHub의 안정 버전을 백그라운드로 받아 검증합니�
 
 ## Windows 플레이어 비교
 
-**시작부터 첫 화면까지** · **[1.3.0 · 측정 결과](benchmarks/1.3.0.md)**
+**시작부터 첫 화면까지** · **[1.4.0 · 측정 결과](benchmarks/1.4.0.md)**
+
+Windows 가상 머신 두 대에서 예열 후 오디오 트랙이 없는 1080p 영상의 시작 시간이 1.3.0보다 약 39% 줄었습니다. 캐시가 비어 있으면 빨라지지 않았습니다. 아래 표는 별도 비교입니다.
 
 | Windows x64 | 설치 파일 크기 | 오디오 포함 | 영상만 |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.3.0** | **13.0 MB** | **348.5 ms** | **258.5 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1081 ms |
-| VLC 3.0.24 | 46.3 MB | 623.5 ms | 434.5 ms |
+| **zPlayer 1.4.0** | **13.0 MB** | **226 ms** | **249.5 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1637.5 ms |
+| VLC 3.0.24 | 46.3 MB | 573 ms | 763.5 ms |
 
 <details>
 <summary>0.8.0 · 1080p</summary>

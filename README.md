@@ -4,17 +4,17 @@
 
 **zPlayer · 用 Rust 和 libmpv 打造的开源影音播放器**
 
-**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
+**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 
-| 快 · 约 0.3 秒看到画面 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
+| 快 · 约 0.25 秒看到画面 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
 | :---: | :---: | :---: |
-| 同一段无音轨视频，zPlayer 用了约 0.26 秒，PotPlayer 用了约 1.08 秒。 | Windows 安装包约为 PotPlayer 的四分之一，已包含解码库。 | [浅色](docs/brand/prefs-light.png)与[深色](docs/brand/queue-dark.png)一键切换。 |
+| 同一段无音轨视频，zPlayer 用了约 0.25 秒，PotPlayer 用了约 1.64 秒。 | Windows 安装包约为 PotPlayer 的四分之一，已包含解码库。 | [浅色](docs/brand/prefs-light.png)与[深色](docs/brand/queue-dark.png)一键切换。 |
 
 **单手快进快退，工具栏不挡字幕。** 点按 ← 或 → 跳一步，按住连续预览，松开精确定位。移动鼠标就能唤回工具栏。
 
-<sub>封面取自 0.8.0，上表为 1.3.0 的 Windows x64 实测数据。测试视频为 1080p，预热后各测 6 次，取中位数，实际速度随电脑和视频而变。</sub>
+<sub>封面取自 0.8.0，上表为 1.4.0 在 Windows x64 虚拟机上的实测数据。测试视频为 1080p，预热后各测 6 次，取中位数，实际速度随电脑和视频而变。</sub>
 
-[下载正式版 1.3.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/1.3.0.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[下载正式版 1.4.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/1.4.0.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 **简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
 [Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)
@@ -23,14 +23,14 @@
 
 ## 选择下载包
 
-| 1.3.0 | 安装版 | 免安装版 |
+| 1.4.0 | 安装版 | 免安装版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zplayer_1.3.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zplayer_1.3.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/zPlayer-1.3.0-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zplayer_1.4.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zplayer_1.4.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/zPlayer-1.4.0-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.3.0/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.0/SHA256SUMS.txt)
 
 Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，双击 `zPlayer.exe`，保留同目录的 `libmpv-2.dll`。Windows 包未签名，请核对校验和。
 
@@ -39,7 +39,7 @@ Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，�
 Linux 推荐 Debian 12 或 Ubuntu 24.04 及以上。使用下方命令安装，ARM64 请将 amd64 改为 arm64。解压版需要系统提供 libmpv2 和 Zenity。
 
 ```sh
-sudo apt install ./zplayer_1.3.0_amd64.deb
+sudo apt install ./zplayer_1.4.0_amd64.deb
 ```
 
 Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 查看版本并选择「安装并重启」。按 F4 可关闭自动下载。
@@ -48,13 +48,15 @@ Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 查看版
 
 ## Windows 播放器横评
 
-**启动到看到画面** · **[1.3.0 · 实测详情](docs/benchmarks/1.3.0.md)**
+**启动到看到画面** · **[1.4.0 · 实测详情](docs/benchmarks/1.4.0.md)**
+
+同机对照 1.3.0，两台 Windows 虚拟机预热后打开无音轨 1080p 视频的等待时间都缩短了约 39%。首次编译着色器时没有提速。下表是单独的横向测试。
 
 | Windows x64 | 安装包大小 | 带音轨 | 无音轨 |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.3.0** | **13.0 MB** | **348.5 ms** | **258.5 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1081 ms |
-| VLC 3.0.24 | 46.3 MB | 623.5 ms | 434.5 ms |
+| **zPlayer 1.4.0** | **13.0 MB** | **226 ms** | **249.5 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1637.5 ms |
+| VLC 3.0.24 | 46.3 MB | 573 ms | 763.5 ms |
 
 <details>
 <summary>0.8.0 · 1080p</summary>
@@ -72,7 +74,7 @@ Windows 可在后台从 GitHub 下载并校验正式版更新，按 F5 查看版
 
 ## 播放与控制
 
-[首页](docs/brand/home.png) · [快捷键](docs/brand/shortcuts.png) · [查看 Windows 硬解状态](docs/guide.md#硬件解码) · [1.2.1 至 1.3.0 的三轮记录](docs/roadmap.md#121-到-130)
+[首页](docs/brand/home.png) · [快捷键](docs/brand/shortcuts.png) · [查看 Windows 硬解状态](docs/guide.md#硬件解码) · [1.4.0 的迭代记录](docs/roadmap-1.4.md)
 
 | 浅色设置 | 深色播放列表 |
 | :---: | :---: |

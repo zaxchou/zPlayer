@@ -319,10 +319,14 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup, _direct: bool) -> Res
     // Demux in parallel with input setup and preference loading. The preloaded
     // hook holds the decoder until file-local options have been applied.
     if let Some(path) = &o.file {
-        m.loadfile(path, false)?;
-        // Keep a successor for auto-advance even if the first file fails.
         if let Some(next) = o.rest.first() {
+            // Keep a successor for auto-advance even if the first file fails.
+            m.loadfile(path, false)?;
             m.loadfile(next, true)?;
+        } else {
+            // Let the client read preferences and resume history while
+            // the core parses the command and starts opening the file.
+            m.open_initial(path)?;
         }
     }
     if !o.probe && o.file.is_none() {

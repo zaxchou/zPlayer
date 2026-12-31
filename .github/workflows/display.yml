@@ -2,8 +2,15 @@ name: Windows display and resource comparison
 on:
   workflow_dispatch:
     inputs:
+      baseline:
+        type: choice
+        description: Pinned Windows build
+        options:
+          - "1.2.0"
+          - "1.2.5"
+        default: "1.2.0"
       seek_only:
-        description: Only test 8K H.264 against 1.2.0 using the supplied clips
+        description: Only test 8K H.264 against the pinned build using the supplied clips
         type: boolean
         default: false
       clips_run:
@@ -17,7 +24,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 18
     env:
-      BASELINE_VERSION: "1.2.0"
+      BASELINE_VERSION: ${{ inputs.baseline }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,8 +36,9 @@ jobs:
           cargo build --locked --release
       - name: Prepare matched x64 builds with the same libmpv
         run: |
+          $expected = if ($env:BASELINE_VERSION -eq "1.2.5") { "050358baad256ecb1629f95cc6138f20a81d0b14d9130c8e53635eef7695d2ce" } else { "928aad82974607968cc21d1732314fa0e7cd3c0fcfaf91a2f6b91bb317d8f5b6" }
           curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v${env:BASELINE_VERSION}/zPlayer-${env:BASELINE_VERSION}-Windows-x64-portable.zip
-          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne '928aad82974607968cc21d1732314fa0e7cd3c0fcfaf91a2f6b91bb317d8f5b6') { throw 'Invalid baseline' }
+          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne $expected) { throw 'Invalid baseline' }
           Expand-Archive baseline.zip baseline
           New-Item -Type Directory candidate
           Copy-Item baseline/zPlayer/libmpv-2.dll candidate

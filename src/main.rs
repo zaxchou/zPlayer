@@ -417,6 +417,7 @@ impl Ui {
                     self.list
                         .edit(m, self.list.pending.unwrap_or(0), playlist::Edit::Play)?;
                 }
+                "page-up" | "page-down" if self.list.open => self.list.page_by(key == "page-down"),
                 "locate-current" => {
                     if self.list.open {
                         self.list.locate_current();

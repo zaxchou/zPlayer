@@ -108,6 +108,7 @@ fn restore_rows(
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Edit {
     Play,
+    PlayNext,
     Earlier,
     Later,
     Remove,
@@ -177,6 +178,17 @@ impl Playlist {
             (self.first + 1).min(self.count.saturating_sub(self.page))
         } else {
             self.first.saturating_sub(1)
+        };
+        self.follow = false;
+    }
+
+    pub fn page_by(&mut self, down: bool) {
+        self.first = if down {
+            self.first
+                .saturating_add(self.page)
+                .min(self.count.saturating_sub(self.page))
+        } else {
+            self.first.saturating_sub(self.page)
         };
         self.follow = false;
     }
@@ -270,6 +282,16 @@ impl Playlist {
             Edit::Play => {
                 m.cmd(&["playlist-play-index", &id])?;
                 m.cmd(&["set", "pause", "no"])
+            }
+            Edit::PlayNext if self.pending.is_none() => {
+                let Some(current) = position(m) else {
+                    return Ok(());
+                };
+                if index == current || index == current + 1 {
+                    return Ok(());
+                }
+                // mpv takes the insertion point in the original order.
+                m.cmd(&["playlist-move", &id, &(current + 1).to_string()])
             }
             Edit::Earlier if index > 0 => m.cmd(&["playlist-move", &id, &(index - 1).to_string()]),
             // mpv inserts before the destination, including the one-past-end sentinel.
@@ -490,6 +512,34 @@ mod tests {
             q.locate_current();
             q.fill_rows(|_| panic!("unnecessary read"));
         }
+    }
+
+    #[test]
+    fn page_steps_in_a_large_playlist_read_only_visible_names() {
+        let mut list = Playlist {
+            count: 100_000,
+            page: 9,
+            current: Some(3),
+            ..Default::default()
+        };
+        list.page_by(true);
+        list.page_by(true);
+        let mut queries = 0;
+        list.fill_rows(|i| {
+            queries += 1;
+            i.to_string()
+        });
+        assert_eq!(queries, 9);
+        assert_eq!(list.names[0], "18");
+        list.page_by(false);
+        assert_eq!(list.first, 9);
+        list.first = 99_990;
+        list.page_by(true);
+        assert_eq!(list.first, 99_991);
+        list.locate_current();
+        assert_eq!(list.first, 0);
+        list.page_by(false);
+        assert_eq!(list.first, 0);
     }
 
     #[test]

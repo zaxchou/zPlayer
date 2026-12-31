@@ -159,3 +159,30 @@ done
 start explicit "$tmp/A.mp4"
 stop
 printf '%s\n' "$tmp/A.mp4" | diff - "$session"
+
+# Play next moves an item from either side of the active file without a reload.
+mv "$tmp/missing.mp4" "$tmp/C 中文.mp4"
+start enqueue "$tmp/B 2.mp4" "$tmp/A.mp4" "$tmp/C 中文.mp4"
+xdotool windowsize --sync "$win" 1100 680 key space l
+wait_for 'drag-and-drop=append'
+sleep .4
+scale=1000
+WIDTH=1100
+row=201
+click 208
+wait_for 'Run command: playlist-move'
+mv "$list" "$list.before-first-move"
+xdotool key ctrl+shift+s
+wait_for '#EXTM3U' "$list"
+printf '%s\n' '#EXTM3U' "$tmp/B 2.mp4" "$tmp/C 中文.mp4" "$tmp/A.mp4" | diff - "$list"
+test "$(grep -c 'Playing: ' "$log")" = 1
+xdotool key Next
+wait_for "Playing: $tmp/C 中文.mp4"
+sleep .4
+row=107
+click 208
+mv "$list" "$list.before-second-move"
+xdotool key ctrl+shift+s
+wait_for '#EXTM3U' "$list"
+printf '%s\n' '#EXTM3U' "$tmp/C 中文.mp4" "$tmp/B 2.mp4" "$tmp/A.mp4" | diff - "$list"
+stop

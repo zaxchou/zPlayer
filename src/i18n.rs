@@ -56,6 +56,7 @@ impl Language {
             "添加到列表" => ("新增到清單", "Add to playlist"),
             "添加" => ("新增", "Add"),
             "保存列表" => ("儲存清單", "Save list"),
+            "接着播放" => ("接著播放", "Play next"),
             "列表已保存" => ("已儲存清單", "Playlist saved"),
             "请保存为 .m3u8" => ("請儲存為 .m3u8", "Use a .m3u8 filename"),
             "无法保存列表" => ("無法儲存清單", "Cannot save playlist"),

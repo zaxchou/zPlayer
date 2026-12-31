@@ -142,6 +142,27 @@ impl Ui {
             } else {
                 name
             };
+            let can_queue = !self.idle && current.is_some_and(|index| i != index && i != index + 1);
+            // Keep the action area reserved even while the pointer is entering.
+            let max_units = if can_queue { 26 } else { 34 };
+            let mut short = String::new();
+            let mut title: &str = title;
+            if rect.has(self.mouse) {
+                let mut units = 0;
+                for (index, ch) in title.char_indices() {
+                    units += if ch.is_ascii_lowercase() && !matches!(ch, 'm' | 'w') {
+                        1
+                    } else {
+                        2
+                    };
+                    if units > max_units {
+                        short.push_str(&title[..index]);
+                        short.push('…');
+                        title = &short;
+                        break;
+                    }
+                }
+            }
             self.left(
                 x + 66,
                 top + 21,
@@ -150,9 +171,24 @@ impl Ui {
                 title,
             );
             self.targets.push((
-                Rect(x + 12, top, width - 150, 43),
+                Rect(x + 12, top, width - if can_queue { 254 } else { 150 }, 43),
                 Action::Item(i, Edit::Play),
             ));
+            if can_queue {
+                let r = Rect(right - 238, top + 4, 100, 35);
+                self.targets.push((r, Action::Item(i, Edit::PlayNext)));
+                if rect.has(self.mouse) {
+                    let hot = r.has(self.mouse);
+                    self.panel(r, 8, if hot { Accent } else { Surface }, 0);
+                    self.label(
+                        r.0 + 50,
+                        top + 21,
+                        18,
+                        if hot { OnAccent } else { Accent },
+                        "接着播放",
+                    );
+                }
+            }
             for (j, (op, icon, visible)) in [
                 (Edit::Earlier, icons::CHEVRON_UP, i > 0),
                 (Edit::Later, icons::CHEVRON_DOWN, i + 1 < n),
@@ -265,6 +301,15 @@ mod tests {
                         ui.mouse = (x + w / 2, y + h / 2);
                         assert_eq!(ui.hit(), Some(action));
                     }
+                }
+                let queued = ui
+                    .targets
+                    .iter()
+                    .find(|(_, a)| *a == Action::Item(0, Edit::PlayNext));
+                assert_eq!(queued.is_some(), !idle);
+                if let Some(&(Rect(x, y, w, h), action)) = queued {
+                    ui.mouse = (x + w / 2, y + h / 2);
+                    assert_eq!(ui.hit(), Some(action));
                 }
                 let &(Rect(x, y, _, _), _) = ui
                     .targets

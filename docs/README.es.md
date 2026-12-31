@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Rápido, ligero y elegante.** Un reproductor para Windows hecho con Rust. El vídeo de prueba empezó en **0,3 s**. Instalador x64 de unos **13 MB** y temas claro y oscuro. <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
+**Rápido, ligero y elegante.** Un reproductor para Windows hecho con Rust. El vídeo de prueba empezó en **0,3 s**. Instalador x64 de unos **13 MB** y temas claro y oscuro. <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
 
 Avanza o retrocede con una mano. Mantén pulsada ← o → para previsualizar y suelta para saltar con precisión. F3 oculta la barra para dejar los subtítulos a la vista.
 
-[Descargar versión estable 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historial](../CHANGELOG.md)　·　[Metodología](benchmarks/windows-players.md)　·　[Informar de un error](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Descargar versión estable 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historial](../CHANGELOG.md)　·　[Metodología](benchmarks/1.2.0.md)　·　[Informar de un error](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　**Español**　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -40,7 +40,16 @@ Interfaz en inglés, chino simplificado y chino tradicional. Las compilaciones c
 
 ## Comparativa en Windows
 
-**Inicio hasta la primera imagen**
+**Inicio hasta la primera imagen** · **[1.2.0 · Resultados](benchmarks/1.2.0.md)**
+
+| Windows x64 | Instalador | Con audio | Sin audio |
+| --- | ---: | ---: | ---: |
+| **zPlayer 1.2.0** | — | **340.5 ms** | **341 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
+| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+
+<details>
+<summary>0.8.0 · 1080p</summary>
 
 | Windows x64 | Instalador | Con audio | Sin audio |
 | --- | ---: | ---: | ---: |
@@ -51,6 +60,7 @@ Interfaz en inglés, chino simplificado y chino tradicional. Las compilaciones c
 Mismo equipo Windows y vídeo 1080p. Tras una prueba de calentamiento por reproductor, se midió la mediana de seis inicios en orden alterno.
 
 [Método y fuentes](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
+</details>
 
 ## Reproducción
 
@@ -62,6 +72,9 @@ Mismo equipo Windows y vídeo 1080p. Tras una prueba de calentamiento por reprod
 | --- | --- |
 | **Ctrl+O** | Abre o arrastra varios vídeos para reproducirlos en orden. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Muestra la lista, añade archivos o exporta a M3U8. |
+| **Ctrl+Shift+L** | Añade los archivos multimedia siguientes de la carpeta en orden natural. |
+| **Ctrl+J · Ctrl+B** | Cambia el segundo subtítulo o el fondo del texto. |
+| **F1 · Tab · F8** | Abre los atajos con F1, cambia de página con Tab y activa el modo mini con F8. |
 | **← → · F3** | Pulsa una vez para saltar con precisión. Mantén pulsado para ver fotogramas clave y suelta para ir al punto exacto. F3 alterna la ocultación de la barra. |
 | **, · . · Home** | Retrocede o avanza un fotograma con la coma y el punto. Inicio vuelve al principio. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ cambia el tamaño de los subtítulos. Ctrl+←/→ ajusta la sincronización. Ctrl+0 restablece ambos ajustes. Solo se aplican al archivo actual. |

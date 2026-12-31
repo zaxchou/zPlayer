@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**빠르고 가볍고 아름답게.** Rust로 만든 Windows 동영상 플레이어입니다. 테스트 영상 재생까지 약 **0.3초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다. <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
+**빠르고 가볍고 아름답게.** Rust로 만든 Windows 동영상 플레이어입니다. 테스트 영상 재생까지 약 **0.3초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다. <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
 
 한 손으로 ← 또는 → 키를 길게 눌러 미리 보고 손을 떼면 정확한 위치로 이동합니다. F3으로 도구 모음을 자동으로 숨겨 자막을 가리지 않게 하세요.
 
-[안정 버전 다운로드 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[변경 기록](../CHANGELOG.md)　·　[측정 방법](benchmarks/windows-players.md)　·　[문제 신고](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[안정 버전 다운로드 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[변경 기록](../CHANGELOG.md)　·　[측정 방법](benchmarks/1.2.0.md)　·　[문제 신고](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　**한국어** <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -40,7 +40,16 @@ Windows에서 GitHub의 안정 버전을 백그라운드로 받아 검증합니�
 
 ## Windows 플레이어 비교
 
-**시작부터 첫 화면까지**
+**시작부터 첫 화면까지** · **[1.2.0 · 측정 결과](benchmarks/1.2.0.md)**
+
+| Windows x64 | 설치 파일 크기 | 오디오 포함 | 영상만 |
+| --- | ---: | ---: | ---: |
+| **zPlayer 1.2.0** | — | **340.5 ms** | **341 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
+| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+
+<details>
+<summary>0.8.0 · 1080p</summary>
 
 | Windows x64 | 설치 파일 크기 | 오디오 포함 | 영상만 |
 | --- | ---: | ---: | ---: |
@@ -51,6 +60,7 @@ Windows에서 GitHub의 안정 버전을 백그라운드로 받아 검증합니�
 같은 Windows PC와 1080p 영상을 사용했습니다. 각 프로그램을 한 번씩 미리 실행한 후 순서를 바꿔 6회씩 측정한 중앙값입니다.
 
 [측정 방법과 출처](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
+</details>
 
 ## 재생 방법
 
@@ -62,6 +72,9 @@ Windows에서 GitHub의 안정 버전을 백그라운드로 받아 검증합니�
 | --- | --- |
 | **Ctrl+O** | 동영상을 열거나 끌어 놓습니다. 여러 개를 선택하면 순서대로 재생합니다. |
 | **L · Ctrl+L · Ctrl+Shift+S** | 목록 열기, 파일 추가, M3U8 저장. |
+| **Ctrl+Shift+L** | 같은 폴더의 나머지 미디어를 자연 정렬 순서로 추가합니다. |
+| **Ctrl+J · Ctrl+B** | 두 번째 자막을 바꾸거나 자막 배경을 켜고 끕니다. |
+| **F1 · Tab · F8** | F1로 단축키를 열고 Tab으로 페이지를 넘기세요. F8로 미니 모드를 전환합니다. |
 | **← → · F3** | 한 번 누르면 정확히 이동합니다. 길게 누르면 키 프레임을 미리 보고 놓으면 목표 지점으로 이동합니다. F3로 조작 막대 자동 숨김을 전환합니다. |
 | **, · . · Home** | 쉼표와 마침표로 한 프레임씩 뒤로 또는 앞으로 이동합니다. Home을 누르면 처음으로 돌아갑니다. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓로 자막 크기를, Ctrl+←/→로 표시 시간을 조절합니다. Ctrl+0으로 둘 다 초기화합니다. 현재 파일에만 적용됩니다. |

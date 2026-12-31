@@ -110,16 +110,16 @@
 
 | 版本 | 第一轮 | 第二轮 | 第三轮 |
 | --- | --- | --- | --- |
-| 1.1.1 | 启动链路分析 | 首帧前并行工作 | 首次与预热启动 |
-| 1.1.2 | D3D11VA 直接采样 | 显存与队列 | Intel、AMD、NVIDIA 兼容性 |
-| 1.1.3 | 关键帧索引 | 4K、8K 连跳 | 精确定位与拖动 |
-| 1.1.4 | CPU 唤醒 | 内存与显存回收 | 长时播放 |
-| 1.1.5 | Fluent 首页 | 播放控制栏 | 动效与视觉统一 |
-| 1.1.6 | 无边框与标题栏 | 全屏与多屏 | 迷你模式与置顶 |
-| 1.1.7 | 字幕匹配 | 样式与双字幕 | 编码与时间轴 |
-| 1.1.8 | 音乐界面 | 列表增强 | 文件夹连续播放 |
-| 1.1.9 | Rust 体积 | libmpv 依赖评估 | 安装与更新 |
-| 1.2.0 | 全功能回归 | 播放器横评 | GitHub 发布与验收 |
+| [1.1.1](https://github.com/zaxchou/zPlayer/releases/tag/v1.1.1) | 启动链路分析 | 首帧前并行工作 | 首次与预热启动 |
+| [1.1.2](https://github.com/zaxchou/zPlayer/releases/tag/v1.1.2) | D3D11VA 直接采样 | 显存与队列 | Intel、AMD、NVIDIA 兼容性 |
+| [1.1.3](https://github.com/zaxchou/zPlayer/releases/tag/v1.1.3) | 关键帧索引 | 4K、8K 连跳 | 精确定位与拖动 |
+| [1.1.4](https://github.com/zaxchou/zPlayer/releases/tag/v1.1.4) | CPU 唤醒 | 内存与显存回收 | 长时播放 |
+| [1.1.5](https://github.com/zaxchou/zPlayer/releases/tag/v1.1.5) | Fluent 首页 | 播放控制栏 | 动效与视觉统一 |
+| [1.1.6](https://github.com/zaxchou/zPlayer/releases/tag/v1.1.6) | 无边框与标题栏 | 全屏与多屏 | 迷你模式与置顶 |
+| [1.1.7](https://github.com/zaxchou/zPlayer/releases/tag/v1.1.7) | 字幕匹配 | 样式与双字幕 | 编码与时间轴 |
+| [1.1.8](https://github.com/zaxchou/zPlayer/releases/tag/v1.1.8) | 音乐界面 | 列表增强 | 文件夹连续播放 |
+| [1.1.9](https://github.com/zaxchou/zPlayer/releases/tag/v1.1.9) | Rust 体积 | libmpv 依赖评估 | 安装与更新 |
+| [1.2.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.2.0) | 全功能回归 | 播放器横评 | GitHub 发布与验收 |
 
 ### 1.1.1
 
@@ -179,6 +179,7 @@
 
 1. **全功能回归**　F1 改为常用和更多两页，支持鼠标与 Tab。核对三种语言的 640×360 小窗，89 项单测和 10 组桌面回归通过。双字幕和底色跨文件复位，八次拖动合并为三次预览，松手到 136.467 秒。Windows 测试补充已置顶时进出迷你窗。
 2. **Windows 同机横评**　无音轨 1080p 预热后开播中位数为 zPlayer 341、VLC 614.5、PotPlayer 1487 毫秒。两次独立对照 1.1.0，144 个落点均在 40 毫秒内。8K H.264 软解单次定位慢约 2%，HEVC 略快，播放 CPU 无一致改善。见[全部结果](benchmarks/1.2.0.md)。
+3. **发布与升级验收**　核对前九版 90 个文件的 SHA-256、标签、三轮记录与成品复测。更新 13 种语言的下载页、快捷键和英文截图。加入从 1.1.9 升级并保留本地列表的测试。Linux 下载超时可改用 Ubuntu 签名源，正常及两种超时分支均已模拟检查。
 
 ## 如何核验
 

@@ -108,6 +108,7 @@ try {
         $baselines = [ordered]@{
             '0.8.4' = '88f18d1e1a438c4c357782c3fbc5f1296d9f82bfa45a70788f6633bfcb761aa3'
             '1.0.9' = 'cc26bd3314fafd186e9ebfdeca9e9cf254eb341bb4b7ee70508dcda47c727866'
+            '1.1.9' = '41f138a78b5c171bf5d233acdd225e4cbb40b5587ecb5d449cc5f75401daec1e'
         }
         foreach ($priorVersion in $baselines.Keys) {
             if ([version]$priorVersion -ge [version]$ver) { continue }

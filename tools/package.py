@@ -114,7 +114,6 @@ def build(exe, archive, dest, arch, seven_zip, makensis, legacy):
             files.extend(p for p in (ROOT / name).rglob('*') if '__pycache__' not in p.parts)
         pack_tree(stage / 'source.zip', ROOT, files)
         guide = (ROOT / 'docs/guide.md').read_text(encoding='utf-8')
-        guide = guide.replace('[快捷键面板](keys.png)', '快捷键面板')
         home = (ROOT / 'README.md').read_text(encoding='utf-8')
         (stage / 'README.md').write_text(guide + '\n' + home[home.index('## 参考与许可'):], encoding='utf-8')
         pack_portable(portable, stage, seven_zip)

@@ -4,11 +4,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**سريع وخفيف وأنيق.** مشغّل فيديو لنظام Windows مبني بلغة Rust. بدأ تشغيل مقطع الاختبار خلال **0.3 ثانية**. حجم مثبّت x64 نحو **13 ميغابايت** مع مظهرين فاتح وداكن. <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
+**سريع وخفيف وأنيق.** مشغّل فيديو لنظام Windows مبني بلغة Rust. بدأ تشغيل مقطع الاختبار خلال **0.3 ثانية**. حجم مثبّت x64 نحو **13 ميغابايت** مع مظهرين فاتح وداكن. <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
 
 تنقّل بيد واحدة. اضغط مطولًا على ← أو → للمعاينة ثم اترك المفتاح للانتقال بدقة. يتيح F3 إخفاء الشريط تلقائيًا لتظل الترجمة ظاهرة.
 
-[تنزيل الإصدار المستقر 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[سجل التغييرات](../CHANGELOG.md)　·　[منهجية القياس](benchmarks/windows-players.md)　·　[الإبلاغ عن مشكلة](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[تنزيل الإصدار المستقر 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[سجل التغييرات](../CHANGELOG.md)　·　[منهجية القياس](benchmarks/1.2.0.md)　·　[الإبلاغ عن مشكلة](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　**العربية**
@@ -42,7 +42,16 @@ sudo apt install ./zplayer_1.1.9_amd64.deb
 
 ## مقارنة مشغلات Windows
 
-**الوقت حتى ظهور الصورة**
+**الوقت حتى ظهور الصورة** · **[1.2.0 · نتائج الاختبار](benchmarks/1.2.0.md)**
+
+| Windows x64 | حجم المثبّت | مع مسار صوتي | بدون مسار صوتي |
+| --- | ---: | ---: | ---: |
+| **zPlayer 1.2.0** | — | **340.5 ms** | **341 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
+| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+
+<details>
+<summary>0.8.0 · 1080p</summary>
 
 | Windows x64 | حجم المثبّت | مع مسار صوتي | بدون مسار صوتي |
 | --- | ---: | ---: | ---: |
@@ -53,6 +62,7 @@ sudo apt install ./zplayer_1.1.9_amd64.deb
 جهاز Windows نفسه ومقطع الفيديو نفسه بدقة 1080p. شُغّل كل برنامج مرة للتهيئة ثم قيس وسيط ست محاولات بترتيب متغيّر.
 
 [المنهجية والمصادر](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
+</details>
 
 ## التشغيل
 
@@ -64,6 +74,9 @@ sudo apt install ./zplayer_1.1.9_amd64.deb
 | --- | --- |
 | **Ctrl+O** | افتح مقاطع الفيديو أو اسحبها لتشغيلها بالترتيب. |
 | **L · Ctrl+L · Ctrl+Shift+S** | اعرض القائمة أو أضف ملفات أو احفظها بصيغة M3U8. |
+| **Ctrl+Shift+L** | أضف ملفات الوسائط التالية في المجلد بالترتيب الطبيعي. |
+| **Ctrl+J · Ctrl+B** | بدّل الترجمة الثانية أو أظهر خلفية النص وأخفها. |
+| **F1 · Tab · F8** | افتح الاختصارات باستخدام F1 وتنقّل بين الصفحتين باستخدام Tab وبدّل الوضع المصغّر باستخدام F8. |
 | **← → · F3** | اضغط مرة للانتقال الدقيق. استمر بالضغط لمعاينة الإطارات الرئيسية ثم أفلت للوصول إلى الموضع المطلوب. يبدّل F3 إخفاء الشريط تلقائيًا. |
 | **, · . · Home** | استخدم الفاصلة والنقطة للرجوع أو التقدم إطارًا واحدًا. يعيدك Home إلى البداية. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | يغيّر Ctrl+↑/↓ حجم الترجمة ويضبط Ctrl+←/→ توقيتها. يعيد Ctrl+0 الإعدادين إلى قيمتيهما الأصليتين. تسري التغييرات على الملف الحالي فقط. |

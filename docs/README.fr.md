@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Rapide, léger et élégant.** Un lecteur Windows écrit en Rust. La vidéo de test a démarré en **0,3 s**. Environ **13 Mo** pour l’installateur x64, avec un thème clair et un thème sombre. <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
+**Rapide, léger et élégant.** Un lecteur Windows écrit en Rust. La vidéo de test a démarré en **0,3 s**. Environ **13 Mo** pour l’installateur x64, avec un thème clair et un thème sombre. <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
 
 Gardez ← ou → enfoncée d’une main pour prévisualiser, puis relâchez pour viser précisément. F3 masque automatiquement la barre pour laisser les sous-titres visibles.
 
-[Version stable 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historique](../CHANGELOG.md)　·　[Protocole](benchmarks/windows-players.md)　·　[Signaler un problème](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Version stable 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historique](../CHANGELOG.md)　·　[Protocole](benchmarks/1.2.0.md)　·　[Signaler un problème](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 **Français**　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -40,7 +40,16 @@ Interface en anglais, chinois simplifié et chinois traditionnel. Les paquets AR
 
 ## Comparaison sous Windows
 
-**Délai avant la première image**
+**Délai avant la première image** · **[1.2.0 · Résultats](benchmarks/1.2.0.md)**
+
+| Windows x64 | Taille de l’installateur | Avec piste audio | Sans piste audio |
+| --- | ---: | ---: | ---: |
+| **zPlayer 1.2.0** | — | **340.5 ms** | **341 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
+| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+
+<details>
+<summary>0.8.0 · 1080p</summary>
 
 | Windows x64 | Taille de l’installateur | Avec piste audio | Sans piste audio |
 | --- | ---: | ---: | ---: |
@@ -51,6 +60,7 @@ Interface en anglais, chinois simplifié et chinois traditionnel. Les paquets AR
 Même PC Windows et même vidéo 1080p. Après un essai par lecteur, médiane de six démarrages dans un ordre alterné.
 
 [Méthode et sources](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
+</details>
 
 ## Lecture
 
@@ -62,6 +72,9 @@ Même PC Windows et même vidéo 1080p. Après un essai par lecteur, médiane de
 | --- | --- |
 | **Ctrl+O** | Ouvrir ou déposer des vidéos pour les lire dans l’ordre. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Afficher la liste, ajouter des fichiers ou exporter en M3U8. |
+| **Ctrl+Shift+L** | Ajouter les médias suivants du dossier dans l’ordre naturel. |
+| **Ctrl+J · Ctrl+B** | Changer le deuxième sous-titre ou afficher le fond du texte. |
+| **F1 · Tab · F8** | F1 ouvre les raccourcis, Tab change de page et F8 active ou désactive le mode mini. |
 | **← → · F3** | Appuyer une fois pour un saut précis. Maintenir pour voir les images clés, puis relâcher pour atteindre la cible. F3 active ou désactive le masquage de la barre. |
 | **, · . · Home** | La virgule et le point permettent de reculer ou d’avancer d’une image. Début revient au début du fichier. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ règle la taille des sous-titres et Ctrl+←/→ leur décalage. Ctrl+0 réinitialise les deux réglages. Seul le fichier en cours est concerné. |

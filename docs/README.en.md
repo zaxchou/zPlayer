@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Fast, small and beautifully simple.** A Rust video player for Windows. Our test video started in **0.3 s**. The x64 installer is **about 13 MB**. Choose a light or dark theme. <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
+**Fast, small and beautifully simple.** A Rust video player for Windows. Our test video started in **0.3 s**. The x64 installer is **about 13 MB**. Choose a light or dark theme. <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
 
 Seek with one hand. Hold ← or → to preview, then release for an accurate jump. Use F3 to toggle automatic toolbar hiding and keep subtitles in view.
 
-[Download stable 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/windows-players.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Download stable 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/1.2.0.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　**English**　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -40,7 +40,16 @@ The app supports English, Simplified Chinese and Traditional Chinese. ARM64 pack
 
 ## Windows players compared
 
-**Launch to visible video**
+**Launch to visible video** · **[1.2.0 · Test results](benchmarks/1.2.0.md)**
+
+| Windows x64 | Installer size | With audio | Video only |
+| --- | ---: | ---: | ---: |
+| **zPlayer 1.2.0** | — | **340.5 ms** | **341 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
+| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+
+<details>
+<summary>0.8.0 · 1080p</summary>
 
 | Windows x64 | Installer size | With audio | Video only |
 | --- | ---: | ---: | ---: |
@@ -51,6 +60,7 @@ The app supports English, Simplified Chinese and Traditional Chinese. ARM64 pack
 Each test used one Windows VM and the same 1080p video, with or without an audio track. Medians of six launches per player after warm-up, in balanced order. PotPlayer did not play the audio-track version on the test VM.
 
 [Method and sources](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
+</details>
 
 ## Playback
 
@@ -62,6 +72,9 @@ Each test used one Windows VM and the same 1080p video, with or without an audio
 | --- | --- |
 | **Ctrl+O** | Open or drop videos. Select several to play them in order. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Show the queue, append files or export M3U8. |
+| **Ctrl+Shift+L** | Append the remaining media in this folder in natural order. |
+| **Ctrl+J · Ctrl+B** | Cycle the second subtitle or toggle the text backdrop. |
+| **F1 · Tab · F8** | Open shortcuts with F1, change pages with Tab and toggle mini mode with F8. |
 | **← → · F3** | Tap to seek precisely. Hold to preview keyframes, then release to land on target. F3 toggles automatic toolbar hiding on key presses. |
 | **, · . · Home** | Use comma and period to step back and forward one frame. Home returns to the start. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ resizes subtitles. Ctrl+←/→ adjusts timing. Ctrl+0 resets both. Changes apply only to the current file. |

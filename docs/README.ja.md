@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.3 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
+**速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.3 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
 
 片手で ← または → を長押ししてプレビューし、離すと正確に移動します。F3 で操作バーを自動的に隠せば、字幕が見えます。
 
-[安定版をダウンロード 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/windows-players.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[安定版をダウンロード 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/1.2.0.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　**日本語**　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -40,7 +40,16 @@ Windows では GitHub から安定版をバックグラウンドでダウンロ�
 
 ## Windows プレーヤー比較
 
-**起動から映像表示まで**
+**起動から映像表示まで** · **[1.2.0 · 測定結果](benchmarks/1.2.0.md)**
+
+| Windows x64 | インストーラー容量 | 音声あり | 音声なし |
+| --- | ---: | ---: | ---: |
+| **zPlayer 1.2.0** | — | **340.5 ms** | **341 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
+| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+
+<details>
+<summary>0.8.0 · 1080p</summary>
 
 | Windows x64 | インストーラー容量 | 音声あり | 音声なし |
 | --- | ---: | ---: | ---: |
@@ -51,6 +60,7 @@ Windows では GitHub から安定版をバックグラウンドでダウンロ�
 同じ Windows PC と 1080p 動画を使用。各プレーヤーを一度起動した後、順序を変えながら各 6 回計測した中央値です。
 
 [測定方法と出典](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
+</details>
 
 ## 再生操作
 
@@ -62,6 +72,9 @@ Windows では GitHub から安定版をバックグラウンドでダウンロ�
 | --- | --- |
 | **Ctrl+O** | 動画を開くかドロップします。複数選択すると順番に再生します。 |
 | **L · Ctrl+L · Ctrl+Shift+S** | リストを表示、ファイルを追加、M3U8 に保存します。 |
+| **Ctrl+Shift+L** | 同じフォルダー内の続きのファイルを自然順で追加します。 |
+| **Ctrl+J · Ctrl+B** | 第 2 字幕の切り替えと文字字幕の背景のオン・オフ。 |
+| **F1 · Tab · F8** | F1 で操作一覧を開き、Tab でページを切り替え、F8 でミニモードを切り替えます。 |
 | **← → · F3** | 単押しで正確に移動。長押しでキーフレームをプレビューし、離すと目的の位置に移動します。F3 でバーの自動非表示を切り替えます。 |
 | **, · . · Home** | コンマとピリオドで 1 フレーム戻る、進む操作ができます。Home で先頭に戻ります。 |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ で字幕の大きさ、Ctrl+←/→ でタイミングを調整します。Ctrl+0 で両方をリセットできます。変更は現在のファイルだけに適用されます。 |

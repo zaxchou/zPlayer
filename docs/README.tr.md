@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Hızlı, hafif ve şık.** Rust ile yazılmış bir Windows oynatıcısı. Test videosu **0,3 saniyede** başladı. x64 kurulum dosyası yaklaşık **13 MB**. Açık ve koyu tema seçenekleri var. <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
+**Hızlı, hafif ve şık.** Rust ile yazılmış bir Windows oynatıcısı. Test videosu **0,3 saniyede** başladı. x64 kurulum dosyası yaklaşık **13 MB**. Açık ve koyu tema seçenekleri var. <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
 
 Tek elle ileri geri sarın. Önizleme için ← veya → tuşunu basılı tutun, tam konuma gitmek için bırakın. F3 ile çubuğu otomatik gizleyerek altyazıları görünür tutun.
 
-[Kararlı sürüm 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Değişiklikler](../CHANGELOG.md)　·　[Ölçüm yöntemi](benchmarks/windows-players.md)　·　[Sorun bildir](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Kararlı sürüm 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Değişiklikler](../CHANGELOG.md)　·　[Ölçüm yöntemi](benchmarks/1.2.0.md)　·　[Sorun bildir](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　**Türkçe**　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -40,7 +40,16 @@ Arayüz İngilizce, basitleştirilmiş ve geleneksel Çince sunar. Çapraz derle
 
 ## Windows oynatıcı karşılaştırması
 
-**İlk görüntüye kadar süre**
+**İlk görüntüye kadar süre** · **[1.2.0 · Test sonuçları](benchmarks/1.2.0.md)**
+
+| Windows x64 | Kurulum boyutu | Ses kanallı | Yalnızca video |
+| --- | ---: | ---: | ---: |
+| **zPlayer 1.2.0** | — | **340.5 ms** | **341 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
+| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+
+<details>
+<summary>0.8.0 · 1080p</summary>
 
 | Windows x64 | Kurulum boyutu | Ses kanallı | Yalnızca video |
 | --- | ---: | ---: | ---: |
@@ -51,6 +60,7 @@ Arayüz İngilizce, basitleştirilmiş ve geleneksel Çince sunar. Çapraz derle
 Aynı Windows bilgisayarı ve 1080p video kullanıldı. Her oynatıcı bir kez ısıtıldı, ardından değişen sırayla altı kez çalıştırıldı. Ortanca süreler gösterilmiştir.
 
 [Yöntem ve kaynaklar](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
+</details>
 
 ## Oynatma
 
@@ -62,6 +72,9 @@ Aynı Windows bilgisayarı ve 1080p video kullanıldı. Her oynatıcı bir kez �
 | --- | --- |
 | **Ctrl+O** | Videoları açın veya sırayla oynatmak için sürükleyip bırakın. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Listeyi gösterin, dosya ekleyin veya M3U8 olarak kaydedin. |
+| **Ctrl+Shift+L** | Klasördeki sonraki medya dosyalarını doğal sırayla ekleyin. |
+| **Ctrl+J · Ctrl+B** | İkinci altyazıyı değiştirin veya metin arka planını açıp kapatın. |
+| **F1 · Tab · F8** | F1 ile kısayolları açın, Tab ile sayfa değiştirin ve F8 ile mini modu açıp kapatın. |
 | **← → · F3** | Hassas atlama için bir kez basın. Anahtar kareleri görmek için basılı tutup hedefte bırakın. F3 çubuğun otomatik gizlenmesini açar veya kapatır. |
 | **, · . · Home** | Virgül ve nokta ile bir kare geri veya ileri gidin. Home ile başa dönün. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ altyazı boyutunu, Ctrl+←/→ zamanlamayı ayarlar. Ctrl+0 ikisini de sıfırlar. Ayarlar yalnızca geçerli dosya için kullanılır. |

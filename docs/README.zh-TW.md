@@ -2,11 +2,11 @@
 
 [![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**快、小、美。** 用 Rust 打造的 Windows 影片播放器。測試影片約 **0.3 秒** 開始播放，x64 安裝檔約 **13 MB**。可切換深淺雙主題。 <sup>[↗ 0.8.0](benchmarks/windows-players.md)</sup>
+**快、小、美。** 用 Rust 打造的 Windows 影片播放器。測試影片約 **0.3 秒** 開始播放，x64 安裝檔約 **13 MB**。可切換深淺雙主題。 <sup>[↗ 1.2.0](benchmarks/1.2.0.md)</sup>
 
 單手按住 ← 或 → 連續預覽，放開精確定位。按 F3 切換自動隱藏工具列，字幕不被擋住。
 
-[下載正式版 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[測試方式](benchmarks/windows-players.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[下載正式版 1.1.9](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[測試方式](benchmarks/1.2.0.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　**繁體中文**　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -40,7 +40,16 @@ Windows 可在背景從 GitHub 下載並驗證正式版，按 F5 確認安裝。
 
 ## Windows 播放器實測
 
-**啟動至顯示畫面**
+**啟動至顯示畫面** · **[1.2.0 · 實測詳情](benchmarks/1.2.0.md)**
+
+| Windows x64 | 安裝檔大小 | 有音軌 | 無音軌 |
+| --- | ---: | ---: | ---: |
+| **zPlayer 1.2.0** | — | **340.5 ms** | **341 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1487 ms |
+| VLC 3.0.24 | 46.3 MB | 628 ms | 614.5 ms |
+
+<details>
+<summary>0.8.0 · 1080p</summary>
 
 | Windows x64 | 安裝檔大小 | 有音軌 | 無音軌 |
 | --- | ---: | ---: | ---: |
@@ -51,6 +60,7 @@ Windows 可在背景從 GitHub 下載並驗證正式版，按 F5 確認安裝。
 同一台 Windows 電腦、同一段 1080p 影片。各預熱一次，輪流啟動 6 次，取中位數。
 
 [測試方式與來源](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
+</details>
 
 ## 播放功能
 
@@ -62,6 +72,9 @@ Windows 可在背景從 GitHub 下載並驗證正式版，按 F5 確認安裝。
 | --- | --- |
 | **Ctrl+O** | 開啟或拖入影片。一次選取多部可依序播放。 |
 | **L · Ctrl+L · Ctrl+Shift+S** | 顯示播放清單、加入檔案或匯出 M3U8。 |
+| **Ctrl+Shift+L** | 依自然順序加入同資料夾中的後續影音。 |
+| **Ctrl+J · Ctrl+B** | 切換第二字幕、切換文字字幕底色。 |
+| **F1 · Tab · F8** | 按 F1 查看快捷鍵，Tab 翻頁，F8 切換迷你視窗。 |
 | **← → · F3** | 單按精準跳轉，連按預覽關鍵影格，放開後精準定位。按 F3 切換是否自動隱藏工具列。 |
 | **, · . · Home** | 按逗號或句點逐格後退或前進，按 Home 回到開頭。 |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ 調整字幕大小，Ctrl+←/→ 調整時間，Ctrl+0 重設。只套用至目前的檔案。 |

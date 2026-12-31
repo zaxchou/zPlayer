@@ -186,6 +186,7 @@ pub struct Ui {
     track_menu: Option<TrackMenu>,
     pixels: (f64, f64),
     pointer_pixels: (f64, f64),
+    painted_scale: f64,
 }
 
 enum ClockMode {
@@ -309,8 +310,8 @@ impl Ui {
         }
         let (x, y) = self.pointer_pixels;
         self.mouse = (
-            (x * self.size.0 as f64 / w) as i32,
-            (y * self.size.1 as f64 / h) as i32,
+            (x * self.size.0 as f64 / w).floor() as i32,
+            (y * self.size.1 as f64 / h).floor() as i32,
         );
     }
     pub fn hover(&mut self, m: &Mpv) -> bool {
@@ -1300,9 +1301,15 @@ impl Ui {
         let size = logical_size(w, h, m.controls.display_scale, self.idle);
         let resized = self.size != size;
         let viewport_changed = resized || self.pixels != (w, h);
+        let switched = self.painted_scale != m.controls.display_scale;
+        self.painted_scale = m.controls.display_scale;
         self.size = size;
         self.pixels = (w, h);
-        if viewport_changed {
+        if switched {
+            // A DPI-only transition may have no mouse motion event. Sample
+            // once on the new screen, never poll during normal playback.
+            self.pointer(m);
+        } else if viewport_changed {
             // Reuse the last motion sample instead of querying mpv during resize.
             self.map_pointer();
         }
@@ -1413,6 +1420,28 @@ mod tests {
         assert_eq!(ms(1., 1500., 1.), 500);
         assert_eq!(ms(0., f64::NAN, 1.), 1000);
         assert_eq!(ms(f64::NAN, 1., 1.), 250);
+    }
+
+    #[test]
+    fn pointer_tracks_monitor_changes_without_a_size_change() {
+        let mut ui = Ui {
+            pixels: (1920., 1080.),
+            ..Default::default()
+        };
+        for dpi in [1., 2., 1.25, 1.75, 1.] {
+            ui.size = logical_size(1920., 1080., dpi, false);
+            let layout = Layout::new(ui.size);
+            let Rect(x, y, w, h) = layout.play;
+            ui.pointer_pixels = (
+                f64::from(x + w / 2) * 1920. / f64::from(ui.size.0),
+                f64::from(y + h / 2) * 1080. / f64::from(ui.size.1),
+            );
+            ui.map_pointer();
+            assert!(layout.play.has(ui.mouse));
+            ui.pointer_pixels = (-1., -1.);
+            ui.map_pointer();
+            assert!(ui.mouse.0 < 0 && ui.mouse.1 < 0);
+        }
     }
 
     #[test]

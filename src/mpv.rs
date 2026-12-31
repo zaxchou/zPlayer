@@ -209,7 +209,11 @@ impl Controls {
         match key {
             "osd-width" => self.width = number,
             "osd-height" => self.height = number,
-            "display-hidpi-scale" => self.display_scale = number,
+            // A monitor handoff can momentarily report an unavailable DPI.
+            // Keep the last valid monitor until the new scale arrives.
+            "display-hidpi-scale" if number.is_finite() && number > 0. => {
+                self.display_scale = number;
+            }
             "duration" => self.duration = number,
             "speed" => self.speed = value.unwrap_or(1.),
             "volume" => self.volume = number,
@@ -458,7 +462,7 @@ impl Mpv {
             (self.observe)(self.ctx, id as u64, c"display-hidpi-scale".as_ptr(), DOUBLE)
         })?;
         // Seed the very first paint before the initial change event arrives.
-        self.controls.display_scale = self.number(key);
+        self.controls.update(key, Some(self.number(key)));
         Ok(())
     }
 
@@ -739,6 +743,18 @@ impl Drop for Mpv {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transient_scale_loss_does_not_reset_the_monitor() {
+        let mut c = Controls::default();
+        for scale in [1., 2., 1.25, 1.75, 1.] {
+            c.update("display-hidpi-scale", Some(scale));
+            for missing in [None, Some(0.), Some(f64::NAN), Some(f64::INFINITY)] {
+                c.update("display-hidpi-scale", missing);
+                assert_eq!(c.display_scale, scale);
+            }
+        }
+    }
 
     #[test]
     fn arrow_binding_preserves_taps_repeat_and_logical_release() {

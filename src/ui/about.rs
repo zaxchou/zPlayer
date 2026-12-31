@@ -5,19 +5,19 @@ use super::*;
 const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 const CHANGES: [(&str, &str, &str); 3] = [
     (
-        "界面语言",
-        "默认跟随系统语言。按 F4 选择语言和 80%、100% 或 130% 字号。",
-        icons::TEXT_FONT_SIZE,
+        "关于与更新",
+        "直接从导航切换页面，无需关闭弹窗。",
+        icons::HISTORY,
     ),
     (
         "布局密度",
-        "舒适布局加大行距，紧凑布局收起侧栏文字，一屏显示更多文件。",
+        "紧凑和舒适布局的行距随窗口高度调整。",
         icons::TEXT_LINE_SPACING,
     ),
     (
-        "关于与更新",
-        "按 F12 重看更新日志、查看 GitHub 发布页或反馈问题。",
-        icons::HISTORY,
+        "更新日志",
+        "升级后点击首页右下角的提示查看新版变化。",
+        icons::ARROW_SYNC,
     ),
 ];
 
@@ -25,7 +25,7 @@ const CHANGES: [(&str, &str, &str); 3] = [
 pub(super) enum Page {
     About,
     Notes,
-    Updated,
+    HomeNotes,
 }
 
 impl Page {
@@ -42,9 +42,9 @@ impl Page {
                 "project",
                 "releases",
                 "issues",
-                "dismiss-about",
+                "star",
             ],
-            _ => &["dismiss-about", "releases"],
+            Self::Notes | Self::HomeNotes => &["about-back", "releases"],
         }
     }
 }
@@ -54,7 +54,27 @@ impl Ui {
         self.show_about(Page::About);
     }
 
-    pub(super) fn show_about(&mut self, page: Page) {
+    pub(crate) fn open_notes(&mut self) {
+        self.show_release_link = false;
+        self.show_about(if self.about_open() {
+            Page::Notes
+        } else {
+            Page::HomeNotes
+        });
+    }
+
+    pub(crate) fn back_from_about(&mut self) {
+        if self.about == Some(Page::Notes) {
+            self.open_about();
+        } else {
+            self.close_about();
+        }
+    }
+
+    fn show_about(&mut self, page: Page) {
+        self.settings = false;
+        self.help = false;
+        self.language_focus = None;
         self.visible = false;
         self.dragging = false;
         self.menu = Menu::Closed;
@@ -75,60 +95,20 @@ impl Ui {
             return Ok(());
         };
         let actions = page.actions();
-        let action = match key {
-            "click" => {
-                self.pointer(m);
-                let Some(Action::Key(hit)) = self.hit() else {
-                    return Ok(());
-                };
-                hit
-            }
-            "tab" | "prev-tab" | "back" | "forward" | "louder" | "quieter" => {
-                let prev = matches!(key, "prev-tab" | "back" | "louder");
-                let index = actions.iter().position(|a| Some(*a) == self.setting_focus);
-                let n = actions.len();
-                self.setting_focus = Some(
-                    actions[if prev {
-                        (index.unwrap_or(0) + n - 1) % n
-                    } else {
-                        index.map_or(0, |i| (i + 1) % n)
-                    }],
-                );
-                return Ok(());
-            }
-            "enter" | "space" => self.setting_focus.unwrap_or("dismiss-about"),
-            "escape" | "about" => "dismiss-about",
-            #[cfg(windows)]
-            "update" if page == Page::About => "update",
-            #[cfg(windows)]
-            "press" => {
-                self.pressed_before_ready = !self.updater.ready();
-                return Ok(());
-            }
-            _ => return Ok(()),
-        };
-        if !actions.contains(&action) {
-            return Ok(());
+        if matches!(key, "enter" | "space") {
+            let target = self.setting_focus.take().unwrap_or("about-back");
+            return self.action(m, Action::Key(target));
         }
-        match action {
-            "notes" => self.show_about(Page::Notes),
-            "dismiss-about" if page == Page::Notes => self.open_about(),
-            "dismiss-about" => self.close_about(),
-            "project" | "issues" | "releases" if !crate::platform::project_page(action) => {
-                crate::toast(m, self.prefs.lang.tr("无法打开浏览器"));
-            }
-            #[cfg(windows)]
-            "update" if key == "click" && self.pressed_before_ready && self.updater.ready() => (),
-            #[cfg(windows)]
-            "update" | "auto-update" | "auto-restart" => {
-                self.setting_focus = None;
-                self.action(m, Action::Key(action))?;
-                if self.confirming() {
-                    self.close_about();
-                }
-            }
-            _ => (),
-        }
+        let prev = matches!(key, "prev-tab" | "back" | "louder");
+        let index = actions.iter().position(|a| Some(*a) == self.setting_focus);
+        let n = actions.len();
+        self.setting_focus = Some(
+            actions[if prev {
+                (index.unwrap_or(0) + n - 1) % n
+            } else {
+                index.map_or(0, |i| (i + 1) % n)
+            }],
+        );
         Ok(())
     }
 
@@ -146,33 +126,59 @@ impl Ui {
     }
 
     pub(super) fn draw_about(&mut self, page: Page) {
-        let (w, h) = self.size;
-        let width = (w - 44).min(692);
-        let compact = self.prefs.compact
-            && (page == Page::About || self.prefs.font_size != crate::settings::FontSize::Large);
-        let height = (h - 24).min(if compact { 360 } else { 426 });
-        let x = (w - width) / 2;
-        let y = (h - height) / 2;
+        let width = self.page_width();
+        let available = self.size.1 - if self.idle { 122 } else { 24 };
+        let height = if self.idle {
+            available.min(642)
+        } else {
+            available.min(if self.prefs.compact { 410 } else { 508 })
+        };
+        let x = self.page_center() - width / 2;
+        let y = self.page_top(height);
         let left = x + 24;
         let right = x + width - 24;
         let bottom = y + height;
-        let narrow = height < 386;
-        self.floating(Rect(x, y, width, height), 18);
-        self.dismiss(right - 10, y + 32, "dismiss-about");
-        let caption = match page {
-            Page::About => self.prefs.lang.tr("关于与更新").to_owned(),
-            _ => format!(
-                "{}  {VERSION}",
-                self.prefs.lang.tr(if page == Page::Updated {
-                    "已更新至"
-                } else {
-                    "更新日志"
-                })
-            ),
-        };
-        self.heading(left + 4, y + 32, &caption, width - 102);
+        let narrow = height < 420;
+        let panel = Rect(x, y, width, height);
+        if self.idle {
+            self.home_surface(panel, 16);
+        } else {
+            self.floating(panel, 16);
+        }
+        self.targets.push((panel, Action::Key("close")));
+        // On the wide home screen the navigation already carries the title.
+        let header = page != Page::About || !self.wide_home();
+        if header {
+            let mut start = left;
+            if page != Page::About || !self.idle {
+                let back = Rect(left - 8, y + 8, 42, 40);
+                self.targets.push((back, Action::Key("about-back")));
+                if back.has(self.mouse) {
+                    self.panel(back, 8, Hover, 0);
+                }
+                self.path(
+                    left + 4,
+                    y + 20,
+                    Accent,
+                    0,
+                    "m 0 8 l 8 0 10 2 5 7 18 7 18 9 5 9 10 14 8 16",
+                );
+                start += 44;
+            }
+            if page != Page::About {
+                let title = format!("{}  {VERSION}", self.prefs.lang.tr("更新日志"));
+                self.heading(start, y + 28, &title, right - start);
+            } else {
+                self.heading(start, y + 28, "关于与更新", right - start);
+            }
+        }
         if page == Page::About {
-            let card = Rect(left, y + 62, width - 48, if narrow { 80 } else { 102 });
+            let card = Rect(
+                left,
+                y + if header { 56 } else { 20 },
+                width - 48,
+                if narrow { 76 } else { 102 },
+            );
             self.panel(card, 12, Canvas, 0);
             let cy = card.1 + card.3 / 2;
             self.brand(left + 48, cy, 2);
@@ -204,19 +210,24 @@ impl Ui {
             let start = card.1 + card.3 + 10;
             #[cfg(windows)]
             let start = {
-                let pitch = if narrow { 46 } else { 58 };
+                let pitch = if narrow { 42 } else { 58 };
                 self.update_settings(Rect(left + 4, start + (pitch - 38) / 2, width - 56, 38));
                 start + pitch + 6
             };
-            let pitch = (bottom - 16 - start) / 3;
+            let pitch = (bottom - 12 - start) / 4;
             let links = [
                 ("project", "项目主页", "zaxchou/zPlayer"),
                 ("releases", "版本发布", "GitHub Releases"),
                 ("issues", "问题反馈", "GitHub Issues"),
             ];
-            let title_size =
-                self.group_size(22, links.iter().map(|(_, title, _)| (*title, width - 370)));
-            let link_size = self.group_size(21, links.iter().map(|(_, _, value)| (*value, 216)));
+            let title_size = self.group_size(
+                self.body_size(),
+                links.iter().map(|(_, title, _)| (*title, width - 326)),
+            );
+            let link_size = self.group_size(
+                self.body_size(),
+                links.iter().map(|(_, _, value)| (*value, 216)),
+            );
             for (i, (key, title, value)) in links.into_iter().enumerate() {
                 let top = start + pitch * i as i32;
                 let cy = top + pitch / 2;
@@ -238,12 +249,44 @@ impl Ui {
                     "m 1 0 l 15 0 15 14 13 14 13 3 1 15 0 13 11 2 1 2",
                 );
             }
+            let top = start + 3 * pitch;
+            let row = Rect(left, top + 1, width - 48, pitch - 2);
+            self.targets.push((row, Action::Key("star")));
+            self.panel(Rect(left + 6, top, right - left - 12, 1), 0, Edge, 0);
+            let cy = top + pitch / 2;
+            let h = (pitch - 6).min(40);
+            let button = Rect(right - 212, cy - h / 2, 200, h);
+            self.panel(
+                button,
+                9,
+                if row.has(self.mouse) { Hover } else { Selected },
+                0,
+            );
+            self.path(
+                button.0 + 14,
+                cy - 10,
+                Accent,
+                0,
+                "m 10 0 l 13 7 20 8 15 13 16 20 10 16 4 20 5 13 0 8 7 7",
+            );
+            self.fit_label(
+                button.0 + 113,
+                cy,
+                self.body_size(),
+                Accent,
+                "去 GitHub 点 Star",
+                146,
+            );
+            let thanks = "喜欢 zPlayer？谢谢你的支持！";
+            let span = button.0 - left - 26;
+            let font = self.flow_size(self.body_size(), row.3, [(thanks, span)]);
+            self.flow_left(Rect(left + 14, row.1, span, row.3), font, Text, thanks);
         } else {
-            let top = y + 62;
-            let pitch = (height - 142) / 3;
+            let top = y + 56;
+            let pitch = (height - 118) / 3;
             self.panel(Rect(left, top, width - 48, 3 * pitch), 12, Canvas, 0);
             let span = width - 120;
-            let body_height = pitch - 34;
+            let body_height = (pitch - 34).min(60);
             let size = self.flow_size(
                 20,
                 body_height,
@@ -257,15 +300,15 @@ impl Ui {
                     self.panel(Rect(left + 18, row, width - 84, 1), 0, Edge, 0);
                 }
                 self.icon(left + 30, cy, Accent, icon);
-                self.left(left + 56, row + 18, title_size, Text, name);
+                self.left(left + 56, cy - body_height / 2, title_size, Text, name);
                 self.flow_left(
-                    Rect(left + 56, row + 31, span, body_height),
+                    Rect(left + 56, cy + 14 - body_height / 2, span, body_height),
                     size,
                     Muted,
                     body,
                 );
             }
-            let cy = bottom - 40;
+            let cy = bottom - 31;
             let link = Rect(left, cy - 21, 208, 42);
             self.targets.push((link, Action::Key("releases")));
             if link.has(self.mouse) {
@@ -273,19 +316,6 @@ impl Ui {
             }
             self.fit_left(left + 8, cy, 20, Accent, "GitHub Releases", 174);
             self.icon(left + 188, cy, Accent, icons::CHEVRON_RIGHT);
-            let ok = Rect(right - 138, cy - 21, 138, 42);
-            self.targets.push((ok, Action::Key("dismiss-about")));
-            self.panel(
-                ok,
-                9,
-                if ok.has(self.mouse) {
-                    self.blend(Accent, Text, 15)
-                } else {
-                    Accent
-                },
-                0,
-            );
-            self.fit_label(right - 69, cy, 22, OnAccent, "知道了", 120);
         }
         self.setting_ring();
     }
@@ -296,10 +326,35 @@ mod tests {
     use super::*;
 
     #[test]
+    fn upgrade_link_preserves_open_file_and_returns_to_home() {
+        for size in [(660, 464), (1100, 680)] {
+            let mut ui = Ui {
+                idle: true,
+                size,
+                show_release_link: true,
+                ..Default::default()
+            };
+            ui.home();
+            assert!(ui.targets.iter().any(|(_, a)| *a == Action::Key("open")));
+            let r = ui
+                .targets
+                .iter()
+                .find(|(_, a)| *a == Action::Key("notes"))
+                .unwrap()
+                .0;
+            ui.mouse = (r.0 + r.2 / 2, r.1 + r.3 / 2);
+            assert_eq!(ui.hit(), Some(Action::Key("notes")));
+            ui.open_notes();
+            ui.back_from_about();
+            assert!(!ui.page_open() && !ui.show_release_link);
+        }
+    }
+
+    #[test]
     fn release_summary_matches_this_build_and_is_translated() {
         // Update CHANGES and its translations together with each release.
         assert_eq!(
-            VERSION, "v1.4.2",
+            VERSION, "v1.4.3",
             "Refresh the in-app release summary before shipping"
         );
         for lang in Language::ALL.into_iter().skip(1) {
@@ -311,11 +366,11 @@ mod tests {
     }
 
     #[test]
-    fn about_and_notes_own_all_targets_even_at_minimum_size() {
+    fn about_and_notes_share_navigation_even_at_minimum_size() {
         for size in [(660, 360), (660, 464), (1100, 680), (1920, 1080)] {
             for lang in Language::ALL {
                 for compact in [false, true] {
-                    for page in [Page::About, Page::Notes, Page::Updated] {
+                    for page in [Page::About, Page::Notes, Page::HomeNotes] {
                         let mut ui = Ui {
                             size,
                             ..Default::default()
@@ -323,6 +378,15 @@ mod tests {
                         ui.prefs.lang = lang;
                         ui.prefs.compact = compact;
                         ui.prefs.font_size = crate::settings::FontSize::Large;
+                        ui.idle = size.1 >= 464;
+                        ui.show_about(page);
+                        assert!(!ui.confirming() && ui.targets.is_empty());
+                        if ui.idle {
+                            ui.home();
+                            for key in ["home", "settings", "help", "playlist", "about"] {
+                                assert!(ui.targets.iter().any(|(_, a)| *a == Action::Key(key)));
+                            }
+                        }
                         ui.draw_about(page);
                         assert!(ui.ass.contains(VERSION));
                         for &key in page.actions() {
@@ -332,9 +396,15 @@ mod tests {
                             assert!(
                                 r.0 >= 0 && r.1 >= 0 && r.0 + r.2 <= size.0 && r.1 + r.3 <= size.1
                             );
+                            if action == Action::Key("close") {
+                                continue;
+                            }
                             ui.mouse = (r.0 + r.2 / 2, r.1 + r.3 / 2);
                             assert_eq!(ui.hit(), Some(action));
-                            for &(b, _) in &ui.targets[i + 1..] {
+                            for &(b, other) in &ui.targets[i + 1..] {
+                                if other == Action::Key("close") {
+                                    continue;
+                                }
                                 assert!(
                                     r.0 + r.2 <= b.0
                                         || b.0 + b.2 <= r.0
@@ -343,12 +413,15 @@ mod tests {
                                 );
                             }
                         }
-                        ui.show_about(page);
-                        assert!(ui.modal_open() && ui.targets.is_empty());
+                        assert!(!ui.targets.iter().any(|(_, a)| *a == Action::Key("open")));
                         #[cfg(windows)]
                         assert!(!ui.restart_home());
-                        ui.close_about();
-                        assert!(!ui.modal_open());
+                        if page == Page::Notes {
+                            ui.back_from_about();
+                            assert_eq!(ui.about, Some(Page::About));
+                        }
+                        ui.back_from_about();
+                        assert!(!ui.page_open());
                     }
                 }
             }

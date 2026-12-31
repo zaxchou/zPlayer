@@ -15,6 +15,7 @@ OPEN
 chmod +x "$tmp/xdg-open"
 prefs="$tmp/zPlayer/settings.ini"
 printf 'theme=light\nresume=false\nauto_update=false\n' > "$prefs"
+echo 1.4.2 > "$tmp/zPlayer/seen-version"
 "$bin" &
 pid=$!
 cleanup() {
@@ -40,28 +41,29 @@ expect() {
     cat "$prefs"
     exit 1
 }
-# Open About from the navigation rail, then return from the release notes.
+# An upgrade leaves Home interactive. Switch out of the notes without
+# dismissing anything, then use navigation to return to About.
+click 960 657
+click 94 598
 click 94 642
 xdotool key Tab Return
 sleep .2
 xdotool key Escape
 sleep .2
-click 720 340
-xdotool key Escape
-sleep .2
-# The version is still clickable. On narrow windows the labelled button
-# moves into the left side of the footer.
-click 1048 657
-click 720 418
-xdotool key Escape
+click 720 260
+click 720 363
+click 720 466
+click 930 570
+# Use the narrow navigation while the shortcuts page is still open.
+xdotool key F1
 xdotool windowsize --sync "$win" 700 500
 sleep .35
 click 96 480
 xdotool windowsize --sync "$win" 1100 680
 sleep .35
-click 720 496
-printf '%s\n' 'https://github.com/zaxchou/zPlayer' 'https://github.com/zaxchou/zPlayer/releases' 'https://github.com/zaxchou/zPlayer/issues' | diff - "$tmp/links"
-xdotool key Escape
+click 720 466
+printf '%s\n' 'https://github.com/zaxchou/zPlayer' 'https://github.com/zaxchou/zPlayer/releases' 'https://github.com/zaxchou/zPlayer/issues' 'https://github.com/zaxchou/zPlayer' 'https://github.com/zaxchou/zPlayer/issues' | diff - "$tmp/links"
+click 90 100
 # Open the picker before first paint, preview without persisting, commit,
 # and cancel without leaking arrows or wheel events to playback.
 xdotool key F4 Tab Return Down Down Down Down Return
@@ -94,7 +96,7 @@ expect font_size=large
 click 671 345
 expect density=compact
 # Switching density moves the controls immediately.
-click 927 255
+click 927 299
 expect density=comfortable
 click 805 284
 expect font_size=normal

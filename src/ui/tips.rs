@@ -69,10 +69,10 @@ impl Ui {
         // A sheet's X shares the same action as its navigation button.
         if r.2 == 38
             && r.3 == 38
-            && (self.settings || self.help || self.modal_open() || self.list.open)
+            && (self.settings || self.help || self.confirming() || self.list.open)
             && matches!(
                 action,
-                Key("settings" | "help" | "playlist" | "cancel" | "dismiss-about" | "gpu-settings")
+                Key("settings" | "help" | "playlist" | "cancel" | "gpu-settings")
             )
         {
             return Some(("关闭", "Esc"));
@@ -85,6 +85,7 @@ impl Ui {
             Key("settings") => ("设置", "F4"),
             Key("jump-settings") => ("设置快进快退秒数", "F4"),
             Key("reload-skin") => ("刷新配色", "F6"),
+            Key("about-back") => ("返回", "Esc"),
             Key("about") => ("关于与更新", "F12"),
             Key("others" | "clear-playlist") => ("只更改列表，原文件会保留", ""),
             #[cfg(windows)]

@@ -243,6 +243,7 @@ pub struct Ui {
     pub settings: bool,
     about: Option<about::Page>,
     checked_version: bool,
+    show_release_link: bool,
     pub language_focus: Option<usize>,
     pub setting_focus: Option<&'static str>,
     #[cfg(windows)]
@@ -352,8 +353,11 @@ pub(crate) fn plain(s: &str) -> String {
 }
 
 impl Ui {
-    pub fn modal_open(&self) -> bool {
-        self.about.is_some() || self.confirming()
+    pub(crate) fn about_open(&self) -> bool {
+        self.about.is_some()
+    }
+    pub(crate) fn page_open(&self) -> bool {
+        self.settings || self.help || self.list.open || self.about_open()
     }
     pub(crate) fn confirming(&self) -> bool {
         #[cfg(windows)]
@@ -369,7 +373,7 @@ impl Ui {
         self.borderless
             && (0..46).contains(&self.mouse.1)
             && self.hit().is_none()
-            && !self.modal_open()
+            && !self.confirming()
     }
     pub fn hit(&self) -> Option<Action<'static>> {
         self.targets
@@ -469,7 +473,7 @@ impl Ui {
         // libass encodes colors as BBGGRR.
         // Dim the underlying UI in place. An extra viewport-sized ASS mask
         // can expand the OSD texture by tens of MiB on high-DPI screens.
-        let color = if self.modal_open() {
+        let color = if self.confirming() {
             self.blend(
                 color,
                 Fixed(0x070E20),
@@ -970,7 +974,6 @@ impl Ui {
             "auto-restart",
             #[cfg(windows)]
             "update",
-            "about",
             "edit-skin",
             "reload-skin",
         ]
@@ -1047,14 +1050,13 @@ impl Ui {
 
     // Preserve a label column for the heading on narrow video overlays.
     fn settings_actions_width(width: i32) -> i32 {
-        (width - 240).min(420)
+        (width - 280).min(308)
     }
 
     fn settings_actions(&mut self, panel: Rect) {
         let actions = [
-            ("关于", "about", None),
-            ("配色目录", "edit-skin", Some(icons::COLOR)),
-            ("刷新", "reload-skin", Some(icons::ARROW_SYNC)),
+            ("配色目录", "edit-skin", icons::COLOR),
+            ("刷新", "reload-skin", icons::ARROW_SYNC),
         ];
         let width = Self::settings_actions_width(panel.2);
         let header = panel.1 + 28;
@@ -1064,7 +1066,7 @@ impl Ui {
         let units = actions.map(|(name, ..)| self.text_units(self.prefs.lang.tr(name)));
         let total = units.iter().sum::<i32>();
         // Reserve one unit per label for rounding fractional advances up.
-        let space = width - 3 * 45;
+        let space = width - actions.len() as i32 * 45;
         let size = self
             .prefs
             .font_size
@@ -1075,18 +1077,8 @@ impl Ui {
             if r.has(self.mouse) {
                 self.panel(r, 8, Hover, 0);
             }
-            if let Some(icon) = icon {
-                self.icon(left + 18, header, Accent, icon);
-            } else {
-                self.info_mark(left + 18, header, Accent);
-            }
-            self.left(
-                left + 36,
-                header,
-                size,
-                if icon.is_some() { Muted } else { Text },
-                name,
-            );
+            self.icon(left + 18, header, Accent, icon);
+            self.left(left + 36, header, size, Muted, name);
             left += r.2;
         }
     }
@@ -1151,29 +1143,38 @@ impl Ui {
         // Pair the four appearance controls. Reserve both caption bands
         // before dividing the space on short video overlays.
         let caption = if large { 30 } else { 26 };
-        let (lines, extra, max_pitch, max_cell) = if compact {
-            (
-                rows - 2,
-                2 * caption,
-                if large { 42 } else { 38 },
-                if large { 36 } else { 32 },
-            )
+        let (lines, extra, max_cell) = if compact {
+            (rows - 2, 2 * caption, if large { 36 } else { 32 })
         } else {
-            (rows, 0, if self.idle { 68 } else { 56 }, 46)
+            (rows, 0, 46)
         };
-        let pitch = ((available - 68 - extra) / lines).clamp(29, max_pitch);
+        // Fill the home page between the navigation header and the footer.
+        // Over video keep the controls close together to expose the picture.
+        let max_pitch = if compact {
+            if large { 42 } else { 38 }
+        } else {
+            56
+        };
+        let space = available - 68 - extra;
+        let space = if self.idle {
+            space
+        } else {
+            space.min(max_pitch * lines)
+        };
+        let pitch = space / lines;
         let cell_h = (pitch - 2).min(max_cell);
-        let height = 68 + pitch * lines + extra;
+        let height = 68 + space + extra;
         let top = self.page_top(height);
         let panel = Rect(left - 26, top, width, height);
+        // Divide cumulative positions so rounding never collects below the last row.
         let row_y = |row: i32| {
-            let offset = match row {
-                _ if !compact => pitch * row,
-                0 | 1 => caption,
-                2 | 3 => pitch + extra,
-                _ => (row - 2) * pitch + extra,
+            let (line, offset) = match row {
+                _ if !compact => (row, 0),
+                0 | 1 => (0, caption),
+                2 | 3 => (1, extra),
+                _ => (row - 2, extra),
             };
-            top + 56 + offset + pitch / 2
+            top + 56 + offset + space * (2 * line + 1) / (2 * lines)
         };
         let control = |index| {
             let y = row_y(index) - cell_h / 2;
@@ -1265,12 +1266,12 @@ impl Ui {
         for (i, (label, icon, color)) in appearance.into_iter().enumerate() {
             let r = control(i as i32);
             if compact && i < 4 {
-                let cy = r.1 - (pitch - cell_h) / 2 - caption / 2;
+                let cy = r.1 - (pitch - cell_h).min(18) / 2 - caption / 2;
                 self.icon(r.0 + 12, cy, color, icon);
                 self.left(r.0 + 34, cy, size, Text, label);
             } else {
                 let cy = r.1 + cell_h / 2;
-                if pitch >= 48 {
+                if !compact && pitch >= 48 {
                     self.panel(Rect(left - 4, cy - 17, 34, 34), 9, color, 225);
                 }
                 self.icon(left + 13, cy, color, icon);
@@ -1315,9 +1316,14 @@ impl Ui {
                 ("30 s", "s30", jump == 30),
             ],
         );
-        let split = row_y(5) - pitch / 2;
+        let split = (row_y(4) + row_y(5)) / 2;
         self.panel(Rect(left, split, right - left, 1), 0, Edge, 0);
-        self.panel(Rect(x, split + 14, 1, 3 * pitch - 28), 0, Edge, 0);
+        self.panel(
+            Rect(x, split + 14, 1, (row_y(7) + row_y(8)) / 2 - split - 28),
+            0,
+            Edge,
+            0,
+        );
         let col = |index| {
             if index == 0 {
                 (left, x - 22)
@@ -1353,7 +1359,7 @@ impl Ui {
         {
             let row = row_y(8);
             self.panel(
-                Rect(left, row_y(8) - pitch / 2, right - left, 1),
+                Rect(left, (row_y(7) + row_y(8)) / 2, right - left, 1),
                 0,
                 Edge,
                 0,
@@ -1372,10 +1378,8 @@ impl Ui {
     pub fn metrics_visible(&self) -> bool {
         self.info
             && !self.idle
-            && !self.settings
-            && !self.help
-            && !self.list.open
-            && !self.modal_open()
+            && !self.page_open()
+            && !self.confirming()
             && (!self.visible
                 || self.menu == Menu::Closed
                 || self.menu_top.is_none_or(|top| {
@@ -1910,11 +1914,9 @@ impl Ui {
         self.idle
             || self.song.is_some()
             || self.visible
-            || self.list.open
-            || self.settings
-            || self.help
+            || self.page_open()
             || self.info
-            || self.modal_open()
+            || self.confirming()
             || (1..100).contains(&self.sub_pos)
             || !self.last.is_empty()
     }
@@ -1979,14 +1981,11 @@ impl Ui {
         if self.idle
             && !self.failure
             && !self.checked_version
-            && !self.modal_open()
-            && !self.settings
-            && !self.help
+            && !self.confirming()
+            && !self.page_open()
         {
             self.checked_version = true;
-            if crate::settings::new_release() {
-                self.show_about(about::Page::Updated);
-            }
+            self.show_release_link = crate::settings::new_release();
         }
         if switched {
             // A DPI-only transition may have no mouse motion event. Sample
@@ -2012,10 +2011,8 @@ impl Ui {
         if self.confirming() {
             #[cfg(windows)]
             self.draw_prompt();
-        } else if let Some(page) = self.about.take() {
-            self.targets.clear();
+        } else if let Some(page) = self.about {
             self.draw_about(page);
-            self.about = Some(page);
         } else if self.list.open {
             self.queue(m);
         } else if self.settings {
@@ -2099,6 +2096,16 @@ mod tests {
                             .unwrap()
                             .0
                     };
+                    if idle {
+                        let panel = rect("close");
+                        assert_eq!((panel.1, panel.1 + panel.3), (76, size.1 - 46));
+                        let last = rect(if cfg!(windows) {
+                            "update"
+                        } else {
+                            "clear-playlist"
+                        });
+                        assert!(panel.1 + panel.3 - last.1 - last.3 <= panel.3 / 10);
+                    }
                     let language = rect("language");
                     let dark = rect("dark");
                     assert_eq!(language.1 == dark.1, compact);
@@ -2174,9 +2181,9 @@ mod tests {
                     ui.targets.clear();
                     ui.settings_actions(Rect(0, 0, width, 360));
                     let mut end = width - 66 - Ui::settings_actions_width(width);
-                    assert_eq!(ui.targets.len(), 3);
-                    for ((r, _), label) in ui.targets.iter().zip(["关于", "配色目录", "刷新"])
-                    {
+                    assert_eq!(ui.targets.len(), 2);
+                    assert!(!ui.targets.iter().any(|(_, a)| *a == Action::Key("about")));
+                    for ((r, _), label) in ui.targets.iter().zip(["配色目录", "刷新"]) {
                         let text = lang.tr(label);
                         let line = ui
                             .ass
@@ -2315,7 +2322,7 @@ mod tests {
                     }
                     same_size(
                         &ui.ass[panel_start..],
-                        &["About", "Skin folder", "Reload"],
+                        &["Skin folder", "Reload"],
                         font.adjust(19),
                     );
                     #[cfg(windows)]

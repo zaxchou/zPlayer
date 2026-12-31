@@ -361,10 +361,18 @@ impl Ui {
         if self.list.open
             && matches!(
                 action,
-                Action::Key("home" | "settings" | "help" | "open" | "speed" | "info")
+                Action::Key(
+                    "home" | "settings" | "help" | "open" | "speed" | "info" | "about" | "notes"
+                )
             )
         {
             self.list.show(m, false);
+        }
+        if matches!(
+            action,
+            Action::Key("home" | "settings" | "help" | "playlist" | "close-media")
+        ) {
+            self.close_about();
         }
         match action {
             Action::Language(lang) => {
@@ -583,7 +591,7 @@ impl Ui {
                         }
                     } else {
                         self.updater.check();
-                        if !self.settings && !self.idle {
+                        if !self.settings && !self.about_open() && !self.idle {
                             let note = match self.updater.phase {
                                 update::Phase::Failed => "更新失败",
                                 update::Phase::Download(_) => "下载中",
@@ -594,7 +602,15 @@ impl Ui {
                         }
                     }
                 }
+                "about" if self.about_open() => self.back_from_about(),
                 "about" => self.open_about(),
+                "notes" => self.open_notes(),
+                "about-back" | "escape" if self.about_open() => self.back_from_about(),
+                "project" | "star" | "issues" | "releases"
+                    if self.about_open() && !crate::platform::project_page(key) =>
+                {
+                    toast(m, self.prefs.lang.tr("无法打开浏览器"));
+                }
                 "edit-skin" => {
                     if self.edit_skin().is_err() {
                         toast(m, self.prefs.lang.tr("无法打开配色文件夹"));
@@ -946,12 +962,12 @@ impl Ui {
         Ok(())
     }
     fn show_toolbar_for(&self, key: &str) -> bool {
-        if self.modal_open() {
+        if self.confirming() {
             return false;
         }
         match key {
-            "leave" | "help" | "settings" | "keyboard-toolbar" => false,
-            _ if self.help || self.settings || self.list.open => false,
+            "leave" | "help" | "settings" | "about" | "keyboard-toolbar" => false,
+            _ if self.page_open() => false,
             "press" | "move" | "click" | "double" | "speed" | "wheel-up" | "wheel-down" => true,
             _ => self.prefs.keyboard_toolbar,
         }
@@ -963,7 +979,12 @@ impl Ui {
         if self.confirming() {
             return self.prompt_input(m, key);
         }
-        if self.modal_open() {
+        if self.about_open()
+            && matches!(
+                key,
+                "tab" | "prev-tab" | "enter" | "space" | "back" | "forward" | "louder" | "quieter"
+            )
+        {
             return self.about_input(m, key);
         }
         if self.settings && self.language_focus.is_some() {
@@ -1073,6 +1094,8 @@ impl Ui {
                     self.action(m, action)?
                 } else if self.list.open {
                     self.list.show(m, false);
+                } else if self.about_open() {
+                    self.close_about();
                 } else if self.help || self.settings {
                     self.help = false;
                     self.settings = false
@@ -1322,7 +1345,12 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     ui.update_ready();
                 }
                 dirty = true;
-                if !notice.is_empty() && !ui.modal_open() && !ui.settings && !ui.idle {
+                if !notice.is_empty()
+                    && !ui.confirming()
+                    && !ui.about_open()
+                    && !ui.settings
+                    && !ui.idle
+                {
                     toast(&m, ui.prefs.lang.tr(notice));
                 }
             }

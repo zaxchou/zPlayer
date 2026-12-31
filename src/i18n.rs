@@ -134,7 +134,7 @@ impl Language {
 
 const LANGS: usize = Language::ALL.len();
 const TEXT: &str = include_str!("strings.tsv");
-const SLOTS: usize = 256;
+const SLOTS: usize = 272;
 // Empty buckets terminate probing. All indices are UTF-8 byte offsets.
 const MAX_KEY: usize = 256;
 type Row = [u16; LANGS + 1];

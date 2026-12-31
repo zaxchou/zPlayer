@@ -5,7 +5,7 @@ pub mod instance;
 // Only fixed project destinations, never URLs from an update response.
 pub(crate) fn project_page(key: &str) -> bool {
     let url = match key {
-        "project" => env!("CARGO_PKG_REPOSITORY"),
+        "project" | "star" => env!("CARGO_PKG_REPOSITORY"),
         "releases" => concat!(env!("CARGO_PKG_REPOSITORY"), "/releases"),
         "issues" => concat!(env!("CARGO_PKG_REPOSITORY"), "/issues"),
         _ => return false,

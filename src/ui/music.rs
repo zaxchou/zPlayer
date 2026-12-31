@@ -93,11 +93,9 @@ impl Ui {
     pub(super) fn music(&mut self, paused: bool) {
         if self.song.is_none()
             || self.menu != Menu::Closed
-            || self.list.open
-            || self.settings
-            || self.help
+            || self.page_open()
             || self.info
-            || self.modal_open()
+            || self.confirming()
         {
             return;
         }

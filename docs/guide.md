@@ -4,7 +4,7 @@
 
 Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将程序安装到当前用户的 `%LOCALAPPDATA%\Programs\zPlayer`，开始菜单可直接打开。从系统「已安装的应用」卸载会保留个人偏好和续播记录。ZIP 版解压后运行 zPlayer.exe，程序与 libmpv-2.dll 必须在同一目录。两个版本都可按 **F2 → 关联格式**，添加或修复 Windows 视频和音乐播放器候选项。
 
-在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.4.2_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
+在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.4.3_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
 
 程序使用系统字体。默认跟随 Windows 显示语言或 Linux 消息语言，暂不支持的语言回退到英语。按 F4 可以切换语言。若中文有缺字，Windows 请安装相应语言的补充字体，Debian 和 Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。
 
@@ -105,9 +105,9 @@ folder=#047866
 
 ## 关于与更新 · F12
 
-点击左侧导航底部的「关于与更新」，也可点击右下角版本号、选择 **F4 → 关于** 或按 **F12**。紧凑模式下点击侧栏底部的信息图标，窄窗口中入口移到左下角。Windows 下载、校验或准备好新版时，信息图标旁会显示蓝色箭头。这里可以重看「更新日志」，打开 [项目主页](https://github.com/zaxchou/zPlayer)、[版本发布](https://github.com/zaxchou/zPlayer/releases) 和 [问题反馈](https://github.com/zaxchou/zPlayer/issues)。Windows 也可在此检查更新、切换自动下载和空闲重启。
+点击导航中的「关于与更新」或按 **F12**。它和设置一样在主窗口内显示，可以直接切到主页、播放列表、快捷键或设置。紧凑模式下点击侧栏底部的信息图标，窄窗口中入口移到左下角。Windows 下载、校验或准备好新版时，信息图标旁会显示蓝色箭头。这里可以重看「更新日志」，打开 [项目主页](https://github.com/zaxchou/zPlayer)、[版本发布](https://github.com/zaxchou/zPlayer/releases) 和 [问题反馈](https://github.com/zaxchou/zPlayer/issues)。Windows 也可在此检查更新、切换自动下载和空闲重启。
 
-升级后首次显示空闲首页时，会弹出当前版本的更新摘要。直接打开媒体不会打断播放。按 **Esc**、**Enter** 或点「知道了」关闭。摘要随程序提供，离线可读。播放器在个人配置目录的 `seen-version` 中只保存版本号，回退到旧版不会重复提示。首次引入此功能时，播放器通过旧版设置或更新记录识别已有用户。
+升级后首次进入首页时，右下角会出现更新日志链接，可以直接打开文件。点击链接查看摘要，按 **Esc** 或点左上角的返回箭头回到上一页。若喜欢 zPlayer，可点「去 GitHub 点 Star」打开项目主页，再自行点击 GitHub 的 Star。摘要随程序提供，离线可读。播放器在个人配置目录的 `seen-version` 中只保存版本号，回退到旧版不会重复提示。首次引入此功能时，播放器通过旧版设置或更新记录识别已有用户。
 
 ## Windows 更新 · F5
 

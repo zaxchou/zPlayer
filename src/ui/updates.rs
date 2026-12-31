@@ -18,10 +18,8 @@ impl Ui {
 
     pub(crate) fn restart_home(&self) -> bool {
         self.idle
-            && !self.settings
-            && !self.help
-            && !self.list.open
-            && !self.modal_open()
+            && !self.page_open()
+            && !self.confirming()
             && !self.failure
             && self.siblings.is_none()
             && !self.dragging

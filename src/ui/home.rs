@@ -41,7 +41,7 @@ impl Ui {
     // Keep the header flush with the current sheet, including at odd widths
     // and when an ultrawide window reaches the sheet width limit.
     fn header_bounds(&self) -> (i32, i32) {
-        if self.help || self.settings || self.list.open {
+        if self.page_open() {
             let width = self.page_width();
             let left = self.page_center() - width / 2;
             (left, left + width)
@@ -74,12 +74,7 @@ impl Ui {
         }
 
         let nav = [
-            (
-                "主页",
-                "home",
-                !self.help && !self.settings && !self.list.open,
-                icons::VIDEO_CLIP,
-            ),
+            ("主页", "home", !self.page_open(), icons::VIDEO_CLIP),
             (
                 "播放列表",
                 "playlist",
@@ -209,10 +204,26 @@ impl Ui {
         let cy = r.1 + r.3 / 2;
         let update = self.has_update();
         self.targets.push((r, Action::Key("about")));
-        if hot {
-            self.panel(r, 10, Hover, 0);
+        let active = self.about_open();
+        if active || hot {
+            self.panel(r, 10, if active { Selected } else { Hover }, 0);
         }
-        self.info_mark(39, cy, if hot || update { Accent } else { Muted });
+        if active && self.wide_home() {
+            self.panel(Rect(r.0, cy - 12, 4, 24), 2, Accent, 0);
+            let (left, right) = self.header_bounds();
+            let title = self.prefs.lang.tr("关于与更新");
+            let size = self.fit_size(self.body_size() + 10, title, right - left - 282);
+            self.left(left, 34, size, Text, &format!("{{\\b1}}{title}"));
+        }
+        self.info_mark(
+            39,
+            cy,
+            if active || hot || update {
+                Accent
+            } else {
+                Muted
+            },
+        );
         if update {
             // One target only. The badge opens About and never installs an update.
             self.circle(50, cy - 9, 8, Accent);
@@ -237,7 +248,7 @@ impl Ui {
                 61,
                 cy,
                 nav_size,
-                if hot { Text } else { Muted },
+                if active || hot { Text } else { Muted },
                 name,
                 width,
             );
@@ -484,7 +495,7 @@ impl Ui {
                 0
             };
         let panel = Rect(left, 76, width, bottom - 76);
-        let show_open = !self.help && !self.settings && !self.list.open && !self.modal_open();
+        let show_open = !self.page_open() && !self.confirming();
         if !show_open {
             self.home_hover = 0;
             self.home_animating = false;
@@ -505,7 +516,7 @@ impl Ui {
         } else {
             self.panel(Rect(start, 0, w - start, h), 0, Canvas, 0);
         }
-        if self.modal_open() {
+        if self.confirming() {
             let mouse = self.mouse;
             self.mouse = (-1, -1);
             self.navigation();
@@ -586,21 +597,37 @@ impl Ui {
             };
             self.update_chip(r);
         }
-        let about = Rect(w - 90, h - 40, 78, 34);
-        self.targets.push((about, Action::Key("about")));
-        let hot = about.has(self.mouse);
-        if hot {
-            self.panel(about, 8, Hover, 0);
+        // Only the navigation item opens About. A one-time release link
+        // leaves the file drop zone and every other action available.
+        let show_link = show_open && self.show_release_link;
+        #[cfg(windows)]
+        let show_link = show_link && !self.updater.show_on_home();
+        if show_link {
+            let lang = self.prefs.lang;
+            let title = format!(
+                "{} v{}  ·  {}",
+                lang.tr("已更新至"),
+                env!("CARGO_PKG_VERSION"),
+                lang.tr("更新日志")
+            );
+            let width = (self.text_width(18, &title) + 56).min(w - 230);
+            let r = Rect(w - INSET - width, h - 40, width, 34);
+            self.targets.push((r, Action::Key("notes")));
+            if r.has(self.mouse) {
+                self.panel(r, 8, Hover, 0);
+            }
+            self.icon(r.0 + 18, h - 23, Accent, icons::HISTORY);
+            self.fit_left(r.0 + 38, h - 23, 18, Accent, &title, width - 44);
+        } else {
+            self.fit_label(
+                w - 51,
+                h - 23,
+                18,
+                Muted,
+                concat!("v", env!("CARGO_PKG_VERSION")),
+                66,
+            );
         }
-        let ink = if hot { Accent } else { Muted };
-        self.fit_label(
-            w - 51,
-            h - 23,
-            18,
-            ink,
-            concat!("v", env!("CARGO_PKG_VERSION")),
-            66,
-        );
     }
 }
 
@@ -635,13 +662,10 @@ mod tests {
                         .filter(|(_, a)| *a == Action::Key("about"))
                         .map(|(r, _)| *r);
                     let nav = buttons.next().unwrap();
-                    let version = buttons.next().unwrap();
                     assert!(buttons.next().is_none());
-                    assert!(nav.0 < 40 && nav.1 >= size.1 - 70 && version.0 > size.0 - 120);
-                    for r in [nav, version] {
-                        ui.mouse = (r.0 + r.2 / 2, r.1 + r.3 / 2);
-                        assert_eq!(ui.hit(), Some(Action::Key("about")));
-                    }
+                    assert!(nav.0 < 40 && nav.1 >= size.1 - 70);
+                    ui.mouse = (nav.0 + nav.2 / 2, nav.1 + nav.3 / 2);
+                    assert_eq!(ui.hit(), Some(Action::Key("about")));
                     if ui.wide_home() {
                         let row = |key| {
                             ui.targets

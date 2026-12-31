@@ -25,6 +25,7 @@ pub struct Seeks {
     defer_first: bool,
     // Last step in a burst, distinct from the last decoder submission.
     last_step: Option<Instant>,
+    previous_gap: Duration,
     last: Option<Instant>,
     preview: Option<Instant>,
     pub due: Option<Instant>,
@@ -101,6 +102,7 @@ impl Seeks {
             .map(|at| now.saturating_duration_since(at));
         self.target = next;
         if fresh {
+            self.previous_gap = Duration::ZERO;
             self.awaiting = true;
             self.last = Some(now);
             if self.defer_first {
@@ -130,9 +132,14 @@ impl Seeks {
             // For a short software burst we have not submitted anything yet.
             // A preview would only block the definitive seek. Longer holds
             // still receive feedback, including when the first GOP is slow.
-            let sustained = !self.defer_first
-                || self.held
-                || self.last.is_some_and(|at| now >= at + UHD_PREVIEW);
+            // Slow manual taps on software 8K often end just as a 230 ms
+            // preview would start decoding. Keep the shorter cadence for
+            // fast taps and held keys, but skip that competing first preview.
+            let slow_taps =
+                self.defer_first && !self.held && cadence.is_some_and(|gap| gap > QUIET);
+            let interval = if slow_taps { cooldown } else { UHD_PREVIEW };
+            let sustained =
+                !self.defer_first || self.held || self.last.is_some_and(|at| now >= at + interval);
             ready
                 && sustained
                 && ((first_repeat && self.awaiting)
@@ -144,14 +151,17 @@ impl Seeks {
             self.last = Some(now);
             self.preview = Some(now);
         }
-        // Don't finalize a partial burst while the first UHD frame is
-        // blocking delivery of keyboard events from the playback core.
-        // With UHD software decoding even a single partial seek can take
-        // longer than the entire burst. Account for actual delivery cadence
-        // and a small amount of jitter without delaying the first 4K tap.
-        let quiet = if self.software_uhd && !self.defer_first {
-            (cadence.unwrap_or_default() + Duration::from_millis(18))
-                .clamp(QUIET, Duration::from_millis(110))
+        // A partial UHD software seek may take longer than the entire burst.
+        // On 8K a busy decoder can deliver two keystrokes together. Remember
+        // one more interval so the short gap doesn't trigger a premature seek.
+        let quiet = if self.software_uhd {
+            let gap = cadence.unwrap_or_default();
+            let budget = if self.defer_first {
+                gap.max(std::mem::replace(&mut self.previous_gap, gap))
+            } else {
+                gap
+            };
+            (budget + Duration::from_millis(18)).clamp(QUIET, Duration::from_millis(110))
         } else {
             QUIET
         };
@@ -380,6 +390,28 @@ mod tests {
         s.clear();
         assert!(s.large);
         assert_eq!(s.due, None);
+    }
+
+    #[test]
+    fn eight_k_coalesces_bunched_keys_and_resets_between_bursts() {
+        let t = Instant::now();
+        let at = |ms| t + Duration::from_millis(ms);
+        let mut s = Seeks::default();
+        s.configure(7680. * 4320., || true);
+        assert_eq!(s.push(t, 3, 90., || 1.), None);
+        assert!(s.finish(at(42)));
+        for ms in [75, 150, 151, 225, 300] {
+            assert_eq!(s.push(at(ms), 3, 90., || panic!()), None);
+            assert!(s.due.unwrap() >= at(ms + 90));
+            assert!(s.due.unwrap() <= at(ms + 110));
+        }
+        assert!(s.finish(at(410)));
+        assert_eq!(s.target, 19.);
+        s.restarted(|| 19.);
+        s.push(at(800), -3, 90., || 16.);
+        s.push(at(830), -3, 90., || panic!());
+        assert_eq!(s.due, Some(at(880)));
+        assert_eq!(s.target, 10.);
     }
 
     #[test]

@@ -207,7 +207,11 @@ fn threads(pixels: f64, fps: f64, speed: f64, h264: bool) -> &'static str {
     }
 }
 
-pub fn tune_decoder(m: &Mpv, _opts: &Options) -> f64 {
+fn decode_speed(first: bool, initial: Option<f64>, live: impl FnOnce() -> f64) -> f64 {
+    if first { initial.unwrap_or(1.) } else { live() }
+}
+
+pub fn tune_decoder(m: &Mpv, _opts: &Options, first: bool) -> f64 {
     // Reuse metadata and the playback rate for both paths. Set both policies
     // before opening the decoder so a fallback never inherits the GPU limit.
     let video = m.video_hint();
@@ -218,7 +222,7 @@ pub fn tune_decoder(m: &Mpv, _opts: &Options) -> f64 {
         let _ = m.cmd(&["set", "force-window", "yes"]);
     }
     let speed = if video.is_some() {
-        m.read_number(c"speed")
+        decode_speed(first, _opts.speed, || m.read_number(c"speed"))
     } else {
         1.
     };
@@ -303,6 +307,13 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn first_direct_open_skips_speed_query_but_later_files_follow_live_speed() {
+        assert_eq!(decode_speed(true, None, || unreachable!()), 1.);
+        assert_eq!(decode_speed(true, Some(1.25), || unreachable!()), 1.25);
+        assert_eq!(decode_speed(false, Some(1.25), || 2.), 2.);
+    }
+
     #[test]
     fn mapper_request_does_not_mask_fallback_or_conversion() {
         assert_eq!(pipeline("d3d11va", true, true), "direct-request");

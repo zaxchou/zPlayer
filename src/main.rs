@@ -319,14 +319,10 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup, _direct: bool) -> Res
     // Demux in parallel with input setup and preference loading. The preloaded
     // hook holds the decoder until file-local options have been applied.
     if let Some(path) = &o.file {
+        m.loadfile(path, false)?;
+        // Keep a successor for auto-advance even if the first file fails.
         if let Some(next) = o.rest.first() {
-            // Keep a successor for auto-advance even if the first file fails.
-            m.loadfile(path, false)?;
             m.loadfile(next, true)?;
-        } else {
-            // Let the client read preferences and resume history while
-            // the core parses the command and starts opening the file.
-            m.open_initial(path)?;
         }
     }
     if !o.probe && o.file.is_none() {
@@ -1440,7 +1436,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     }
                 }
                 // Always unblock the core, including when stream hints are missing.
-                video_pixels = playback::tune_decoder(&m, &opts);
+                // Direct opens have no bindings or playback controls yet.
+                // Reuse the speed set before initialization while the
+                // preloaded hook is blocking the decoder. Later files can
+                // inherit live changes, including those made via hotkeys.
+                video_pixels = playback::tune_decoder(&m, &opts, pending_input);
                 m.resume(id)?;
                 if std::mem::take(&mut pending_input) {
                     bind_input(&m)?;

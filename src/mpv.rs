@@ -339,7 +339,6 @@ pub struct Mpv {
     option: unsafe extern "C" fn(Handle, Str, Str) -> c_int,
     init: unsafe extern "C" fn(Handle) -> c_int,
     command: unsafe extern "C" fn(Handle, *const Str) -> c_int,
-    command_async: unsafe extern "C" fn(Handle, u64, *const Str) -> c_int,
     get: unsafe extern "C" fn(Handle, Str) -> *mut c_char,
     set_property: unsafe extern "C" fn(Handle, Str, c_int, Handle) -> c_int,
     get_property: unsafe extern "C" fn(Handle, Str, c_int, Handle) -> c_int,
@@ -450,7 +449,6 @@ impl Mpv {
                 option: symbol!("set_option_string"),
                 init: symbol!("initialize"),
                 command: symbol!("command"),
-                command_async: symbol!("command_async"),
                 get: symbol!("get_property_string"),
                 set_property: symbol!("set_property"),
                 get_property: symbol!("get_property"),
@@ -544,19 +542,6 @@ impl Mpv {
         // Seed the very first paint before the initial change event arrives.
         self.controls.update(key, Some(self.read_number(key)));
         Ok(())
-    }
-
-    pub fn open_initial(&self, path: &str) -> Result<(), String> {
-        let path = CString::new(path).map_err(|e| e.to_string())?;
-        let args = [
-            c"loadfile".as_ptr(),
-            path.as_ptr(),
-            c"replace".as_ptr(),
-            ptr::null(),
-        ];
-        // SAFETY: mpv_command_async copies argv before returning. Only a
-        // single initial file is asynchronous. Keep dependent appends in order.
-        self.check(unsafe { (self.command_async)(self.ctx, 1, args.as_ptr()) })
     }
 
     pub fn loadfile(&self, path: &str, append: bool) -> Result<(), String> {
@@ -808,11 +793,6 @@ impl Mpv {
             match ev.id {
                 0 => Event::Idle,
                 1 => Event::Shutdown,
-                // MPV_EVENT_COMMAND_REPLY reports rejected commands. File
-                // and decoder failures still arrive as MPV_EVENT_END_FILE.
-                5 if ev.userdata == 1 && ev.error < 0 => {
-                    Event::Failed(self.check(ev.error).err().unwrap_or_default())
-                }
                 6 => Event::Start,
                 7 => {
                     let end = &*ev.data.cast::<EndFile>();

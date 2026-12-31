@@ -381,11 +381,29 @@ impl Mpv {
         }
     }
 
-    pub fn option(&self, key: &str, value: &str) -> Result<(), String> {
-        let k = CString::new(key).unwrap();
-        let v = CString::new(value).map_err(|e| e.to_string())?;
-        self.check(unsafe { (self.option)(self.ctx, k.as_ptr(), v.as_ptr()) })
-            .map_err(|e| format!("{key}={value}: {e}"))
+    // libmpv consumes both strings synchronously. Fixed startup options
+    // already have a NUL terminator and need no temporary allocations.
+    pub fn option(&self, key: &CStr, value: &CStr) -> Result<(), String> {
+        self.check(unsafe { (self.option)(self.ctx, key.as_ptr(), value.as_ptr()) })
+            .map_err(|e| format!("{}={}: {e}", key.to_string_lossy(), value.to_string_lossy()))
+    }
+    pub fn option_text(&self, key: &CStr, value: &str) -> Result<(), String> {
+        self.option(key, &CString::new(value).map_err(|e| e.to_string())?)
+    }
+    pub fn bind_keys(&self) -> Result<(), String> {
+        const KEYS: &CStr =
+            match CStr::from_bytes_with_nul(concat!(include_str!("input.conf"), "\0").as_bytes()) {
+                Ok(s) => s,
+                Err(_) => panic!("NUL in input.conf"),
+            };
+        let args = [
+            c"define-section".as_ptr(),
+            c"default".as_ptr(),
+            KEYS.as_ptr(),
+            c"force".as_ptr(),
+            ptr::null(),
+        ];
+        self.check(unsafe { (self.command)(self.ctx, args.as_ptr()) })
     }
     pub fn initialize(&self) -> Result<(), String> {
         self.check(unsafe { (self.init)(self.ctx) })

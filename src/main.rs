@@ -117,70 +117,73 @@ fn setup(o: &Options) -> Result<Mpv, String> {
     let m = Mpv::new()?;
     playback::configure(&m, o)?;
     for (k, v) in [
-        ("config", "no"),
-        ("load-scripts", "no"),
-        ("input-default-bindings", "no"),
-        ("input-vo-keyboard", "yes"),
-        ("idle", "yes"),
-        ("keep-open", "yes"),
-        ("force-window", if o.file.is_some() { "no" } else { "yes" }),
-        ("title", "${?filename:${filename}  ·  }zPlayer"),
-        ("autofit", "85%x85%"),
-        ("cache", "auto"),
-        ("hr-seek", "absolute"),
-        ("audio-pitch-correction", "yes"),
-        ("volume-max", "100"),
-        ("sub-auto", "fuzzy"),
-        ("slang", "zh,chi,zho,chs,sc,zh-CN,eng,en"),
-        ("osd-level", "1"),
-        ("osd-bar", "no"),
-        ("osd-font-size", "26"),
-        ("osd-align-y", "top"),
-        ("osd-margin-y", "26"),
+        (c"config", c"no"),
+        (c"load-scripts", c"no"),
+        (c"input-default-bindings", c"no"),
+        (c"input-vo-keyboard", c"yes"),
+        (c"idle", c"yes"),
+        (c"keep-open", c"yes"),
+        (
+            c"force-window",
+            if o.file.is_some() { c"no" } else { c"yes" },
+        ),
+        (c"title", c"${?filename:${filename}  ·  }zPlayer"),
+        (c"autofit", c"85%x85%"),
+        (c"cache", c"auto"),
+        (c"hr-seek", c"absolute"),
+        (c"audio-pitch-correction", c"yes"),
+        (c"volume-max", c"100"),
+        (c"sub-auto", c"fuzzy"),
+        (c"slang", c"zh,chi,zho,chs,sc,zh-CN,eng,en"),
+        (c"osd-level", c"1"),
+        (c"osd-bar", c"no"),
+        (c"osd-font-size", c"26"),
+        (c"osd-align-y", c"top"),
+        (c"osd-margin-y", c"26"),
     ] {
         m.option(k, v)?
     }
     // Optional built-ins differ across mpv releases.
     for name in [
-        "osc",
-        "ytdl",
-        "load-stats-overlay",
-        "load-osd-console",
-        "load-auto-profiles",
-        "load-select",
-        "load-positioning",
-        "load-commands",
-        "load-context-menu",
+        c"osc",
+        c"ytdl",
+        c"load-stats-overlay",
+        c"load-osd-console",
+        c"load-auto-profiles",
+        c"load-select",
+        c"load-positioning",
+        c"load-commands",
+        c"load-context-menu",
     ] {
-        let _ = m.option(name, "no");
+        let _ = m.option(name, c"no");
     }
     if let Ok(path) = std::env::var("ZPLAYER_LOG") {
-        m.option("log-file", &path)?
+        m.option_text(c"log-file", &path)?
     }
 
     if o.headless {
-        m.option("ao", "null")?;
+        m.option(c"ao", c"null")?;
     } else if cfg!(target_os = "linux") {
         // Avoid probing JACK and SDL for several seconds on hosts without sound.
-        m.option("ao", "pipewire,pulse,alsa")?;
+        m.option(c"ao", c"pipewire,pulse,alsa")?;
     } else if cfg!(windows) {
         // A missing default family can disable the entire ASS overlay in Wine.
         let font = ui::font();
-        m.option("osd-font", font)?;
-        m.option("sub-font", font.trim_end_matches(" UI"))?;
+        m.option_text(c"osd-font", font)?;
+        m.option_text(c"sub-font", font.trim_end_matches(" UI"))?;
     }
     if o.measure_seek {
-        m.option("pause", "yes")?;
+        m.option(c"pause", c"yes")?;
     }
     if o.measure {
-        m.option("ao", "null")?;
+        m.option(c"ao", c"null")?;
     }
     if let Some(speed) = o.speed {
-        m.option("speed", &speed.to_string())?
+        m.option_text(c"speed", &speed.to_string())?
     }
     // Keep the title bar draggable and reserve video mouse events for scrubbing.
-    let _ = m.option("window-dragging", "no");
-    let _ = m.option("drag-and-drop", "replace");
+    let _ = m.option(c"window-dragging", c"no");
+    let _ = m.option(c"drag-and-drop", c"replace");
     m.initialize()?;
     m.before_decode()?;
     if !o.probe && !o.measure {
@@ -202,12 +205,7 @@ fn setup(o: &Options) -> Result<Mpv, String> {
 }
 
 fn bind_input(m: &Mpv) -> Result<(), String> {
-    m.cmd(&[
-        "define-section",
-        "default",
-        include_str!("input.conf"),
-        "force",
-    ])?;
+    m.bind_keys()?;
     m.watch_controls()
 }
 

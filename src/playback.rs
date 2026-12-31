@@ -13,51 +13,51 @@ fn cpu_only_x11() -> bool {
 
 pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
     // Local playback only needs modest read-ahead. Leave network buffering automatic.
-    m.option("demuxer-max-bytes", "12MiB")?;
-    m.option("demuxer-max-back-bytes", "2MiB")?;
-    m.option("demuxer-readahead-secs", "0.25")?;
+    m.option(c"demuxer-max-bytes", c"12MiB")?;
+    m.option(c"demuxer-max-back-bytes", c"2MiB")?;
+    m.option(c"demuxer-readahead-secs", c"0.25")?;
     if o.headless {
-        m.option("vo", "null")?;
-        return m.option("hwdec", "no");
+        m.option(c"vo", c"null")?;
+        return m.option(c"hwdec", c"no");
     }
     #[cfg(windows)]
     {
-        m.option("vo", "gpu,direct3d")?;
+        m.option(c"vo", c"gpu,direct3d")?;
         // Use linear texture filtering to reduce intermediate scaling passes.
         // The default high-quality scaler can allocate several full-size surfaces.
         if !o.quality {
-            for key in ["scale", "dscale", "cscale"] {
-                m.option(key, "bilinear")?;
+            for key in [c"scale", c"dscale", c"cscale"] {
+                m.option(key, c"bilinear")?;
             }
-            m.option("correct-downscaling", "no")?;
-            m.option("linear-downscaling", "no")?;
+            m.option(c"correct-downscaling", c"no")?;
+            m.option(c"linear-downscaling", c"no")?;
         }
         if o.software {
-            m.option("gpu-api", "opengl")?;
-            m.option("gpu-sw", "yes")?;
-            return m.option("hwdec", "no");
+            m.option(c"gpu-api", c"opengl")?;
+            m.option(c"gpu-sw", c"yes")?;
+            return m.option(c"hwdec", c"no");
         }
         if !o.auto_hwdec {
             // Keep decoder surfaces on the renderer's device. Do not probe
             // copy-back decoders if D3D11VA fails. mpv can fall back to software.
-            m.option("gpu-api", "d3d11")?;
+            m.option(c"gpu-api", c"d3d11")?;
             // Select the native context directly. Keep the mapper lazy: mpv
             // requests it on the renderer's own device only for eligible tracks.
-            m.option("gpu-context", "d3d11")?;
-            m.option("d3d11-flip", "yes")?;
-            m.option("hwdec", "d3d11va")?;
+            m.option(c"gpu-context", c"d3d11")?;
+            m.option(c"d3d11-flip", c"yes")?;
+            m.option(c"hwdec", c"d3d11va")?;
             if o.low_latency {
                 // The decoder's own reference surface pool stays automatic.
-                m.option("swapchain-depth", "1")?;
+                m.option(c"swapchain-depth", c"1")?;
             }
             if o.lean_gpu {
                 // Bound only *extra* decoder surfaces on the opt-in path.
                 // The codec's reference pool and normal playback are untouched.
-                m.option("hwdec-extra-frames", "5")?;
+                m.option(c"hwdec-extra-frames", c"5")?;
             }
             // Do not rely on backend defaults for --no-zero-copy.
             if let Some(direct) = o.zero_copy {
-                m.option("d3d11va-zero-copy", if direct { "yes" } else { "no" })?;
+                m.option(c"d3d11va-zero-copy", if direct { c"yes" } else { c"no" })?;
             }
             return Ok(());
         }
@@ -66,23 +66,23 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
     if cpu_only_x11() && !o.auto_hwdec {
         // Don't initialize Vulkan, LLVM and VA-API just to discard them.
         // Avoid opening a second X connection to probe an unavailable XVideo adaptor.
-        m.option("vo", "x11")?;
-        m.option("hwdec", "no")?;
-        m.option("sws-scaler", "bilinear")?;
-        m.option("sws-fast", "yes")?;
+        m.option(c"vo", c"x11")?;
+        m.option(c"hwdec", c"no")?;
+        m.option(c"sws-scaler", c"bilinear")?;
+        m.option(c"sws-fast", c"yes")?;
         // Some mpv builds use zimg rather than libswscale for X11.
         for (key, value) in [
-            ("zimg-scaler", "bilinear"),
-            ("zimg-dither", "no"),
-            ("zimg-threads", "2"),
+            (c"zimg-scaler", c"bilinear"),
+            (c"zimg-dither", c"no"),
+            (c"zimg-threads", c"2"),
         ] {
             let _ = m.option(key, value);
         }
         return Ok(());
     } else {
-        m.option("vo", "gpu,xv,x11")?;
+        m.option(c"vo", c"gpu,xv,x11")?;
     }
-    m.option("hwdec", if o.software { "no" } else { "auto-safe" })
+    m.option(c"hwdec", if o.software { c"no" } else { c"auto-safe" })
 }
 
 // A configured option alone proves neither hardware decoding nor a direct

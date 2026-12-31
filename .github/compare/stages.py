@@ -19,7 +19,7 @@ def trace(exe, video, log):
         stamp = float(match[1])
         gap = stamp - previous
         previous = stamp
-        if gap >= .005 or re.search(r'(VO:|AO:|playback restart complete|shader cache|Using D3D11|WARP)', line):
+        if gap >= .005 or re.search(r'(VO:|AO:|playback restart complete|shader cache|Using cached|Using D3D11|WARP)', line):
             print(f'{gap*1000:.1f} ms', line[:170])
 
 

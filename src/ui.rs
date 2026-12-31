@@ -189,6 +189,8 @@ pub struct Ui {
     #[cfg(windows)]
     pub updater: crate::update::Updater,
     pub idle: bool,
+    home_hover: u8,
+    pub home_animating: bool,
     pub failure: bool,
     pub help: bool,
     #[cfg(windows)]
@@ -1409,6 +1411,7 @@ impl Ui {
         if !self.visible || !matches!(self.menu, Menu::Audio | Menu::Subs) {
             self.track_menu = None;
         }
+        self.home_animating = false;
         self.targets.clear();
         self.ass.clear();
         let w = m.controls.width;

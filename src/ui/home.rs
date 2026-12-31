@@ -294,17 +294,19 @@ impl Ui {
 
     // Reuse the small vector paths of the window mark. Keep the symmetric
     // audio channels inside a 304 x 96 box independently of display scale.
-    fn media_mark(&mut self, x: i32, y: i32, hovered: bool) {
+    fn media_mark(&mut self, x: i32, y: i32) {
         for (i, height) in [8, 16, 30, 18, 42, 66, 40, 24, 52, 34, 16, 8]
             .into_iter()
             .enumerate()
         {
             let offset = 146 - i as i32 * 8;
+            let phase = i32::from(self.home_hover);
+            let height = height + phase * [0, 1, 2, 1][i % 4] * 2;
             for (dir, paint) in [(-1, Purple), (1, Folder)] {
                 self.panel(
                     Rect(x + dir * offset - 2, y - height / 2, 4, height),
                     2,
-                    self.blend(Surface, paint, if hovered { 46 } else { 23 }),
+                    self.blend(Surface, paint, 23 + u32::from(self.home_hover) * 6),
                     0,
                 );
             }
@@ -315,6 +317,22 @@ impl Ui {
                 let _ = writeln!(self.ass, r"{{\an7\pos({left},{top})\fscx300\fscy300{path}");
             }
         }
+    }
+
+    // Four short steps on pointer transitions. At rest, on other pages and
+    // during playback there is no timer or animation polling.
+    fn home_feedback(&mut self, hovered: bool, allow: impl FnOnce() -> bool) {
+        let goal = if hovered { 4 } else { 0 };
+        if self.home_hover != goal {
+            self.home_hover = if !allow() {
+                goal
+            } else if hovered {
+                self.home_hover + 1
+            } else {
+                self.home_hover - 1
+            };
+        }
+        self.home_animating = self.home_hover != goal;
     }
 
     pub(super) fn home(&mut self) {
@@ -341,6 +359,10 @@ impl Ui {
             };
         let panel = Rect(left, 76, width, bottom - 76);
         let show_open = !self.help && !self.settings && !self.list.open && !self.modal_open();
+        if !show_open {
+            self.home_hover = 0;
+            self.home_animating = false;
+        }
         let start = if wide { RAIL - 1 } else { 0 };
         if show_open {
             // Only the margins show through around the opaque drop target.
@@ -374,15 +396,12 @@ impl Ui {
             let illustration = Rect(x - 152, icon_y - 48, 304, 96);
             let open = Rect(x - 118, mid + if spacious { 66 } else { 49 }, 236, 48);
             let hovered = open.has(self.mouse) || illustration.has(self.mouse);
-            let fill = if hovered {
-                self.blend(Accent, Text, 12)
-            } else {
-                Accent
-            };
+            self.home_feedback(hovered, crate::platform::animations);
+            let fill = self.blend(Accent, Text, 3 * u32::from(self.home_hover));
             if self.failure {
                 self.draw_icon(x, icon_y, Warning, icons::ERROR_CIRCLE, 2);
             } else {
-                self.media_mark(x, icon_y, hovered);
+                self.media_mark(x, icon_y);
             }
             self.targets.push((illustration, Action::Key("open")));
             if self.failure {
@@ -439,6 +458,20 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hover_finishes_without_a_background_timer() {
+        let mut ui = Ui::default();
+        for i in 1..=4 {
+            ui.home_feedback(true, || true);
+            assert_eq!(ui.home_hover, i);
+            assert_eq!(ui.home_animating, i != 4);
+        }
+        ui.home_feedback(true, || panic!());
+        ui.home_feedback(false, || false);
+        assert_eq!(ui.home_hover, 0);
+        assert!(!ui.home_animating);
+    }
 
     #[test]
     fn portrait_shortcuts_stack_between_drop_zone_and_footer() {

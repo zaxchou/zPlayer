@@ -995,7 +995,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         if !entering && !opts.probe && ((dirty && now >= frame_due) || (running && now >= refresh))
         {
             refresh = now + ui.draw(&mut m)?;
-            dirty = false;
+            dirty = ui.home_animating;
             frame_due = now + Duration::from_millis(if ui.dragging { 16 } else { 33 });
         }
         // No fixed frame loop. Hidden, paused and idle windows block in mpv.

@@ -30,6 +30,28 @@ pub fn is_wine() -> bool {
 }
 
 #[cfg(windows)]
+pub fn animations() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
+    };
+    let mut enabled = 0i32;
+    // SAFETY: SPI_GETCLIENTAREAANIMATION writes one BOOL synchronously.
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            std::ptr::addr_of_mut!(enabled).cast(),
+            0,
+        ) != 0
+            && enabled != 0
+    }
+}
+#[cfg(not(windows))]
+pub fn animations() -> bool {
+    true
+}
+
+#[cfg(windows)]
 pub fn init() {
     use windows_sys::Win32::UI::HiDpi::*;
     unsafe {

@@ -218,7 +218,7 @@ pub fn tune_decoder(m: &Mpv, _opts: &Options) -> f64 {
         let _ = m.cmd(&["set", "force-window", "yes"]);
     }
     let speed = if video.is_some() {
-        m.number("speed")
+        m.read_number(c"speed")
     } else {
         1.
     };

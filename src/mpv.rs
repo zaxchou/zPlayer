@@ -60,20 +60,20 @@ const MAP: c_int = 8;
 
 // libmpv supplies an initial value and then only sends changes. Never
 // subscribe to time-pos: continuous updates would wake a hidden window.
-const WATCHED: &[(&str, c_int)] = &[
-    ("osd-dimensions", NODE),
-    ("duration", DOUBLE),
-    ("speed", DOUBLE),
-    ("volume", DOUBLE),
-    ("pause", FLAG),
-    ("eof-reached", FLAG),
-    ("mute", FLAG),
-    ("sid", 0),
-    ("aid", 0),
-    ("sub-visibility", FLAG),
-    ("track-list", 0),
-    ("display-hidpi-scale", DOUBLE),
-    ("window-minimized", FLAG),
+const WATCHED: &[(&CStr, c_int)] = &[
+    (c"osd-dimensions", NODE),
+    (c"duration", DOUBLE),
+    (c"speed", DOUBLE),
+    (c"volume", DOUBLE),
+    (c"pause", FLAG),
+    (c"eof-reached", FLAG),
+    (c"mute", FLAG),
+    (c"sid", 0),
+    (c"aid", 0),
+    (c"sub-visibility", FLAG),
+    (c"track-list", 0),
+    (c"display-hidpi-scale", DOUBLE),
+    (c"window-minimized", FLAG),
 ];
 
 #[derive(Default)]
@@ -227,22 +227,22 @@ pub struct Controls {
     pub track_revision: u64,
 }
 impl Controls {
-    fn update(&mut self, key: &str, value: Option<f64>) {
+    fn update(&mut self, key: &CStr, value: Option<f64>) {
         let number = value.unwrap_or(0.);
-        match key {
+        match key.to_bytes() {
             // A monitor handoff can momentarily report an unavailable DPI.
             // Keep the last valid monitor until the new scale arrives.
-            "display-hidpi-scale" if number.is_finite() && number > 0. => {
+            b"display-hidpi-scale" if number.is_finite() && number > 0. => {
                 self.display_scale = number;
             }
-            "duration" => self.duration = number,
-            "speed" => self.speed = value.unwrap_or(1.),
-            "volume" => self.volume = number,
-            "window-minimized" => self.minimized = number != 0.,
-            "pause" => self.paused = number != 0.,
-            "eof-reached" => self.ended = number != 0.,
-            "mute" => self.muted = number != 0.,
-            "sub-visibility" => self.sub_visible = number != 0.,
+            b"duration" => self.duration = number,
+            b"speed" => self.speed = value.unwrap_or(1.),
+            b"volume" => self.volume = number,
+            b"window-minimized" => self.minimized = number != 0.,
+            b"pause" => self.paused = number != 0.,
+            b"eof-reached" => self.ended = number != 0.,
+            b"mute" => self.muted = number != 0.,
+            b"sub-visibility" => self.sub_visible = number != 0.,
             _ => (),
         }
     }
@@ -253,14 +253,14 @@ impl Controls {
         let Some(&(key, expected)) = WATCHED.get(ev.userdata as usize) else {
             return;
         };
-        if key == "track-list" {
+        if key == c"track-list" {
             self.track_revision = self.track_revision.wrapping_add(1);
         }
         if expected == 0 || ev.data.is_null() {
             return;
         }
         let p = unsafe { &*ev.data.cast::<Property>() };
-        if key == "osd-dimensions" {
+        if key == c"osd-dimensions" {
             (self.width, self.height) = if p.format == NODE && !p.data.is_null() {
                 // Owned by mpv until the next wait, no node escapes this call.
                 unsafe { &*p.data.cast::<Node>() }.viewport()
@@ -519,11 +519,10 @@ impl Mpv {
     }
     pub fn watch_controls(&self) -> Result<(), String> {
         for (i, &(key, format)) in WATCHED.iter().enumerate() {
-            if key == "display-hidpi-scale" {
+            if key == c"display-hidpi-scale" {
                 continue; // Only needed once an overlay is visible.
             }
-            let k = CString::new(key).unwrap();
-            self.check(unsafe { (self.observe)(self.ctx, i as u64, k.as_ptr(), format) })?;
+            self.check(unsafe { (self.observe)(self.ctx, i as u64, key.as_ptr(), format) })?;
         }
         // No polling while playing. A driver may reject a later sequence
         // after successfully decoding the first GOP.
@@ -535,13 +534,13 @@ impl Mpv {
     }
 
     pub fn watch_display_scale(&mut self) -> Result<(), String> {
-        let key = "display-hidpi-scale";
+        let key = c"display-hidpi-scale";
         let id = WATCHED.iter().position(|entry| entry.0 == key).unwrap();
         self.check(unsafe {
             (self.observe)(self.ctx, id as u64, c"display-hidpi-scale".as_ptr(), DOUBLE)
         })?;
         // Seed the very first paint before the initial change event arrives.
-        self.controls.update(key, Some(self.number(key)));
+        self.controls.update(key, Some(self.read_number(key)));
         Ok(())
     }
 
@@ -745,7 +744,7 @@ impl Mpv {
     pub fn time_pos(&self) -> f64 {
         self.read_number(c"time-pos")
     }
-    fn read_number(&self, key: &CStr) -> f64 {
+    pub fn read_number(&self, key: &CStr) -> f64 {
         let mut value = 0_f64;
         let rc = unsafe {
             (self.get_property)(
@@ -901,9 +900,9 @@ mod tests {
     fn transient_scale_loss_does_not_reset_the_monitor() {
         let mut c = Controls::default();
         for scale in [1., 2., 1.25, 1.75, 1.] {
-            c.update("display-hidpi-scale", Some(scale));
+            c.update(c"display-hidpi-scale", Some(scale));
             for missing in [None, Some(0.), Some(f64::NAN), Some(f64::INFINITY)] {
-                c.update("display-hidpi-scale", missing);
+                c.update(c"display-hidpi-scale", missing);
                 assert_eq!(c.display_scale, scale);
             }
         }
@@ -965,11 +964,11 @@ mod tests {
     #[test]
     fn minimize_is_event_driven_and_does_not_pause_media() {
         let mut c = Controls::default();
-        c.update("window-minimized", Some(1.));
+        c.update(c"window-minimized", Some(1.));
         assert!(c.minimized && !c.paused);
-        c.update("window-minimized", Some(0.));
+        c.update(c"window-minimized", Some(0.));
         assert!(!c.minimized);
-        c.update("window-minimized", None);
+        c.update(c"window-minimized", None);
         assert!(!c.minimized);
     }
     #[test]
@@ -1012,13 +1011,13 @@ mod tests {
                 error: 0,
                 userdata: WATCHED
                     .iter()
-                    .position(|(name, _)| *name == "speed")
+                    .position(|(name, _)| *name == c"speed")
                     .unwrap() as u64,
                 data: ptr::addr_of_mut!(property).cast(),
             };
             unsafe { state.receive(&event) };
             assert_eq!(state.speed, expected);
         }
-        assert!(WATCHED.iter().all(|(key, _)| *key != "time-pos"));
+        assert!(WATCHED.iter().all(|(key, _)| *key != c"time-pos"));
     }
 }

@@ -11,7 +11,9 @@ permissions:
 jobs:
   compare:
     runs-on: windows-2025
-    timeout-minutes: 8
+    timeout-minutes: 12
+    env:
+      BASELINE_VERSION: "1.0.4"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -23,8 +25,8 @@ jobs:
           cargo build --locked --release
       - name: Prepare matched x64 builds with the same libmpv
         run: |
-          curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v0.8.4/zPlayer-0.8.4-Windows-x64-portable.zip
-          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne '88f18d1e1a438c4c357782c3fbc5f1296d9f82bfa45a70788f6633bfcb761aa3') { throw 'Invalid baseline' }
+          curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v${env:BASELINE_VERSION}/zPlayer-${env:BASELINE_VERSION}-Windows-x64-portable.zip
+          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne 'b92c3f51a8bc1eadd329d459f195bb12ed6433fac8840e3e01b67c1980d59894') { throw 'Invalid baseline' }
           Expand-Archive baseline.zip baseline
           New-Item -Type Directory candidate
           Copy-Item baseline/zPlayer/libmpv-2.dll candidate
@@ -33,9 +35,16 @@ jobs:
         env:
           ZPLAYER_AB: '1'
         run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'visible-video'
+          New-Item -ItemType Directory -Force "$env:APPDATA/zPlayer" | Out-Null
+          "language=en`nresume=true`nauto_update=false" | Set-Content "$env:APPDATA/zPlayer/settings.ini" -Encoding ascii
           python -u .github/compare/first_frame.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:WITH_AUDIO = 'true'
+          python -u .github/compare/first_frame.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          1..128 | ForEach-Object { '{0:x16} 15.000' -f $_ } | Set-Content "$env:APPDATA/zPlayer/positions" -Encoding ascii
+          Write-Host 'With 128 resume entries'
           python -u .github/compare/first_frame.py
       - name: Measure resize, idle and playback on the same desktop
         run: ./tests/display.ps1

@@ -32,7 +32,7 @@ players = {
 
 if os.getenv("ZPLAYER_AB") == "1":
     players = {
-        "0.8.4": ["baseline/zPlayer/zPlayer.exe"],
+        os.environ["BASELINE_VERSION"]: ["baseline/zPlayer/zPlayer.exe"],
         "candidate": ["candidate/zPlayer.exe"],
     }
 
@@ -112,7 +112,7 @@ for player in players:
         results[player] = []
 # Balance each player across every position, including two-player runs.
 orders = list(permutations(results)) if len(results) >= 2 else []
-for order in orders * (3 if len(results) == 2 else 1):
+for order in orders * (6 if os.getenv("ZPLAYER_AB") == "1" else 3 if len(results) == 2 else 1):
     for player in order:
         ms = measure(player)
         print(player, ms)

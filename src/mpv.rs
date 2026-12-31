@@ -378,6 +378,32 @@ pub fn library() -> Result<Library, String> {
     unsafe { Library::new("libmpv.so.2") }.map_err(|e| format!("请安装 libmpv2\n{e}"))
 }
 
+// All common controls and seeks fit on the stack. Keep long subtitle
+// paths, messages and variable-length commands on the checked CString path.
+fn short_command(args: &[&str], buf: &mut [u8; 128]) -> Option<[Str; 9]> {
+    if args.is_empty() || args.len() > 8 {
+        return None;
+    }
+    let mut used = 0;
+    for s in args {
+        let end = used + s.len();
+        if end >= buf.len() || s.as_bytes().contains(&0) {
+            return None;
+        }
+        buf[used..end].copy_from_slice(s.as_bytes());
+        buf[end] = 0;
+        used = end + 1;
+    }
+    let mut pointers = [ptr::null(); 9];
+    for (slot, part) in pointers
+        .iter_mut()
+        .zip(buf[..used].split_inclusive(|c| *c == 0))
+    {
+        *slot = part.as_ptr().cast();
+    }
+    Some(pointers)
+}
+
 impl Mpv {
     pub fn new(lib: Library) -> Result<Self, String> {
         // SAFETY: typed symbols follow mpv/client.h. The library lives through destroy().
@@ -509,6 +535,22 @@ impl Mpv {
         self.check(unsafe { (self.command)(self.ctx, args.as_ptr()) })
     }
     pub fn cmd(&self, args: &[&str]) -> Result<(), String> {
+        let Some(name) = args.first() else {
+            return Err("Empty mpv command".into());
+        };
+        let mut buf = [0; 128];
+        if let Some(pointers) = short_command(args, &mut buf) {
+            // SAFETY: buf owns each NUL-terminated string for the whole
+            // synchronous call. The last argument is followed by a null.
+            return self
+                .check(unsafe { (self.command)(self.ctx, pointers.as_ptr()) })
+                .map_err(|e| format!("{name}: {e}"));
+        }
+        self.long_command(args)
+    }
+
+    #[cold]
+    fn long_command(&self, args: &[&str]) -> Result<(), String> {
         let strings = args
             .iter()
             .map(|s| CString::new(*s))
@@ -791,6 +833,26 @@ impl Drop for Mpv {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn command_boundaries_keep_empty_and_multibyte_arguments() {
+        let mut buf = [0xff; 128];
+        for args in [
+            &["set", "title", "中文", ""][..],
+            &[""; 8],
+            &[&"a".repeat(127)],
+        ] {
+            let pointers = short_command(args, &mut buf).unwrap();
+            for (s, ptr) in args.iter().zip(pointers) {
+                assert_eq!(unsafe { CStr::from_ptr(ptr) }.to_bytes(), s.as_bytes());
+            }
+            assert!(pointers[args.len()].is_null());
+        }
+        assert!(short_command(&[], &mut buf).is_none());
+        assert!(short_command(&["a\0b"], &mut buf).is_none());
+        assert!(short_command(&[""; 9], &mut buf).is_none());
+        assert!(short_command(&[&"a".repeat(128)], &mut buf).is_none());
+    }
 
     #[test]
     fn transient_scale_loss_does_not_reset_the_monitor() {

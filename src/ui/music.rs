@@ -23,18 +23,18 @@ impl Song {
         if artist.trim().is_empty() {
             artist = m.display_tag(c"metadata/by-key/album_artist");
         }
-        let mut song = Self::new(&title, &artist, &m.get("audio-codec-name"));
+        let mut song = Self::new(&title, &artist, &m.get(c"audio-codec-name"));
         song.album = if album.trim().is_empty() || album.trim() == artist.trim() {
             String::new()
         } else {
             display_name(album.trim())
         };
-        song.duration = clock(m.number("duration"));
-        let hz = m.number("audio-params/samplerate");
+        song.duration = clock(m.read_number(c"duration"));
+        let hz = m.read_number(c"audio-params/samplerate");
         if (8000. ..=768000.).contains(&hz) && (1..=5).contains(&song.format.len()) {
             let _ = write!(song.format, "  ·  {} kHz", hz / 1000.);
         }
-        song.multiple = m.number("playlist-count") > 1.;
+        song.multiple = m.read_number(c"playlist-count") > 1.;
         song
     }
 

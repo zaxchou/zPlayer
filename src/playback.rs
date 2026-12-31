@@ -113,14 +113,14 @@ pub fn path(m: &Mpv, decoder: &str) -> &'static str {
     let native = decoder == "d3d11va"
         && native_surface(
             decoder,
-            &m.get("current-vo"),
-            &m.get("video-dec-params/pixelformat"),
-            &m.get("video-out-params/pixelformat"),
+            &m.get(c"current-vo"),
+            &m.get(c"video-dec-params/pixelformat"),
+            &m.get(c"video-out-params/pixelformat"),
         );
     pipeline(
         decoder,
         native,
-        native && m.yes("options/d3d11va-zero-copy"),
+        native && m.yes(c"options/d3d11va-zero-copy"),
     )
 }
 
@@ -135,7 +135,7 @@ pub fn sample_path(m: &Mpv, decoder: &str, surface_key: &str, format_key: &str) 
         "other"
     };
     let plane = if observed == "d3d11" {
-        m.get("video-out-params/hw-pixelformat")
+        m.get(c"video-out-params/hw-pixelformat")
     } else {
         String::new()
     };
@@ -261,8 +261,12 @@ pub fn tune_decoder(m: &Mpv, _opts: &Options, first: bool) -> f64 {
 pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
     use crate::mpv::Event;
     use std::time::{Duration, Instant};
-    let duration = m.number("duration");
-    if !duration.is_finite() || duration <= 0. || !m.yes("seekable") || m.number("width") <= 0. {
+    let duration = m.read_number(c"duration");
+    if !duration.is_finite()
+        || duration <= 0.
+        || !m.yes(c"seekable")
+        || m.read_number(c"width") <= 0.
+    {
         return Err("需要可定位且时长已知的视频".into());
     }
     for fraction in [0.7, 0.2, 0.6] {
@@ -278,7 +282,7 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
                     let elapsed = start.elapsed().as_secs_f64() * 1000.;
                     let landed = m.time_pos();
                     let error = (landed - target).abs() * 1000.;
-                    let decoder = m.get("hwdec-current");
+                    let decoder = m.get(c"hwdec-current");
                     print!(
                         "target_s={target:.6} landed_s={landed:.6} error_ms={error:.2} seek_ms={elapsed:.2} decoder={decoder}"
                     );

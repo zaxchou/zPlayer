@@ -201,20 +201,20 @@ pub struct Mini {
 
 impl Mini {
     pub fn enter(m: &Mpv) -> Result<Self, String> {
-        let w = m.number("dwidth");
-        let h = m.number("dheight");
+        let w = m.read_number(c"dwidth");
+        let h = m.read_number(c"dheight");
         if !(w > 0. && h > 0.) {
             return Err("Mini · video only".into());
         }
         let saved = Self {
-            framed: m.yes("border"),
-            pinned: m.yes("ontop"),
+            framed: m.yes(c"border"),
+            pinned: m.yes(c"ontop"),
             #[cfg(windows)]
             bounds: desktop::capture().ok_or("Mini · window unavailable")?,
             #[cfg(not(windows))]
             // window-scale is the last requested option, not the current
             // size after an interactive resize. Restore the actual width.
-            scale:if m.controls.width>=1. {(m.controls.width+0.5)/w}else{m.number("window-scale")},
+            scale:if m.controls.width>=1. {(m.controls.width+0.5)/w}else{m.read_number(c"window-scale")},
         };
         let result = (|| {
             m.cmd(&["set", "border", "no"])?;

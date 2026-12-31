@@ -180,7 +180,7 @@ struct Telemetry {
 
 impl Telemetry {
     fn read(m: &Mpv) -> Self {
-        let hw = m.get("hwdec-current");
+        let hw = m.get(c"hwdec-current");
         #[cfg(windows)]
         let hw = match crate::playback::path(m, &hw) {
             "direct-request" => "D3D11 ZC".to_string(),
@@ -192,14 +192,14 @@ impl Telemetry {
         };
         Self {
             at: std::time::Instant::now(),
-            dimensions: format!("{}×{}", m.get("width"), m.get("height")),
+            dimensions: format!("{}×{}", m.get(c"width"), m.get(c"height")),
             decoder: if hw.is_empty() || hw == "no" {
                 "软件".into()
             } else {
                 plain(&hw)
             },
-            fps: format!("{:.2} fps", m.number("container-fps")),
-            dropped: m.get("frame-drop-count"),
+            fps: format!("{:.2} fps", m.read_number(c"container-fps")),
+            dropped: m.get(c"frame-drop-count"),
         }
     }
 }
@@ -1463,7 +1463,7 @@ impl Ui {
         let current = if sub && !m.controls.sub_visible {
             0
         } else {
-            m.number(prop) as i32
+            m.selected_track_id(sub)
         };
         let mut items = vec![];
         if sub {
@@ -1508,7 +1508,7 @@ impl Ui {
                 items.push((
                     "第二字幕".into(),
                     Action::Key("second-sub"),
-                    m.number("secondary-sid") > 0.,
+                    m.read_number(c"secondary-sid") > 0.,
                 ));
             }
             if items.len() < limit {

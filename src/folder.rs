@@ -99,7 +99,7 @@ impl Pending {
             }
             Self::Append(files, count) => (files, count),
         };
-        if m.number("playlist-count") as usize != count {
+        if m.read_number(c"playlist-count") as usize != count {
             return Err("列表已更改");
         }
         for path in files.by_ref().take(16) {

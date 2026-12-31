@@ -611,10 +611,14 @@ impl Mpv {
         result
     }
 
-    pub fn get(&self, key: &str) -> String {
-        self.text_property(&CString::new(key).unwrap(), |s| {
-            String::from_utf8_lossy(s).into_owned()
-        })
+    pub fn playlist_filename(&self, index: usize) -> String {
+        let key = format!("playlist/{index}/filename\0");
+        self.get(CStr::from_bytes_with_nul(key.as_bytes()).unwrap())
+    }
+
+    // Static property names are already NUL terminated in the binary.
+    pub fn get(&self, key: &CStr) -> String {
+        self.text_property(key, |s| String::from_utf8_lossy(s).into_owned())
     }
 
     pub fn display_tag(&self, key: &CStr) -> String {
@@ -719,10 +723,8 @@ impl Mpv {
         .unwrap_or_default()
     }
 
-    pub fn number(&self, key: &str) -> f64 {
-        // Ask for MPV_FORMAT_DOUBLE directly, avoiding string formatting and parsing.
-        let key = CString::new(key).unwrap();
-        self.read_number(&key)
+    pub fn selected_track_id(&self, subtitle: bool) -> i32 {
+        self.read_number(if subtitle { c"sid" } else { c"aid" }) as i32
     }
     // The time-pos setter queues an absolute seek without mpv's command
     // repeat delay. Setup enables high-resolution absolute seeks explicitly.
@@ -772,8 +774,7 @@ impl Mpv {
         }
     }
 
-    pub fn yes(&self, key: &str) -> bool {
-        let key = CString::new(key).unwrap();
+    pub fn yes(&self, key: &CStr) -> bool {
         let mut flag: c_int = 0;
         let rc = unsafe {
             (self.get_property)(self.ctx, key.as_ptr(), FLAG, ptr::addr_of_mut!(flag).cast())

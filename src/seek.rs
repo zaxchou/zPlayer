@@ -298,7 +298,7 @@ impl Seeks {
             && !m.controls.ended
             && seconds > 0.
             && (m.time_pos() - seconds).abs() < 0.000_001
-            && !m.yes("seeking")
+            && !m.yes(c"seeking")
         {
             self.clear();
             return Ok(());
@@ -340,7 +340,7 @@ impl Seeks {
         }
         let mode = self.push(Instant::now(), seconds, duration, || m.time_pos());
         if self.cancelled_pair(m.controls.paused && !m.controls.ended, |origin| {
-            (m.time_pos() - origin).abs() < 0.000_001 && !m.yes("seeking")
+            (m.time_pos() - origin).abs() < 0.000_001 && !m.yes(c"seeking")
         }) {
             return Ok(());
         }

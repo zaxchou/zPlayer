@@ -140,7 +140,7 @@ pub fn load(m: &Mpv, files: &[String], append: bool) -> Result<(), String> {
 }
 
 pub fn position(m: &Mpv) -> Option<usize> {
-    m.get("playlist-pos").parse().ok()
+    m.get(c"playlist-pos").parse().ok()
 }
 
 impl Playlist {
@@ -210,7 +210,7 @@ impl Playlist {
                 .current
                 .is_some_and(|i| (self.first..self.first + self.page).contains(&i));
             self.page = page;
-            self.count = m.number("playlist-count") as usize;
+            self.count = m.read_number(c"playlist-count") as usize;
             // mpv may select the first appended item while idle. The saved
             // selection remains authoritative until the player sends Start.
             let current = self.pending.or_else(|| position(m));
@@ -232,7 +232,7 @@ impl Playlist {
             return;
         }
         self.fill_rows(|i| {
-            let path = m.get(&format!("playlist/{i}/filename"));
+            let path = m.playlist_filename(i);
             display_name(path.rsplit(['/', '\\']).next().unwrap_or_default())
         });
     }
@@ -272,7 +272,7 @@ impl Playlist {
     }
 
     pub fn edit(&mut self, m: &Mpv, index: usize, op: Edit) -> Result<(), String> {
-        let n = m.number("playlist-count") as usize;
+        let n = m.read_number(c"playlist-count") as usize;
         if index >= n {
             return Ok(());
         }
@@ -360,7 +360,7 @@ fn append_path(out: &mut String, file: &str) -> Option<()> {
 }
 
 pub fn save(m: &Mpv, lang: Language) -> Result<bool, String> {
-    let n = m.number("playlist-count") as usize;
+    let n = m.read_number(c"playlist-count") as usize;
     if n == 0 {
         return Err(lang.tr("列表为空").into());
     }
@@ -377,9 +377,9 @@ pub fn save(m: &Mpv, lang: Language) -> Result<bool, String> {
     let error = lang.tr("无法保存列表");
     // The queue may change while the native file picker is open.
     let mut data = String::from("#EXTM3U\n");
-    let n = m.number("playlist-count") as usize;
+    let n = m.read_number(c"playlist-count") as usize;
     for i in 0..n {
-        let file = m.get(&format!("playlist/{i}/filename"));
+        let file = m.playlist_filename(i);
         append_path(&mut data, &file).ok_or(error)?;
     }
     if data == "#EXTM3U\n" {

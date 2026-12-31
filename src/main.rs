@@ -419,8 +419,8 @@ impl Ui {
                         if sub {
                             add_sub(m, first)?;
                         } else {
-                            let append =
-                                key == "append" && (!self.idle || m.number("playlist-count") > 0.);
+                            let append = key == "append"
+                                && (!self.idle || m.read_number(c"playlist-count") > 0.);
                             playlist::load(m, &files, append)?;
                             if key == "append" {
                                 self.list.show(m, true);
@@ -446,16 +446,16 @@ impl Ui {
                         toast(m, self.prefs.lang.tr(message));
                     }
                 }
-                "play" if self.idle && m.number("playlist-count") > 0. => {
+                "play" if self.idle && m.read_number(c"playlist-count") > 0. => {
                     self.list
                         .edit(m, self.list.pending.unwrap_or(0), playlist::Edit::Play)?;
                 }
                 "page-up" | "page-down" if self.list.open => self.list.page_by(key == "page-down"),
                 "siblings" if !self.idle && self.siblings.is_none() => {
-                    if m.number("playlist-count") != 1. {
+                    if m.read_number(c"playlist-count") != 1. {
                         toast(m, self.prefs.lang.tr("请先单独打开一个文件"));
                     } else {
-                        self.siblings = folder::Pending::start(m.get("path"));
+                        self.siblings = folder::Pending::start(m.get(c"path"));
                         if self.siblings.is_none() {
                             toast(m, self.prefs.lang.tr("无法读取文件夹"));
                         }
@@ -648,7 +648,7 @@ impl Ui {
 
                 #[cfg(windows)]
                 "next-screen" => {
-                    if m.yes("fullscreen") || m.yes("window-maximized") {
+                    if m.yes(c"fullscreen") || m.yes(c"window-maximized") {
                         toast(m, self.prefs.lang.tr("请先恢复窗口大小"));
                     } else if !window::desktop::next() {
                         toast(m, self.prefs.lang.tr("没有可切换的显示器"));
@@ -659,7 +659,7 @@ impl Ui {
                 "mini" if self.idle || self.song.is_some() => {
                     toast(m, self.prefs.lang.tr("迷你模式需要视频"))
                 }
-                "mini" if m.yes("fullscreen") || m.yes("window-maximized") => {
+                "mini" if m.yes(c"fullscreen") || m.yes(c"window-maximized") => {
                     toast(m, self.prefs.lang.tr("请先恢复窗口大小"))
                 }
                 "mini" => {
@@ -669,7 +669,7 @@ impl Ui {
                 }
                 "border" if self.mini.is_some() => self.leave_mini(m)?,
                 "border" => {
-                    let framed = m.yes("border");
+                    let framed = m.yes(c"border");
                     m.cmd(&["set", "border", if framed { "no" } else { "yes" }])?;
                     self.borderless = framed;
                 }
@@ -697,7 +697,7 @@ impl Ui {
                     self.idle = true;
                 }
                 "play" => {
-                    if m.yes("eof-reached") {
+                    if m.yes(c"eof-reached") {
                         m.cmd(&["seek", "0", "absolute"])?;
                         m.cmd(&["set", "pause", "no"])?;
                     } else {
@@ -718,7 +718,7 @@ impl Ui {
                     let speed = if key == "normal" {
                         1.
                     } else {
-                        ui::step(m.number("speed"), key == "faster")
+                        ui::step(m.read_number(c"speed"), key == "faster")
                     };
                     self.action(m, Action::Speed(speed))?;
                 }
@@ -733,17 +733,17 @@ impl Ui {
                     self.seeks
                         .step(m, if key == "forward" { step } else { -step })?;
                 }
-                "restart" if m.yes("seekable") => self.action(m, Action::Seek(0.))?,
-                "frame-prev" | "frame-next" if m.number("width") > 0. => {
+                "restart" if m.yes(c"seekable") => self.action(m, Action::Seek(0.))?,
+                "frame-prev" | "frame-next" if m.read_number(c"width") > 0. => {
                     if key == "frame-next" {
                         m.cmd(&["frame-step"])?;
-                    } else if m.yes("seekable") {
+                    } else if m.yes(c"seekable") {
                         m.cmd(&["frame-back-step"])?;
                     }
                 }
                 "second-sub" => {
-                    let main = m.number("sid") as i32;
-                    let active = m.number("secondary-sid") as i32;
+                    let main = m.read_number(c"sid") as i32;
+                    let active = m.read_number(c"secondary-sid") as i32;
                     let tracks = m.track_labels("sub", 256);
                     let mut choices = tracks.iter().filter(|(id, _)| *id != main);
                     if main <= 0 || choices.clone().next().is_none() {
@@ -785,11 +785,11 @@ impl Ui {
                 "toggle-sub" => {
                     // Cycling can leave sid=no. Merely toggling visibility
                     // then has no effect on the picture.
-                    if m.number("sid") > 0. {
+                    if m.read_number(c"sid") > 0. {
                         m.cmd(&["cycle", "sub-visibility"])?;
                     } else {
                         m.cmd(&["cycle", "sid"])?;
-                        if m.number("sid") > 0. {
+                        if m.read_number(c"sid") > 0. {
                             m.cmd(&["set", "sub-visibility", "yes"])?;
                         } else {
                             toast(m, self.prefs.lang.tr("没有字幕"));
@@ -813,7 +813,7 @@ impl Ui {
                         clear_second(m)?;
                     }
                     m.cmd(&["cycle", prop, direction])?;
-                    let id = m.number(prop) as i32;
+                    let id = m.selected_track_id(sub);
                     if id > 0 {
                         if sub {
                             m.cmd(&["set", "sub-visibility", "yes"])?;
@@ -833,12 +833,12 @@ impl Ui {
                     }
                 }
                 "second-earlier" | "second-later" => {
-                    if m.get("secondary-sub-delay").is_empty() {
+                    if m.get(c"secondary-sub-delay").is_empty() {
                         toast(m, self.prefs.lang.tr("独立偏移需要 mpv 0.38+"));
-                    } else if m.number("secondary-sid") > 0. {
+                    } else if m.read_number(c"secondary-sid") > 0. {
                         let step = if key == "second-later" { 1. } else { -1. };
                         let seconds =
-                            ((m.number("secondary-sub-delay") * 10.).round() + step) / 10.;
+                            ((m.read_number(c"secondary-sub-delay") * 10.).round() + step) / 10.;
                         m.cmd(&[
                             "set",
                             "file-local-options/secondary-sub-delay",
@@ -853,7 +853,8 @@ impl Ui {
                     }
                 }
                 "earlier" | "later" => {
-                    let delay = m.number("sub-delay") + if key == "later" { 0.1 } else { -0.1 };
+                    let delay =
+                        m.read_number(c"sub-delay") + if key == "later" { 0.1 } else { -0.1 };
                     let delay = (delay * 10.).round() as i32;
                     let seconds = f64::from(delay) / 10.;
                     m.cmd(&["set", "file-local-options/sub-delay", &seconds.to_string()])?;
@@ -863,7 +864,7 @@ impl Ui {
                     );
                 }
                 "sub-larger" | "sub-smaller" => {
-                    let scale = subtitle_scale(m.number("sub-scale"), key == "sub-larger");
+                    let scale = subtitle_scale(m.read_number(c"sub-scale"), key == "sub-larger");
                     m.cmd(&["set", "file-local-options/sub-scale", &scale.to_string()])?;
                     toast(
                         m,
@@ -874,7 +875,7 @@ impl Ui {
                     m.cmd(&["set", "file-local-options/sub-delay", "0"])?;
                     m.cmd(&["set", "file-local-options/sub-scale", "1"])?;
                     set_box(m, false)?;
-                    if !m.get("secondary-sub-delay").is_empty() {
+                    if !m.get(c"secondary-sub-delay").is_empty() {
                         m.cmd(&["set", "file-local-options/secondary-sub-delay", "0"])?;
                     }
                     toast(m, self.prefs.lang.tr("重置字幕"));
@@ -963,7 +964,7 @@ impl Ui {
             "press" => {
                 self.dragged_window = false;
                 self.pointer(m);
-                if self.title_drag() && !m.yes("fullscreen") {
+                if self.title_drag() && !m.yes(c"fullscreen") {
                     // Supported by the packaged Windows backend. A legacy
                     // backend can decline without breaking ordinary clicks.
                     if m.cmd(&["begin-vo-dragging"]).is_ok() {
@@ -1011,18 +1012,22 @@ impl Ui {
 }
 
 fn clear_second(m: &Mpv) -> Result<(), String> {
-    if m.number("secondary-sid") > 0. {
+    if m.read_number(c"secondary-sid") > 0. {
         m.cmd(&["set", "file-local-options/secondary-sid", "no"])?;
     }
     Ok(())
 }
 
 fn sync_second(m: &Mpv) -> Result<(), String> {
-    if m.number("secondary-sid") > 0. {
+    if m.read_number(c"secondary-sid") > 0. {
         m.cmd(&[
             "set",
             "file-local-options/secondary-sub-visibility",
-            if m.yes("sub-visibility") { "yes" } else { "no" },
+            if m.yes(c"sub-visibility") {
+                "yes"
+            } else {
+                "no"
+            },
         ])?;
     }
     Ok(())
@@ -1030,7 +1035,7 @@ fn sync_second(m: &Mpv) -> Result<(), String> {
 
 fn set_box(m: &Mpv, on: bool) -> Result<(), String> {
     // Older libmpv infers the box from the background alpha.
-    if !m.get("sub-border-style").is_empty() {
+    if !m.get(c"sub-border-style").is_empty() {
         m.cmd(&[
             "set",
             "file-local-options/sub-border-style",
@@ -1049,7 +1054,7 @@ fn set_box(m: &Mpv, on: bool) -> Result<(), String> {
 }
 
 fn subtitle_box(m: &Mpv) -> bool {
-    m.get("sub-back-color").eq_ignore_ascii_case("#99000000")
+    m.get(c"sub-back-color").eq_ignore_ascii_case("#99000000")
 }
 
 fn subtitle_scale(value: f64, larger: bool) -> f64 {
@@ -1073,23 +1078,23 @@ fn save_session(m: &Mpv, ui: &Ui) {
 fn remember(m: &Mpv, ui: &mut Ui, current_video: &mut Option<u64>, loaded: bool) {
     let prefs = &mut ui.prefs;
     if loaded && prefs.resume && current_video.is_none() {
-        *current_video = settings::video_id(&m.get("path"));
+        *current_video = settings::video_id(&m.get(c"path"));
     }
     if let Some(file) = current_video.take().filter(|_| loaded && prefs.resume) {
         let pos = if let Some(target) = ui.seeks.exit_target(Instant::now()) {
             target
-        } else if m.yes("eof-reached") {
+        } else if m.yes(c"eof-reached") {
             0.
         } else {
             m.time_pos()
         };
-        let duration = m.number("duration");
+        let duration = m.read_number(c"duration");
         if duration > 0. {
             let _ = settings::remember(file, pos, duration);
         }
     }
     if prefs.remember_volume {
-        let volume = m.number("volume").round().clamp(0., 100.) as u8;
+        let volume = m.read_number(c"volume").round().clamp(0., 100.) as u8;
         if volume != prefs.volume {
             prefs.volume = volume;
             let _ = prefs.save();
@@ -1382,7 +1387,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
             Event::QueueChange => {
                 if let Some(song) = &mut ui.song {
-                    let multiple = m.number("playlist-count") > 1.;
+                    let multiple = m.read_number(c"playlist-count") > 1.;
                     dirty |= song.multiple != multiple;
                     song.multiple = multiple;
                 }
@@ -1430,7 +1435,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     let (id, position) = match initial_resume.take() {
                         Some((_, data, _)) if data.is_empty() => (None, None),
                         Some((input, data, point)) => {
-                            let path = m.get("path");
+                            let path = m.get(c"path");
                             if path == *input {
                                 point
                             } else {
@@ -1442,7 +1447,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                             if data.is_empty() {
                                 (None, None)
                             } else {
-                                settings::resume_point(&m.get("path"), &data)
+                                settings::resume_point(&m.get(c"path"), &data)
                             }
                         }
                     };
@@ -1475,7 +1480,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         toast(&m, ui.prefs.lang.tr("无法载入字幕"));
                     }
                 }
-                if !opts.probe && m.get("vid") == "no" {
+                if !opts.probe && m.get(c"vid") == "no" {
                     m.cmd(&["set", "force-window", "yes"])?;
                     pending_song = interactive;
                 }
@@ -1483,18 +1488,18 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             Event::Restart if opts.probe => {
                 let elapsed = start.elapsed().as_secs_f64() * 1000.;
                 trace.report();
-                if m.number("width") == 0. {
+                if m.read_number(c"width") == 0. {
                     return Err("未检测到视频轨".into());
                 }
                 println!(
                     "restart_ms={elapsed:.2} vo={} hwdec={} video={}x{} speed={} sid={} audio={}",
-                    m.get("current-vo"),
-                    m.get("hwdec-current"),
-                    m.get("width"),
-                    m.get("height"),
-                    m.get("speed"),
-                    m.get("sid"),
-                    m.get("audio-codec-name")
+                    m.get(c"current-vo"),
+                    m.get(c"hwdec-current"),
+                    m.get(c"width"),
+                    m.get(c"height"),
+                    m.get(c"speed"),
+                    m.get(c"sid"),
+                    m.get(c"audio-codec-name")
                 );
                 return Ok(());
             }
@@ -1520,15 +1525,15 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                             "play_cpu_one_core_pct={one_core:.2} play_cpu_pct={normalized:.2} logical_cpus={cpus} "
                         );
                     }
-                    let decoder = m.get("hwdec-current");
+                    let decoder = m.get(c"hwdec-current");
                     #[cfg(windows)]
                     playback::sample_path(&m, &decoder, "surface_end", "texture_end");
                     println!(
                         "play_s={played:.3} duration={} vo_drop={} decoder_drop={} frames={} hwdec_end={}",
-                        m.get("duration"),
-                        m.get("frame-drop-count"),
-                        m.get("decoder-frame-drop-count"),
-                        m.get("estimated-frame-count"),
+                        m.get(c"duration"),
+                        m.get(c"frame-drop-count"),
+                        m.get(c"decoder-frame-drop-count"),
+                        m.get(c"estimated-frame-count"),
                         decoder
                     );
                     #[cfg(windows)]
@@ -1550,39 +1555,39 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                             play_sample = platform::Sample::start();
                         }
                         let ms = start.elapsed().as_secs_f64() * 1000.;
-                        let decoder = m.get("hwdec-current");
+                        let decoder = m.get(c"hwdec-current");
                         #[cfg(windows)]
                         {
                             print!(
                                 "zero_copy_requested={} ",
-                                m.yes("options/d3d11va-zero-copy")
+                                m.yes(c"options/d3d11va-zero-copy")
                             );
                             playback::sample_path(&m, &decoder, "surface", "texture");
                             print!(
                                 "software_threads={} hwdec_threads={} extra_frames={} ",
-                                m.get("options/vd-lavc-threads"),
-                                m.get("options/hwdec-threads"),
-                                m.get("options/hwdec-extra-frames")
+                                m.get(c"options/vd-lavc-threads"),
+                                m.get(c"options/hwdec-threads"),
+                                m.get(c"options/hwdec-extra-frames")
                             );
                         }
                         println!(
                             "restart_ms={ms:.2} width={} height={} vo={} hwdec={} swapchain_depth={} pixel_format={}",
-                            m.get("width"),
-                            m.get("height"),
-                            m.get("current-vo"),
+                            m.get(c"width"),
+                            m.get(c"height"),
+                            m.get(c"current-vo"),
                             decoder,
-                            m.get("options/swapchain-depth"),
-                            m.get("video-dec-params/pixelformat")
+                            m.get(c"options/swapchain-depth"),
+                            m.get(c"video-dec-params/pixelformat")
                         );
                         if opts.measure_seek {
                             return playback::measure_seeks(&mut m);
                         }
                     }
                     ui.seeks
-                        .configure(video_pixels, || m.get("hwdec-current") == "no");
+                        .configure(video_pixels, || m.get(c"hwdec-current") == "no");
                     // After opening directly, retain a visible window for subsequent loads.
                     if starting_file {
-                        if m.get("current-vo").is_empty() {
+                        if m.get(c"current-vo").is_empty() {
                             return Err("无法创建视频窗口，请尝试 --software".into());
                         }
                         m.cmd(&["set", "force-window", "yes"])?;
@@ -1610,7 +1615,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 if std::mem::take(&mut pending_input) {
                     bind_input(&m)?;
                 }
-                if starting_file && m.number("playlist-count") <= 1. {
+                if starting_file && m.read_number(c"playlist-count") <= 1. {
                     return Err(format!("{}\n{e}", ui.prefs.lang.tr("无法打开文件。")));
                 }
                 if starting_file {

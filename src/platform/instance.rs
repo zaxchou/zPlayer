@@ -233,7 +233,7 @@ impl Inbox {
                 }
             }
             if let Some(path) = NEXT.with(|slot| slot.take()) {
-                let win = m.number("window-id") as usize as HWND;
+                let win = m.read_number(c"window-id") as usize as HWND;
                 if !win.is_null() {
                     if IsIconic(win) != 0 {
                         ShowWindowAsync(win, SW_RESTORE);

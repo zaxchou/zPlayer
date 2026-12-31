@@ -173,6 +173,7 @@ impl Layout {
 #[derive(Default)]
 pub struct Ui {
     pub list: crate::playlist::Playlist,
+    pub siblings: Option<crate::folder::Pending>,
     pub menu: Menu,
     pub visible: bool,
     pub dragging: bool,

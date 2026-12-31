@@ -56,6 +56,12 @@ impl Language {
             "添加到列表" => ("新增到清單", "Add to playlist"),
             "添加" => ("新增", "Add"),
             "保存列表" => ("儲存清單", "Save list"),
+            "请先单独打开一个文件" => {
+                ("請先單獨開啟一個檔案", "Open a single file first")
+            }
+            "无法读取文件夹" => ("無法讀取資料夾", "Cannot read this folder"),
+            "没有后续文件" => ("沒有後續檔案", "No later files in this folder"),
+            "列表已更改" => ("清單已更改", "Playlist changed"),
             "接着播放" => ("接著播放", "Play next"),
             "列表已保存" => ("已儲存清單", "Playlist saved"),
             "请保存为 .m3u8" => ("請儲存為 .m3u8", "Use a .m3u8 filename"),

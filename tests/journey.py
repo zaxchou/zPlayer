@@ -88,6 +88,31 @@ def check(player, clip, folder):
         if attempt == 0 and abs(saved - landed) > .05:
             raise RuntimeError(f'Expected position near {landed}, got {saved}')
     print(f'Playlist preserved, landed at {landed}, resumed at {initial}')
+    # Test directory expansion on the same native binary, not a mocked reader.
+    album = folder / "Season 1"
+    album.mkdir()
+    episodes = [album / f"Episode {i}.mkv" for i in (2, 3, 10)]
+    for dest in reversed(episodes):
+        shutil.copyfile(clip, dest)
+    (album / "nested").mkdir()
+    (album / "cover.jpg").touch()
+    (album / "readme.txt").touch()
+    log = folder / "folder.log"
+    app = subprocess.Popen([player, "--folder", album], env=dict(env, ZPLAYER_LOG=str(log)))
+    try:
+        wait(restart)
+        send = sender(app.pid)
+        key('q')
+        if app.wait(timeout=15):
+            raise RuntimeError("Directory playback exit failed")
+    finally:
+        if app.poll() is None:
+            app.terminate()
+            app.wait(timeout=5)
+    rows = (prefs / "playlist.txt").read_text(encoding="utf-8").splitlines()
+    if list(map(Path, rows)) != episodes:
+        raise RuntimeError(f"Directory order mismatch: {rows}")
+    print("Folder order and media filtering passed")
 
 
 if __name__ == '__main__':

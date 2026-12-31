@@ -2,15 +2,13 @@
 pub mod associations;
 #[cfg(windows)]
 pub mod instance;
-#[cfg(windows)]
-const VIDEO: &[&str] = &[
+pub(crate) const VIDEO: &[&str] = &[
     ".mp4", ".mkv", ".mov", ".webm", ".avi", ".flv", ".wmv", ".m4v", ".ts", ".m2ts", ".mpg",
     ".mpeg", ".3gp", ".mxf", ".mts", ".vob", ".ogv", ".asf", ".rm", ".rmvb", ".3g2", ".f4v",
     ".divx",
 ];
 
-#[cfg(windows)]
-const AUDIO: &[&str] = &[
+pub(crate) const AUDIO: &[&str] = &[
     ".mp3", ".wav", ".wma", ".flac", ".m4a", ".aac", ".ogg", ".opus", ".oga", ".ape", ".aif",
     ".aiff", ".alac", ".mka", ".mp2", ".ac3", ".dts", ".wv", ".m4b", ".weba",
 ];

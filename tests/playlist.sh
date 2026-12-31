@@ -186,3 +186,25 @@ xdotool key ctrl+shift+s
 wait_for '#EXTM3U' "$list"
 printf '%s\n' '#EXTM3U' "$tmp/C 中文.mp4" "$tmp/B 2.mp4" "$tmp/A.mp4" | diff - "$list"
 stop
+
+# A direct open stays a single item until the user requests the following files.
+dir="$tmp/Season 1"
+mkdir -p "$dir/nested"
+for file in 'Episode 1.mp4' 'Episode 2.mp4' 'Episode 10.mp4' 'nested/11.mp4' '.preview.mp4'; do
+    cp "$tmp/B 2.mp4" "$dir/$file"
+done
+cp "$tmp/Music 1.flac" "$dir/Episode 12.flac"
+ln -s "$tmp/A.mp4" "$dir/short.mp4"
+touch "$dir/Episode 7.srt" "$dir/cover.jpg" "$dir/list.m3u"
+start siblings "$dir/Episode 2.mp4"
+sleep .2
+xdotool key space ctrl+shift+l
+wait_for 'drag-and-drop=append'
+stop
+printf '%s\n' "$dir/Episode 2.mp4" "$dir/Episode 10.mp4" "$dir/Episode 12.flac" | diff - "$session"
+start directory --folder "$dir"
+wait_for "Playing: $dir/Episode 1.mp4"
+xdotool key Next
+wait_for "Playing: $dir/Episode 2.mp4"
+stop
+printf '%s\n' "$dir/Episode 1.mp4" '#zPlayer-current' "$dir/Episode 2.mp4" "$dir/Episode 10.mp4" "$dir/Episode 12.flac" | diff - "$session"

@@ -1,4 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod folder;
 mod i18n;
 mod mpv;
 mod platform;
@@ -128,6 +129,17 @@ impl Options {
                     }
                     o.sub_codepage = Some(value.to_ascii_lowercase());
                 }
+                "--folder" => {
+                    let dir = args.next().ok_or("缺少文件夹路径")?;
+                    let mut files = folder::scan(std::path::Path::new(&dir))?.into_iter();
+                    let first = files.next().ok_or("文件夹中没有支持的媒体文件")?;
+                    if o.file.is_none() {
+                        o.file = Some(first)
+                    } else {
+                        o.rest.push(first)
+                    }
+                    o.rest.extend(files);
+                }
                 "--fuzzy-subs" => o.fuzzy_subs = true,
                 "--sub" => o.sub = Some(args.next().ok_or("缺少字幕路径")?),
                 "--speed" => {
@@ -234,6 +246,10 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup) -> Result<Mpv, String
     if let Some(value) = &o.sub_codepage {
         m.option_text(c"sub-codepage", value)?;
     }
+    // libmpv handles drag-and-drop on its own I/O thread. Older versions
+    // support non-recursive enumeration but lack the media type filter.
+    let _ = m.option(c"directory-mode", c"ignore");
+    let _ = m.option(c"directory-filter-types", c"video,audio");
     // Optional built-ins differ across mpv releases.
     for name in [
         c"osc",
@@ -418,6 +434,16 @@ impl Ui {
                         .edit(m, self.list.pending.unwrap_or(0), playlist::Edit::Play)?;
                 }
                 "page-up" | "page-down" if self.list.open => self.list.page_by(key == "page-down"),
+                "siblings" if !self.idle && self.siblings.is_none() => {
+                    if m.number("playlist-count") != 1. {
+                        toast(m, self.prefs.lang.tr("请先单独打开一个文件"));
+                    } else {
+                        self.siblings = folder::Pending::start(m.get("path"));
+                        if self.siblings.is_none() {
+                            toast(m, self.prefs.lang.tr("无法读取文件夹"));
+                        }
+                    }
+                }
                 "locate-current" => {
                     if self.list.open {
                         self.list.locate_current();
@@ -1244,6 +1270,21 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         if let Some(at) = ui.updater.deadline(now) {
             wake = Some(wake.unwrap_or(at).min(at));
         }
+        if let Some(scan) = ui.siblings.take() {
+            match scan.step(&m) {
+                Ok(Some(next)) => {
+                    let at = now + Duration::from_millis(16);
+                    wake = Some(wake.unwrap_or(at).min(at));
+                    ui.siblings = Some(next);
+                }
+                Ok(None) => {
+                    ui.list.show(&m, true);
+                    dirty = true;
+                    continue;
+                }
+                Err(reason) => toast(&m, ui.prefs.lang.tr(reason)),
+            }
+        }
         let timeout = wake
             .map(|t| t.saturating_duration_since(Instant::now()).as_secs_f64())
             .unwrap_or(-1.);
@@ -1294,6 +1335,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::Start => {
+                ui.siblings = None;
                 #[cfg(windows)]
                 {
                     needs_icon = interactive;
@@ -1507,6 +1549,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 entering = false;
                 ui.idle = true;
+                ui.siblings = None;
                 ui.song = None;
                 ui.failure = true;
                 ui.menu = Menu::Closed;

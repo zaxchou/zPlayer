@@ -176,6 +176,8 @@ pub struct Ui {
     pub menu: Menu,
     pub visible: bool,
     pub dragging: bool,
+    pub borderless: bool,
+    pub dragged_window: bool,
     pub remaining: bool,
     pub song: Option<Song>,
     pub seeks: crate::seek::Seeks,
@@ -279,6 +281,12 @@ impl Ui {
         {
             false
         }
+    }
+    pub fn title_drag(&self) -> bool {
+        self.borderless
+            && (0..46).contains(&self.mouse.1)
+            && self.hit().is_none()
+            && !self.modal_open()
     }
     pub fn hit(&self) -> Option<Action<'static>> {
         self.targets
@@ -1702,6 +1710,25 @@ mod tests {
                 }
             }
         }
+    }
+    #[test]
+    fn borderless_drag_never_steals_toolbar_or_navigation_clicks() {
+        let mut ui = Ui {
+            borderless: true,
+            idle: true,
+            size: (1100, 680),
+            ..Default::default()
+        };
+        ui.home();
+        ui.mouse = (400, 24);
+        assert!(ui.title_drag());
+        ui.mouse = (1020, 34);
+        assert!(!ui.title_drag());
+        ui.mouse = (400, 500);
+        assert!(!ui.title_drag());
+        ui.borderless = false;
+        ui.mouse = (400, 24);
+        assert!(!ui.title_drag());
     }
     #[test]
     fn toolbar_jumps_have_full_height_and_never_overlap_clock_or_settings() {

@@ -35,11 +35,34 @@ pub fn player_window() -> HWND {
     }
 }
 
-pub fn apply_icon() -> bool {
+pub fn title_theme(light: bool) {
+    caption_color(player_window(), light);
+}
+
+fn caption_color(hwnd: HWND, light: bool) {
+    use windows_sys::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
+    if hwnd.is_null() {
+        return;
+    }
+    let dark = i32::from(!light);
+    // SAFETY: DWMWA_USE_IMMERSIVE_DARK_MODE consumes a single BOOL. Older
+    // Windows builds return E_INVALIDARG and keep their native caption.
+    unsafe {
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
+            std::ptr::addr_of!(dark).cast(),
+            std::mem::size_of_val(&dark) as u32,
+        );
+    }
+}
+
+pub fn apply_icon(light: bool) -> bool {
     let hwnd = player_window();
     if hwnd.is_null() {
         return false;
     }
+    caption_color(hwnd, light);
     unsafe {
         let module = GetModuleHandleW(null());
         let dpi = windows_sys::Win32::UI::HiDpi::GetDpiForWindow(hwnd);

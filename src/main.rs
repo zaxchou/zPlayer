@@ -522,7 +522,11 @@ impl Ui {
                         "hans" => self.prefs.lang = Hans,
                         "hant" => self.prefs.lang = Hant,
                         "en" => self.prefs.lang = English,
-                        "light" | "dark" => self.prefs.light = key == "light",
+                        "light" | "dark" => {
+                            self.prefs.light = key == "light";
+                            #[cfg(windows)]
+                            platform::instance::title_theme(self.prefs.light);
+                        }
                         "resume" => self.prefs.resume = !self.prefs.resume,
                         "repeat" => {
                             let repeat = !self.prefs.repeat;
@@ -551,6 +555,11 @@ impl Ui {
                 "escape" if self.help => self.help = false,
                 "escape" if self.info && menu == Menu::Closed => self.info = false,
                 "escape" if menu == Menu::Closed => m.cmd(&["set", "fullscreen", "no"])?,
+                "border" => {
+                    let framed = m.yes("border");
+                    m.cmd(&["set", "border", if framed { "no" } else { "yes" }])?;
+                    self.borderless = framed;
+                }
                 "full" => m.cmd(&["cycle", "fullscreen"])?,
                 _ if self.idle => (),
                 "play" => {
@@ -732,14 +741,24 @@ impl Ui {
             "wheel-up" => self.action(m, Action::Key("louder"))?,
             "wheel-down" => self.action(m, Action::Key("quieter"))?,
             "press" => {
+                self.dragged_window = false;
                 self.pointer(m);
+                if self.title_drag() && !m.yes("fullscreen") {
+                    // Supported by the packaged Windows backend. A legacy
+                    // backend can decline without breaking ordinary clicks.
+                    if m.cmd(&["begin-vo-dragging"]).is_ok() {
+                        self.dragged_window = true;
+                        return Ok(());
+                    }
+                }
                 if matches!(self.hit(), Some(Action::Seek(_))) && m.controls.duration > 0. {
                     self.dragging = true;
                     self.preview_at = None;
                     self.preview_percent = None;
                 }
             }
-            "cancel-button" => (),
+            "click" if std::mem::take(&mut self.dragged_window) => (),
+            "cancel-button" => self.dragged_window = false,
             "move" => self.pointer(m),
             "leave" => {
                 self.visible = false;
@@ -1192,7 +1211,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             event @ (Event::Change | Event::Restart) => {
                 #[cfg(windows)]
                 if needs_icon && m.controls.width > 0. && m.controls.height > 0. {
-                    needs_icon = !platform::instance::apply_icon();
+                    needs_icon = !platform::instance::apply_icon(ui.prefs.light);
                 }
                 if matches!(event, Event::Restart) {
                     ui.seeks.restarted(|| m.time_pos());

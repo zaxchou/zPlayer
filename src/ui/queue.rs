@@ -10,15 +10,17 @@ impl Ui {
         let available = self.size.1 - if self.idle { 128 } else { 118 };
         let page = ((available - 126) / 47).clamp(4, 12);
         self.list.refresh(m, page as usize);
-        self.queue_sheet(page);
+        self.queue_sheet(page, m.controls.paused || m.controls.ended);
     }
 
-    fn queue_sheet(&mut self, page: i32) {
+    fn queue_sheet(&mut self, page: i32, paused: bool) {
         let n = self.list.count;
-        let rows = if self.idle {
+        // Keep space for the empty illustration and the idle drop area,
+        // but never put empty rows over a playing video's subtitles.
+        let rows = if self.idle || n == 0 {
             page
         } else {
-            (n as i32).clamp(4, page)
+            n.min(page as usize) as i32
         };
         let height = 126 + rows * 47;
         let width = self.page_width();
@@ -106,7 +108,9 @@ impl Ui {
             }
             if selected {
                 self.panel(Rect(rect.0, top + 10, 4, 23), 2, Accent, 0);
-                if playing {
+                if playing && paused {
+                    self.icon(x + 38, top + 21, Accent, icons::PAUSE);
+                } else if playing {
                     self.path(x + 31, top + 12, Accent, 0, PLAYING);
                 } else {
                     self.icon(x + 38, top + 21, Accent, icons::PLAY);
@@ -252,7 +256,7 @@ impl Ui {
                 false,
             );
         }
-        let end = right - if self.idle { 18 } else { 164 };
+        let end = right - if self.idle || n == 1 { 18 } else { 164 };
         if n > 1 {
             self.button(
                 Rect(end - 230, bottom, 96, 40),
@@ -276,6 +280,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn short_video_queues_fit_the_visible_rows_and_reflect_pause() {
+        for n in 1..=4 {
+            let mut ui = Ui {
+                size: (660, 360),
+                ..Default::default()
+            };
+            ui.list.count = n;
+            ui.list.current = Some(0);
+            ui.list.names = vec!["Track.flac".into(); n];
+            ui.queue_sheet(4, true);
+            assert!(ui.ass.contains(icons::PAUSE));
+            let bottom = 20 + 126 + 47 * n as i32;
+            let toggle = ui
+                .targets
+                .iter()
+                .find(|(_, a)| *a == Action::Key("loop-all"))
+                .unwrap()
+                .0;
+            assert_eq!(toggle.1 + 52, bottom);
+            assert!(toggle.1 > 20 + 66 + 47 * (n as i32 - 1) + 43);
+            assert!(ui.targets.iter().all(|(r, _)| r.1 + r.3 <= bottom));
+        }
+    }
+
+    #[test]
     fn restored_queue_has_play_without_inactive_transport_or_clear() {
         for idle in [true, false] {
             for size in [(660, 464), (870, 520), (1100, 680), (1920, 1080)] {
@@ -288,7 +317,7 @@ mod tests {
                 ui.list.names = vec!["One.mp4".into(), "Two.flac".into()];
                 ui.list.count = 2;
                 ui.list.current = Some(1);
-                ui.queue_sheet(4);
+                ui.queue_sheet(4, false);
                 for key in ["play", "previous", "next", "others", "shuffle", "loop-all"] {
                     let target = ui.targets.iter().find(|(_, a)| *a == Action::Key(key));
                     let enabled = match key {

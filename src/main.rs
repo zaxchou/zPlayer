@@ -1202,6 +1202,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut current_video = None;
     let mut loaded = false;
 
+    let mut pending_song = false;
     let mut started: Option<Instant> = None;
     #[cfg(windows)]
     let mut play_sample = None::<platform::Sample>;
@@ -1399,6 +1400,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 ui.seeks = Default::default();
                 motion = false;
+                pending_song = false;
                 ui.song = None;
                 ui.list.pending = None;
                 ui.list.changed = true;
@@ -1475,9 +1477,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 if !opts.probe && m.get("vid") == "no" {
                     m.cmd(&["set", "force-window", "yes"])?;
-                    if interactive {
-                        ui.song = Some(ui::Song::read(&m));
-                    }
+                    pending_song = interactive;
                 }
             }
             Event::Restart if opts.probe => {
@@ -1538,6 +1538,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     return Ok(());
                 }
                 if entering && matches!(event, Event::Restart) {
+                    // Audio parameters may still be unavailable at FILE_LOADED.
+                    // Read once at the first restart so the card has the sample rate.
+                    if std::mem::take(&mut pending_song) {
+                        ui.song = Some(ui::Song::read(&m));
+                    }
                     if opts.measure {
                         started = Some(Instant::now());
                         #[cfg(windows)]

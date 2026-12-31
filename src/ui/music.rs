@@ -112,6 +112,16 @@ impl Ui {
         let cx = x + 84;
         // Static vector artwork. No audio callbacks, bitmap or waveform timer.
         self.panel(disc, 16, self.blend(Canvas, Accent, 12), 0);
+        let wave_start = if paused {
+            self.blend(Surface, Accent, 68)
+        } else {
+            Accent
+        };
+        let wave_end = if paused {
+            self.blend(Surface, Purple, 68)
+        } else {
+            Purple
+        };
         for (i, half) in [6, 14, 24, 20, 32, 43, 36, 26, 37, 19, 30, 16, 7]
             .into_iter()
             .enumerate()
@@ -120,7 +130,7 @@ impl Ui {
             self.panel(
                 Rect(x, y - half, 5, 2 * half),
                 2,
-                self.blend(Accent, Purple, i as u32 * 8),
+                self.blend(wave_start, wave_end, i as u32 * 8),
                 0,
             );
         }
@@ -183,11 +193,16 @@ impl Ui {
                 self.panel(badge, 8, Canvas, 0);
                 self.label(badge.0 + width / 2, y - 46, 18, Muted, &song.format);
             }
-            // Small transport targets fit above the title on a 660px window.
+            // Group the transport controls above the title. Keep the
+            // 38px targets and do not extend the overlay beyond this card.
+            if song.multiple {
+                self.panel(Rect(x + 474, y - 65, 126, 38), 10, Canvas, 0);
+                self.panel(Rect(x + 557, y - 55, 1, 18), 0, Edge, 0);
+            }
             for (offset, key, path) in [
-                (502, "previous", "m 0 0 l 2 0 2 16 0 16 m 16 0 l 16 16 4 8"),
-                (544, "next", "m 0 0 l 12 8 0 16 m 14 0 l 16 0 16 16 14 16"),
-                (586, "playlist", ""),
+                (495, "previous", "m 0 0 l 2 0 2 16 0 16 m 16 0 l 16 16 4 8"),
+                (537, "next", "m 0 0 l 12 8 0 16 m 14 0 l 16 0 16 16 14 16"),
+                (579, "playlist", ""),
             ] {
                 if !song.multiple && key != "playlist" {
                     continue;

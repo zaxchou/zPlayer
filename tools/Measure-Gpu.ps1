@@ -6,6 +6,7 @@ param(
     [ValidateRange(1, 10)][int] $Rounds = 3,
     [ValidatePattern('^[^"\\\r\n]+$')][string] $Adapter,
     [switch] $IncludeLean,
+    [switch] $InspectPool,
     [switch] $RequireD3D11
 )
 $ErrorActionPreference = 'Stop'
@@ -24,12 +25,15 @@ function Measure-Profile([string]$name, [string]$flags, [int]$round) {
     $info.UseShellExecute = $false
     $info.RedirectStandardOutput = $true
     $device = $null
+    $pools = $null
     $log = $null
     $proc = $null
     try {
-        if ($Adapter) {
+        if ($Adapter -or $InspectPool) {
             $log = [IO.Path]::GetTempFileName()
             $info.EnvironmentVariables['ZPLAYER_LOG'] = $log
+        }
+        if ($Adapter) {
             $info.Arguments = '--gpu-adapter "' + $Adapter + '" ' + $info.Arguments
         }
         $proc = [Diagnostics.Process]::Start($info)
@@ -40,7 +44,10 @@ function Measure-Profile([string]$name, [string]$flags, [int]$round) {
         }
         if ($proc.ExitCode -ne 0) { throw "Player exited with code $($proc.ExitCode)" }
         $lines = $read.Result -split '\r?\n'
-        if ($log) {
+        if ($InspectPool) {
+            $pools = & "$PSScriptRoot/Read-SurfacePool.ps1" -LogPath $log
+        }
+        if ($Adapter) {
             $device = & "$PSScriptRoot/Confirm-Adapter.ps1" -LogPath $log -Expected $Adapter
         }
     } finally {
@@ -72,6 +79,8 @@ function Measure-Profile([string]$name, [string]$flags, [int]$round) {
         Device = $device
         InitialDecoder = $decoder
         ExtraFrames = $pool
+        FixedPoolEvents = $pools.FixedPoolEvents
+        LargestFixedPool = $pools.LargestFixedPool
         NativeAtAllSamples = $native
         RestartMs = Read-Metric $start 'restart_ms'
         ForwardMs = $latencies[0]

@@ -59,7 +59,7 @@ def check(player, clip, folder):
             initial = float(wait(restart)[1])
             if not attempt and os.name == 'nt':
                 events = log.read_text(errors='replace')
-                for option in ('d3d11va-zero-copy=yes', 'swapchain-depth=1', 'hwdec-extra-frames=5'):
+                for option in ('d3d11va-zero-copy=true', 'swapchain-depth=1', 'hwdec-extra-frames=5'):
                     applied = events.find(f'Set property: {option} -> 1')
                     if not 0 <= applied < events.find('playback restart complete'):
                         raise RuntimeError(f'{option} did not precede playback')

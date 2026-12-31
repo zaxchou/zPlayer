@@ -4,7 +4,7 @@
 
 Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将程序安装到当前用户的 `%LOCALAPPDATA%\Programs\zPlayer`，开始菜单可直接打开。从系统「已安装的应用」卸载会保留个人偏好和续播记录。ZIP 版解压后运行 zPlayer.exe，程序与 libmpv-2.dll 必须在同一目录。两个版本都可按 **F2 → 关联格式**，添加或修复 Windows 视频和音乐播放器候选项。
 
-在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.2.6_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
+在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.2.7_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
 
 程序使用系统字体。Windows 首次启动如果没有检测到支持的中文字体，界面会先用英文。按 F4 可以切换语言。若中文有缺字，Windows 请安装相应语言的补充字体，Debian 和 Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。
 
@@ -106,6 +106,8 @@ folder=#047866
 **私有仓库**　需要有权访问 zaxchou/zPlayer 的 GitHub 账号。在 Windows 默认安装位置安装官方 [GitHub CLI](https://cli.github.com/)，通过 `gh auth login` 登录 github.com。播放器通过 CLI 读取私有发布，未内置访问令牌。仓库公开后可直接使用 GitHub API。公开检查和下载会连接 GitHub 及其附件分发域名，不发送视频路径与进度。程序未做代码签名，摘要校验依赖对 GitHub 和发布者账号的信任。
 
 ## 播放控制栏
+
+首页标志、说明和「打开文件」按钮都能打开选片窗口。鼠标移到时间轴会标出当前位置和目标之间的区间，时间框显示请求时间。空间允许时保留毫秒，小窗口中的长视频显示到秒。实际可显示的帧取决于片源。
 
 - 单击时间，在已经播放的时间和剩余时间之间切换。负号表示剩余时间，本次运行有效。鼠标停在时间轴上时显示目标位置。
 - 拖动时预览关键帧，松开后精确定位。窗口缩放时仍按原始鼠标像素计算位置。

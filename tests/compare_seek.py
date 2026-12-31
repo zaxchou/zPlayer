@@ -26,7 +26,9 @@ def measure(exe, video, flags, hardware):
                    peak_MiB=float(fields['peak_working_set_mib']))
     if not all(math.isfinite(n) and n >= 0 for n in metrics.values()):
         raise RuntimeError(output)
-    print(video.stem, exe, fields['hwdec'], fields['surface'], metrics)
+    print(video.stem, exe, fields['hwdec'], fields['surface'], metrics, 'threads=', fields.get('software_threads', 'unreported'))
+    print('SEEK', ' '.join(f"{float(s['seek_ms']):.2f}" for s in seeks),
+          'max_error_ms=', max(float(s['error_ms']) for s in seeks))
     return metrics
 
 
@@ -38,6 +40,7 @@ def main():
     parser.add_argument('--require-d3d11', action='store_true')
     parser.add_argument('--zero-copy', action='store_true')
     parser.add_argument('--low-latency', action='store_true')
+    parser.add_argument('--rounds', type=int, choices=range(1, 11), default=3)
     parser.add_argument('--only', metavar='FILENAME', action='append',
                         help='Select individual clips, e.g. --only hevc-3840x2160.mp4')
     args = parser.parse_args()
@@ -52,7 +55,7 @@ def main():
     for name in names:
         video = (args.clips / name).resolve(strict=True)
         samples = {exe: [] for exe in builds}
-        for i in range(3):
+        for i in range(args.rounds):
             for exe in (builds if i % 2 == 0 else reversed(builds)):
                 samples[exe].append(measure(exe, video, flags, args.require_d3d11))
         for key in samples[builds[0]][0]:

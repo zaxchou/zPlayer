@@ -1530,7 +1530,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                             );
                             playback::sample_path(&m, &decoder, "surface", "texture");
                             print!(
-                                "hwdec_threads={} extra_frames={} ",
+                                "software_threads={} hwdec_threads={} extra_frames={} ",
+                                m.get("options/vd-lavc-threads"),
                                 m.get("options/hwdec-threads"),
                                 m.get("options/hwdec-extra-frames")
                             );

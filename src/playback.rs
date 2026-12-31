@@ -147,12 +147,12 @@ pub fn sample_path(m: &Mpv, decoder: &str, surface_key: &str, format_key: &str) 
 
 // With frame threading, each extra in-flight frame can retain tens of
 // MiB at UHD. Let high-rate streams keep libavcodec's throughput policy.
-fn uhd_threads(pixels: f64, cores: usize) -> &'static str {
+fn uhd_threads(pixels: f64, cores: usize, h264: bool) -> &'static str {
     match (cores, pixels > 4096. * 2160.) {
         (0..=6, false) => "3",
         // On a 4-vCPU Windows runner, using three workers saved memory but
-        // slowed 8K HEVC seeks. Keep four for the D3D11 software fallback.
-        (0..=4, true) if cfg!(target_os = "linux") => "3",
+        // slowed 8K HEVC seeks. Keep four for non-AVC software fallback.
+        (0..=4, true) if h264 || cfg!(target_os = "linux") => "3",
         (0..=6, true) => "4",
         (_, false) => "6",
         (7..=10, true) => "8",
@@ -194,6 +194,7 @@ fn threads(pixels: f64, fps: f64, speed: f64, h264: bool) -> &'static str {
             uhd_threads(
                 pixels,
                 std::thread::available_parallelism().map_or(4, usize::from),
+                h264,
             )
         }
     } else if fps * speed > 32. {
@@ -360,14 +361,16 @@ mod tests {
             assert_eq!(d3d_threads(fps, false), native);
             assert_eq!(d3d_threads(fps, true), "1");
         }
-        assert_eq!(uhd_threads(uhd, 4), "3");
+        assert_eq!(uhd_threads(uhd, 4, false), "3");
+        assert_eq!(uhd_threads(uhd * 4., 4, true), "3");
+        assert_eq!(uhd_threads(uhd * 4., 6, true), "4");
         assert_eq!(
-            uhd_threads(4. * uhd, 4),
+            uhd_threads(4. * uhd, 4, false),
             if cfg!(target_os = "linux") { "3" } else { "4" }
         );
-        assert_eq!(uhd_threads(4. * uhd, 6), "4");
-        assert_eq!(uhd_threads(uhd, 32), "6");
-        assert_eq!(uhd_threads(4. * uhd, 32), "12");
+        assert_eq!(uhd_threads(4. * uhd, 6, false), "4");
+        assert_eq!(uhd_threads(uhd, 32, false), "6");
+        assert_eq!(uhd_threads(4. * uhd, 32, false), "12");
         assert_eq!(threads(uhd, 30., 2., false), "0");
     }
 

@@ -2,6 +2,10 @@ name: Windows display and resource comparison
 on:
   workflow_dispatch:
     inputs:
+      seek_only:
+        description: Only test 8K H.264 against 1.2.0 using the supplied clips
+        type: boolean
+        default: false
       clips_run:
         description: Optional Build and test run ID for the five test-clips
         type: string
@@ -13,7 +17,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 18
     env:
-      BASELINE_VERSION: "1.1.0"
+      BASELINE_VERSION: "1.2.0"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -26,12 +30,16 @@ jobs:
       - name: Prepare matched x64 builds with the same libmpv
         run: |
           curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v${env:BASELINE_VERSION}/zPlayer-${env:BASELINE_VERSION}-Windows-x64-portable.zip
-          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne '8d3c2ef8f6190148a95caf366b18858fe4f391ade009a5d864e65ef3bdca895a') { throw 'Invalid baseline' }
+          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne '928aad82974607968cc21d1732314fa0e7cd3c0fcfaf91a2f6b91bb317d8f5b6') { throw 'Invalid baseline' }
           Expand-Archive baseline.zip baseline
           New-Item -Type Directory candidate
           Copy-Item baseline/zPlayer/libmpv-2.dll candidate
           Copy-Item target/release/zplayer.exe candidate/zPlayer.exe
+      - name: Verify seek test inputs
+        if: inputs.seek_only && inputs.clips_run == ''
+        run: throw 'Specify a successful Build and test run with clips'
       - name: Measure time to visible video
+        if: ${{ !inputs.seek_only }}
         env:
           ZPLAYER_AB: '1'
         run: |
@@ -50,6 +58,7 @@ jobs:
           $env:ZPLAYER_QUEUE_SIZE = '200'
           python -u .github/compare/first_frame.py
       - name: Measure resize, idle and playback on the same desktop
+        if: ${{ !inputs.seek_only }}
         run: ./tests/display.ps1
       - uses: actions/download-artifact@v7
         if: inputs.clips_run != ''
@@ -58,6 +67,9 @@ jobs:
           path: clips
           run-id: ${{ inputs.clips_run }}
           github-token: ${{ github.token }}
+      - name: Alternate H.264 seek samples in mirrored order
+        if: inputs.seek_only
+        run: python -u tests/compare_seek.py clips baseline/zPlayer/zPlayer.exe candidate/zPlayer.exe --only avc-7680x4320.mp4 --rounds 6
       - name: Check UHD accuracy and resources
-        if: inputs.clips_run != ''
+        if: inputs.clips_run != '' && !inputs.seek_only
         run: python -u tests/compare_seek.py clips baseline/zPlayer/zPlayer.exe candidate/zPlayer.exe

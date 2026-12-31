@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const svgpath = require('svgpath');
 const files = [
   'video_clip', 'text_bullet_list_ltr', 'keyboard', 'settings', 'weather_moon',
-  'weather_sunny', 'desktop_checkmark', 'link_off', 'error_circle', 'folder_open', 'fast_forward', 'history',
+  'weather_sunny', 'desktop_checkmark', 'link_off', 'error_circle', 'folder_open', 'rewind', 'fast_forward', 'history',
   'keyboard_off', 'chevron_right', 'chevron_up', 'chevron_down', 'dismiss',
   'add', 'speaker_2', 'speaker_mute', 'headphones', 'closed_caption',
   'full_screen_maximize', 'play', 'pause', 'checkmark', 'color', 'translate', 'dark_theme', 'arrow_sync', 'video_clip_multiple',

@@ -62,6 +62,13 @@ def check(binary, clip, work):
         if previews != 2 or 'Set property: pause' in data:
             raise RuntimeError(f'Unexpected preview count {previews} or accidental pause toggle')
         print('Toolbar stayed paused, two distinct previews, released at 180 s')
+        # Primary jump controls follow the same five-second step as the keyboard.
+        for xpos, second in [(254, 175), (302, 180)]:
+            move(xpos, 628)
+            before = log.stat().st_size
+            x('click', 1)
+            wait(f'playback restart complete @ {second}[.]0', before)
+        print('Backward and forward buttons returned to 180 s')
         # Only three different keyframes cover these eight positions.
         # Wait for each new frame before traversing its already known interval.
         move(295, 584)

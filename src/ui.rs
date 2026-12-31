@@ -146,6 +146,24 @@ impl Layout {
         }
     }
 
+    // Keep the widest translated timestamp, both jump targets and the
+    // settings group disjoint. Small windows keep their full play target.
+    fn jumps(&self, long: bool) -> Option<[Rect; 2]> {
+        let x = if self.compact {
+            222
+        } else if long {
+            292
+        } else {
+            232
+        };
+        (self.settings.0 >= x + 108).then(|| {
+            [
+                Rect(x, self.row - 21, 44, 42),
+                Rect(x + 48, self.row - 21, 44, 42),
+            ]
+        })
+    }
+
     fn popup(&self, width: i32, height: i32, index: usize) -> Rect {
         let r = self.tools[index];
         let left = (r.0 + r.2 / 2 - width / 2).clamp(16, self.size.0 - 16 - width);
@@ -956,7 +974,7 @@ impl Ui {
         // Consume clicks on the toolbar background before adding its controls.
         // Only bare video should toggle pause or fullscreen.
         self.targets.push((rect, Action::Key("close")));
-        self.floating(rect, 20);
+        self.floating(rect, 16);
     }
 
     fn timestamp(&mut self, layout: &Layout, pos: f64, duration: f64, preview: bool) {
@@ -1107,7 +1125,24 @@ impl Ui {
             String::new()
         };
         let rate = format!("{speed}×");
+        let jumps = layout.jumps(duration >= 3600.).filter(|_| seekable);
         let mut tip = None;
+        let mut jump_tip = None;
+        if let Some([back, ahead]) = jumps {
+            self.panel(Rect(back.0 - 9, row - 10, 1, 20), 0, Edge, 0);
+            for (r, key, icon, sign) in [
+                (back, "back", icons::REWIND, "−"),
+                (ahead, "forward", icons::FAST_FORWARD, "+"),
+            ] {
+                let hover = r.has(self.mouse);
+                self.targets.push((r, Action::Key(key)));
+                if hover {
+                    self.panel(r, 10, Selected, 0);
+                    jump_tip = Some(format!("{sign}{} s", self.prefs.jump));
+                }
+                self.icon(r.0 + 22, row, if hover { Accent } else { Text }, icon);
+            }
+        }
         for (rect, key, icon, title, hint) in [
             (layout.settings, "settings", icons::SETTINGS, "", "设置  F4"),
             (
@@ -1175,7 +1210,7 @@ impl Ui {
         // Keep hover hints inside the toolbar, out of the subtitle area.
         // On narrow windows borrow the timestamp slot until the pointer leaves.
         let mut show_time = true;
-        if let Some(hint) = tip {
+        if let Some(hint) = jump_tip.as_deref().or(tip) {
             if self.menu == Menu::Closed
                 && !self.dragging
                 && !self.settings
@@ -1183,7 +1218,8 @@ impl Ui {
                 && !self.list.open
             {
                 let hint_left = layout.settings.0 - 116;
-                show_time = hint_left >= if compact { 220 } else { 290 };
+                let end = jumps.map_or(if compact { 220 } else { 290 }, |pair| pair[1].0 + 52);
+                show_time = hint_left >= end;
                 self.left(
                     if show_time { hint_left } else { cx + 44 },
                     row,
@@ -1660,6 +1696,27 @@ mod tests {
                 for index in 2..=4 {
                     let Rect(x, y, width, height) = layout.popup(352, 206, index);
                     assert!(x >= 16 && x + width <= w - 16 && y >= 0 && y + height < layout.bar.1);
+                }
+            }
+        }
+    }
+    #[test]
+    fn toolbar_jumps_have_full_height_and_never_overlap_clock_or_settings() {
+        for w in 660..=2200 {
+            let l = Layout::new((w, 600));
+            for long in [true, false] {
+                if let Some([a, b]) = l.jumps(long) {
+                    let clock_end = if l.compact {
+                        207
+                    } else if long {
+                        275
+                    } else {
+                        213
+                    };
+                    assert!(a.0 >= clock_end + 10 && a.0 + a.2 < b.0 && b.0 + b.2 < l.settings.0);
+                    for r in [a, b] {
+                        assert!(r.2 >= 42 && r.3 >= 42 && r.1 + r.3 / 2 == l.row);
+                    }
                 }
             }
         }

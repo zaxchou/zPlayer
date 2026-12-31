@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[![zPlayer · ظهور أول إطار خلال نحو 0.2 ثانية على جهاز Windows افتراضي بدقة 1080p (وسيط ست تجارب بعد الإحماء)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · أول إطار خلال نحو 0.2 ثانية · خفيف · سريع · أنيق](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **سريع وخفيف وأنيق.** مشغّل فيديو لنظام Windows مبني بلغة Rust. بدأ تشغيل مقطع الاختبار خلال **0.2 ثانية**. حجم مثبّت x64 نحو **13 ميغابايت** مع مظهرين فاتح وداكن. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

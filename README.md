@@ -1,6 +1,6 @@
 <div align="center">
 
-[![zPlayer · 从启动到看到画面约 0.2 秒（Windows 虚拟机，1080p，预热后 6 次测试的中位数）](docs/brand/cover-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · 约 0.2 秒看到画面 · 小 · 快 · 美](docs/brand/cover-wave-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **zPlayer 是一款用 Rust 和 libmpv 打造的开源影音播放器，支持 Windows 和 Linux。**
 

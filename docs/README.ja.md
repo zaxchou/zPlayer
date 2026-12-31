@@ -1,6 +1,6 @@
 <div align="center">
 
-[![zPlayer · Windows 仮想マシンで起動から最初の映像表示まで約 0.2 秒（1080p、ウォームアップ後 6 回の中央値）](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · 約 0.2 秒で最初の映像を表示 · 軽く、速く、美しく](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.2 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

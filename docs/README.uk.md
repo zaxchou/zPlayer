@@ -1,6 +1,6 @@
 <div align="center">
 
-[![zPlayer · Перший кадр приблизно за 0,2 с на віртуальній машині Windows (1080p, медіана шести запусків після прогрівання)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Перший кадр приблизно за 0,2 с · Легкий · Швидкий · Гарний](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **Швидкий, легкий і гарний.** Програвач для Windows на Rust. Тестове відео запустилося за **0,2 с**. Інсталятор x64 займає близько **13 МБ**. Є світла й темна теми. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

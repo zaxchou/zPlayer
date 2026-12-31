@@ -1,6 +1,6 @@
 <div align="center">
 
-[![zPlayer · Primeiro quadro em cerca de 0,2 s em uma máquina virtual Windows (1080p, mediana de seis testes após aquecimento)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Primeiro quadro em cerca de 0,2 s · Leve · Rápido · Bonito](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **Rápido, leve e bonito.** Um reprodutor para Windows feito em Rust. O vídeo de teste começou em **0,2 s**. Instalador x64 de cerca de **13 MB** e temas claro e escuro. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

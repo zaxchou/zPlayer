@@ -1,6 +1,6 @@
 <div align="center">
 
-[![zPlayer · Windows sanal makinesinde ilk kare yaklaşık 0,2 saniyede görüntülendi (1080p, ısınma sonrası altı ölçümün medyanı)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · İlk kare yaklaşık 0,2 saniyede · Hafif · Hızlı · Şık](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **Hızlı, hafif ve şık.** Rust ile yazılmış bir Windows oynatıcısı. Test videosu **0,2 saniyede** başladı. x64 kurulum dosyası yaklaşık **13 MB**. Açık ve koyu tema seçenekleri var. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

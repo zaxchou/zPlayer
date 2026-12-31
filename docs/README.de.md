@@ -1,6 +1,6 @@
 <div align="center">
 
-[![zPlayer · Erstes Bild nach etwa 0,2 s in einer Windows-VM (1080p, Median aus sechs Messungen nach dem Aufwärmen)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Erstes Bild nach etwa 0,2 s · Klein · Schnell · Schön](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **Schnell, schlank und schön.** Ein Windows-Videoplayer in Rust. Das Testvideo startete in **0,2 s**. Der x64-Installer ist rund **13 MB** klein. Helles und dunkles Design zur Wahl. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

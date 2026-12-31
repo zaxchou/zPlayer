@@ -1,6 +1,6 @@
 <div align="center">
 
-[![zPlayer · 從啟動到顯示畫面約 0.2 秒（Windows 虛擬機器，1080p，預熱後測試 6 次的中位數）](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · 約 0.2 秒看到畫面 · 小 · 快 · 美](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **快、小、美。** 用 Rust 打造的 Windows 影片播放器。測試影片約 **0.2 秒** 開始播放，x64 安裝檔約 **13 MB**。可切換深淺雙主題。 <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

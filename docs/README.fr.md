@@ -1,6 +1,6 @@
 <div align="center">
 
-[![zPlayer · Première image en environ 0,2 s sur une machine virtuelle Windows (1080p, médiane de six essais après préchauffage)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Première image en environ 0,2 s · Léger · Rapide · Élégant](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **Rapide, léger et élégant.** Un lecteur Windows écrit en Rust. La vidéo de test a démarré en **0,2 s**. Environ **13 Mo** pour l’installateur x64, avec un thème clair et un thème sombre. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

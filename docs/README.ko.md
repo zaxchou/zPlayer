@@ -1,6 +1,6 @@
 <div align="center">
 
-[![zPlayer · Windows 가상 머신에서 실행 후 첫 화면까지 약 0.2초(1080p, 예열 후 6회 측정한 중앙값)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · 첫 화면까지 약 0.2초 · 가볍고 빠르고 아름답게](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **빠르고 가볍고 아름답게.** Rust로 만든 Windows 동영상 플레이어입니다. 테스트 영상 재생까지 약 **0.2초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

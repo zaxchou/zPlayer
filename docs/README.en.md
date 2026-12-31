@@ -1,6 +1,6 @@
 <div align="center">
 
-[![zPlayer · First frame in about 0.2 s on a Windows VM (1080p, median of six runs after warm-up)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · First frame in about 0.2 s · Small · Fast · Beautiful](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **zPlayer is an open-source media player for Windows and Linux, built with Rust and libmpv.**
 

@@ -313,7 +313,7 @@ impl Ui {
                 let replay = m.controls.ended;
                 let duration = m.controls.duration;
                 if duration.is_finite() && duration > 0. {
-                    m.seek_exact(duration * percent / 100.)?;
+                    self.seeks.release(m, duration * percent / 100.)?;
                 } else {
                     m.cmd(&["seek", &percent.to_string(), "absolute-percent+exact"])?;
                 }
@@ -1044,7 +1044,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             #[cfg(windows)]
             Event::Open(path) => {
                 if std::path::Path::new(&path).is_file() {
-                    ui.seeks = Default::default();
+                    // The unload hook saves any in-flight seek before resetting it.
                     if let Err(e) = playlist::load(&m, std::slice::from_ref(&path), false) {
                         toast(&m, &e)
                     }

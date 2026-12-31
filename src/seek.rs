@@ -264,6 +264,21 @@ impl Seeks {
         None
     }
 
+    fn point(&mut self, seconds: f64, now: Instant) {
+        self.clear();
+        self.target = seconds;
+        self.last = Some(now);
+        self.awaiting = true;
+    }
+
+    // The frame on screen may still be a drag preview when a key or a
+    // native close arrives. Retain the subpixel target until restart.
+    pub fn release(&mut self, m: &Mpv, seconds: f64) -> Result<(), String> {
+        m.seek_exact(seconds)?;
+        self.point(seconds, Instant::now());
+        Ok(())
+    }
+
     pub fn drag(&mut self, m: &Mpv, percent: f64) -> Result<(), String> {
         let seconds = m.controls.duration * percent / 100.;
         if self.frames.request(seconds, m.controls.paused) {
@@ -379,6 +394,22 @@ mod tests {
         f.landed(|| panic!());
         assert!(f.ranges.is_empty());
     }
+    #[test]
+    fn arrow_or_close_after_drag_uses_the_pointer_not_the_preview() {
+        let mut s = Seeks::default();
+        let t = Instant::now();
+        assert!(s.frames.request(136.47, true));
+        s.point(136.47, t);
+        s.restarted(|| 130.);
+        assert_eq!(s.exit_target(t), Some(136.47));
+        s.push(t + Duration::from_millis(250), -3, 240., || {
+            panic!("read stale preview")
+        });
+        assert_eq!(s.exit_target(t), Some(133.47));
+        s.restarted(|| 133.48);
+        assert_eq!(s.exit_target(t), None);
+    }
+
     #[test]
     fn immediate_exit_keeps_the_last_request_only_until_it_lands() {
         let mut seeks = Seeks::default();

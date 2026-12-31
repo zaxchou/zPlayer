@@ -12,7 +12,7 @@ def check(binary, clip, work):
     log = work / 'mpv.log'
     prefs = work / 'zPlayer'
     prefs.mkdir()
-    (prefs / 'settings.ini').write_text('resume=false\nauto_update=false\n')
+    (prefs / 'settings.ini').write_text('resume=true\nauto_update=false\n')
     proc = sp.Popen([binary, clip], env=dict(os.environ, XDG_CONFIG_HOME=str(work),
                                              ZPLAYER_LOG=str(log)))
 
@@ -108,9 +108,19 @@ def check(binary, clip, work):
         wait('Set property: time-pos=120', release)
         wait(r'playback restart complete @ 120[.]0', release)
         print('Resized mid-drag, released at 120 s')
-        x('key', 'q')
+        # Release and quit in one input batch. A slow decoder can still be
+        # showing the preceding keyframe when zPlayer handles the close.
+        move(550, 584)
+        x('mousedown', 1)
+        time.sleep(.12)
+        move(620, 584)
+        x('mouseup', 1, 'key', 'q')
         if proc.wait(timeout=8):
             raise RuntimeError('Exit failed')
+        saved = float((prefs / 'positions').read_text().split()[1])
+        if abs(saved - 240 * 580 / 1020) > .05:
+            raise RuntimeError(f'Saved preview instead of the pointer target: {saved}')
+        print('Immediate exit after drag saved', saved)
     finally:
         if proc.poll() is None:
             proc.terminate()

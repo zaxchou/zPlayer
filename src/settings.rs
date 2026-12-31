@@ -181,10 +181,7 @@ pub fn video_id(file: &str) -> Option<u64> {
     if !meta.is_file() {
         return None;
     }
-    let mut name = path.to_string_lossy().into_owned();
-    if cfg!(windows) {
-        name.make_ascii_lowercase()
-    }
+    let name = path.to_string_lossy();
     let modified = meta
         .modified()
         .ok()?
@@ -193,6 +190,13 @@ pub fn video_id(file: &str) -> Option<u64> {
         .as_nanos();
     Some(
         name.bytes()
+            .map(|b| {
+                if cfg!(windows) {
+                    b.to_ascii_lowercase()
+                } else {
+                    b
+                }
+            })
             .chain(meta.len().to_le_bytes())
             .chain(modified.to_le_bytes())
             .fold(0xcbf29ce484222325_u64, |acc, b| {

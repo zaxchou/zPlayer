@@ -545,7 +545,15 @@ impl Mpv {
     }
 
     pub fn loadfile(&self, path: &str, append: bool) -> Result<(), String> {
-        let path = CString::new(path).map_err(|e| e.to_string())?;
+        let mut scratch = [0; 320];
+        let owned;
+        let path = if path.len() < scratch.len() {
+            scratch[..path.len()].copy_from_slice(path.as_bytes());
+            CStr::from_bytes_with_nul(&scratch[..=path.len()]).map_err(|e| e.to_string())?
+        } else {
+            owned = CString::new(path).map_err(|e| e.to_string())?;
+            owned.as_c_str()
+        };
         let args = [
             c"loadfile".as_ptr(),
             path.as_ptr(),

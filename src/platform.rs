@@ -22,7 +22,7 @@ fn wide(s: &str) -> Vec<u16> {
 pub fn is_wine() -> bool {
     use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
     unsafe {
-        let module = GetModuleHandleW(wide("ntdll.dll").as_ptr());
+        let module = GetModuleHandleW(windows_sys::w!("ntdll.dll"));
         !module.is_null() && GetProcAddress(module, c"wine_get_version".as_ptr().cast()).is_some()
     }
 }

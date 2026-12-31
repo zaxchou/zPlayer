@@ -1,12 +1,12 @@
 //! Forward Explorer opens to a running copy from the same installation.
 //! One message-only window runs on the player control thread. No polling,
 //! background server, filesystem rendezvous or persistent daemon.
-use super::{AUDIO, VIDEO, wide};
+use super::{AUDIO, VIDEO};
 use crate::mpv::{Event, Mpv};
+use std::os::windows::ffi::OsStrExt;
 use std::{
     cell::RefCell,
     ffi::c_void,
-    path::Path,
     ptr::{null, null_mut},
 };
 use windows_sys::Win32::{
@@ -18,11 +18,10 @@ use windows_sys::Win32::{
 // mpv creates the visible HWND on its own thread with libmpv's stock
 // class icon. Override both icon sizes for this process's playback window.
 pub fn player_window() -> HWND {
-    let class = wide("mpv");
     unsafe {
         let mut hwnd = null_mut();
         loop {
-            hwnd = FindWindowExW(null_mut(), hwnd, class.as_ptr(), null());
+            hwnd = FindWindowExW(null_mut(), hwnd, windows_sys::w!("mpv"), null());
             if hwnd.is_null() {
                 return hwnd;
             }
@@ -87,7 +86,7 @@ pub fn apply_icon(light: bool) -> bool {
 }
 
 const CHANNEL: usize = 0x5a503031;
-const CLASS: &str = "zplayer.open.v1";
+const CLASS: windows_sys::core::PCWSTR = windows_sys::w!("zplayer.open.v1");
 thread_local! {
     static NEXT:RefCell<Option<String>>=const {RefCell::new(None)};
 }
@@ -130,7 +129,7 @@ unsafe extern "system" fn receive(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
 pub fn forward(path: &str) -> bool {
     // A cold launch has no receiver. Skip path normalization and process
     // inspection until a player is actually waiting for a file.
-    let hwnd = unsafe { FindWindowExW(HWND_MESSAGE, null_mut(), wide(CLASS).as_ptr(), null()) };
+    let hwnd = unsafe { FindWindowExW(HWND_MESSAGE, null_mut(), CLASS, null()) };
     if hwnd.is_null() {
         return false;
     }
@@ -150,11 +149,19 @@ pub fn forward(path: &str) -> bool {
         if process.is_null() {
             return false;
         }
-        let mut buf = vec![0u16; 32768];
+        // The receiver must have our exact image path. The byte length
+        // of a Windows OsStr bounds its UTF-16 length. A longer name is
+        // a mismatch, so a 64 KiB scratch buffer is unnecessary.
+        let mut buf = vec![0u16; exe.as_os_str().len() + 1];
         let mut len = buf.len() as u32;
         let ok = QueryFullProcessImageNameW(process, 0, buf.as_mut_ptr(), &mut len);
         CloseHandle(process);
-        if ok == 0 || Path::new(&String::from_utf16_lossy(&buf[..len as usize])) != exe {
+        if ok == 0
+            || !exe
+                .as_os_str()
+                .encode_wide()
+                .eq(buf[..len as usize].iter().copied())
+        {
             return false;
         }
         let data = COPYDATASTRUCT {
@@ -187,13 +194,12 @@ unsafe extern "C" fn wake(thread: *mut c_void) {
 pub struct Inbox(HWND);
 impl Inbox {
     pub fn open(m: &Mpv) -> Option<Self> {
-        let name = wide(CLASS);
         unsafe {
             let h = GetModuleHandleW(null());
             let wc = WNDCLASSW {
                 hInstance: h,
                 lpfnWndProc: Some(receive),
-                lpszClassName: name.as_ptr(),
+                lpszClassName: CLASS,
                 ..Default::default()
             };
             if RegisterClassW(&wc) == 0 {
@@ -201,7 +207,7 @@ impl Inbox {
             }
             let hw = CreateWindowExW(
                 0,
-                name.as_ptr(),
+                CLASS,
                 null(),
                 0,
                 0,

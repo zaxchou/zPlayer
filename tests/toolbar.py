@@ -53,10 +53,13 @@ def check(binary, clip, work):
         wait('absolute-percent[+]keyframes', start)
         move(550, 575)
         move(805, 584)
+        wait(r'playback restart complete @ 180\.0', start)
         before_release = log.stat().st_size
         x('mouseup', 1)
-        wait('Set property: time-pos=180', before_release)
-        wait(r'playback restart complete @ 180\.0', before_release)
+        wait('zplayer-button', before_release)
+        time.sleep(.35)
+        if b'Set property: time-pos=' in log.read_bytes()[before_release:]:
+            raise RuntimeError('Repeated a paused preview already at exactly 180 s')
         data = log.read_bytes()[start:].decode(errors='replace')
         previews = data.count('absolute-percent+keyframes')
         if previews != 2 or 'Set property: pause' in data:
@@ -69,6 +72,21 @@ def check(binary, clip, work):
             x('click', 1)
             wait(f'playback restart complete @ {second}[.]0', before)
         print('Backward and forward buttons returned to 180 s')
+        # A second click on the very same paused frame must not cause a
+        # second full GOP decode. A neighbouring pixel must still seek.
+        move(805,584)
+        before = log.stat().st_size
+        x('click', 1)
+        wait('zplayer-button', before)
+        time.sleep(.35)
+        if b'Set property: time-pos=' in log.read_bytes()[before:]:
+            raise RuntimeError('Duplicate seek at the current frame')
+        move(806,584)
+        before = log.stat().st_size
+        x('click', 1)
+        wait('Set property: time-pos=', before)
+        wait('playback restart complete @', before)
+        print('Identical frame reused, adjacent pixel still seeks')
         # Only three different keyframes cover these eight positions.
         # Wait for each new frame before traversing its already known interval.
         move(295, 584)
@@ -103,18 +121,20 @@ def check(binary, clip, work):
         wait(r'Set property: speed=1 ->', start)
         print('Narrow-window rate set by mouse and reset by keyboard')
         # Grab the compact timeline, resize while held and release at
-        # the midpoint of the new timeline. The video must stay paused.
+        # five pixels past the new midpoint, between keyframes. The video must stay paused.
         move(200, 454)
         x('mousedown', 1)
         time.sleep(.15)
         x('windowsize', win, 1100, 680)
         time.sleep(.2)
-        move(550, 584)
+        move(555, 584)
         release = log.stat().st_size
         x('mouseup', 1)
-        wait('Set property: time-pos=120', release)
-        wait(r'playback restart complete @ 120[.]0', release)
-        print('Resized mid-drag, released at 120 s')
+        wait('Set property: time-pos=121', release)
+        actual = float(wait(r'playback restart complete @ ([0-9.]+)', release)[1])
+        if abs(actual - 240 * 515 / 1020) > .05:
+            raise RuntimeError(f'Missed resized target, got {actual}')
+        print('Resized mid-drag, released at', actual)
         # Release and quit in one input batch. A slow decoder can still be
         # showing the preceding keyframe when zPlayer handles the close.
         move(550, 584)

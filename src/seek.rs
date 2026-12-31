@@ -281,6 +281,18 @@ impl Seeks {
     // The frame on screen may still be a drag preview when a key or a
     // native close arrives. Retain the subpixel target until restart.
     pub fn release(&mut self, m: &Mpv, seconds: f64) -> Result<(), String> {
+        // A paused long-GOP clip can spend seconds decoding the same
+        // frame again after a second click. Only elide an exact match at
+        // rest. Never trust an estimated timestamp during a pending seek.
+        if m.controls.paused
+            && !m.controls.ended
+            && seconds > 0.
+            && (m.time_pos() - seconds).abs() < 0.000_001
+            && !m.yes("seeking")
+        {
+            self.clear();
+            return Ok(());
+        }
         m.seek_exact(seconds)?;
         self.point(seconds, Instant::now());
         Ok(())

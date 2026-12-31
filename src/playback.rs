@@ -156,7 +156,7 @@ pub fn sample_path(m: &Mpv, decoder: &str, surface_key: &str, format_key: &str) 
 
 // With frame threading, each extra in-flight frame can retain tens of
 // MiB at UHD. Let high-rate streams keep libavcodec's throughput policy.
-fn uhd_threads(pixels: f64, cores: usize, h264: bool) -> &'static str {
+fn uhd_threads(pixels: f64, cores: usize, h264: bool, lean: bool) -> &'static str {
     match (cores, pixels > 4096. * 2160.) {
         (0..=6, false) => "3",
         // On a 4-vCPU Windows runner, using three workers saved memory but
@@ -165,6 +165,9 @@ fn uhd_threads(pixels: f64, cores: usize, h264: bool) -> &'static str {
         (0..=6, true) => "4",
         (_, false) => "6",
         (7..=10, true) => "8",
+        // Above 4K, AVC often falls back even on GPUs with HEVC support.
+        // Limit frames in flight only in the opt-in memory profile.
+        (_, true) if lean && h264 => "8",
         (_, true) => "12",
     }
 }
@@ -193,7 +196,7 @@ fn d3d_threads(rate: f64, low_latency: bool) -> &'static str {
     }
 }
 
-fn threads(pixels: f64, fps: f64, speed: f64, h264: bool) -> &'static str {
+fn threads(pixels: f64, fps: f64, speed: f64, h264: bool, lean: bool) -> &'static str {
     if pixels <= 0. || fps <= 0. || fps * speed > 60. {
         "0"
     } else if pixels > 1920. * 1088. {
@@ -204,6 +207,7 @@ fn threads(pixels: f64, fps: f64, speed: f64, h264: bool) -> &'static str {
                 pixels,
                 std::thread::available_parallelism().map_or(4, usize::from),
                 h264,
+                lean,
             )
         }
     } else if fps * speed > 32. {
@@ -258,9 +262,13 @@ pub fn tune_decoder(m: &Mpv, _opts: &Options, first: bool) -> f64 {
         // Optional on older DLLs. Reset for each new file, including unknown rates.
         let _ = m.cmd(&["set", "hwdec-threads", d3d_threads(rate, _opts.low_latency)]);
     }
-    let choice = video
-        .as_ref()
-        .map_or("0", |v| threads(v.width * v.height, v.fps, speed, v.h264));
+    #[cfg(windows)]
+    let lean = _opts.lean_gpu && !_opts.quality && !_opts.headless;
+    #[cfg(not(windows))]
+    let lean = false;
+    let choice = video.as_ref().map_or("0", |v| {
+        threads(v.width * v.height, v.fps, speed, v.h264, lean)
+    });
     let _ = m.cmd(&["set", "vd-lavc-threads", choice]);
     video.map_or(0., |v| v.width * v.height)
 }
@@ -385,28 +393,36 @@ mod tests {
             assert_eq!(d3d_threads(fps, false), native);
             assert_eq!(d3d_threads(fps, true), "1");
         }
-        assert_eq!(uhd_threads(uhd, 4, false), "3");
-        assert_eq!(uhd_threads(uhd * 4., 4, true), "3");
-        assert_eq!(uhd_threads(uhd * 4., 6, true), "4");
+        assert_eq!(uhd_threads(uhd, 4, false, false), "3");
+        assert_eq!(uhd_threads(uhd * 4., 4, true, false), "3");
+        assert_eq!(uhd_threads(uhd * 4., 6, true, false), "4");
         assert_eq!(
-            uhd_threads(4. * uhd, 4, false),
+            uhd_threads(4. * uhd, 4, false, false),
             if cfg!(target_os = "linux") { "3" } else { "4" }
         );
-        assert_eq!(uhd_threads(4. * uhd, 6, false), "4");
-        assert_eq!(uhd_threads(uhd, 32, false), "6");
-        assert_eq!(uhd_threads(4. * uhd, 32, false), "12");
-        assert_eq!(threads(uhd, 30., 2., false), "0");
+        assert_eq!(uhd_threads(4. * uhd, 6, false, false), "4");
+        assert_eq!(uhd_threads(uhd, 32, false, false), "6");
+        assert_eq!(uhd_threads(4. * uhd, 32, false, false), "12");
+        for (cores, normal, lean) in [(4, "3", "3"), (6, "4", "4"), (8, "8", "8"), (16, "12", "8")]
+        {
+            assert_eq!(uhd_threads(4. * uhd, cores, true, false), normal);
+            assert_eq!(uhd_threads(4. * uhd, cores, true, true), lean);
+        }
+        assert_eq!(uhd_threads(4. * uhd, 16, false, true), "12");
+        assert_eq!(uhd_threads(uhd, 16, true, true), "6");
+        assert_eq!(threads(4. * uhd, 24., 2., true, true), "0");
+        assert_eq!(threads(uhd, 30., 2., false, false), "0");
     }
 
     #[test]
     fn scale_threads_with_decode_work() {
         let hd = 1920. * 1080.;
-        assert_eq!(threads(hd, 30., 1., true), "1");
-        assert_eq!(threads(hd, 30., 1., false), "2");
-        assert_eq!(threads(hd, 30., 2., true), "4");
-        assert_eq!(threads(hd, 60., 2., true), "0");
-        assert!(matches!(threads(hd * 4., 24., 1., true), "3" | "6"));
-        assert_eq!(threads(0., 24., 1., true), "0");
-        assert_eq!(threads(hd, 0., 1., true), "0");
+        assert_eq!(threads(hd, 30., 1., true, false), "1");
+        assert_eq!(threads(hd, 30., 1., false, false), "2");
+        assert_eq!(threads(hd, 30., 2., true, false), "4");
+        assert_eq!(threads(hd, 60., 2., true, false), "0");
+        assert!(matches!(threads(hd * 4., 24., 1., true, false), "3" | "6"));
+        assert_eq!(threads(0., 24., 1., true, false), "0");
+        assert_eq!(threads(hd, 0., 1., true, false), "0");
     }
 }

@@ -45,14 +45,15 @@ def digest(stream):
 def pack_portable(portable, stage, seven_zip):
     # Stronger Deflate for the decoder. Keep Windows Explorer and old .NET
     # clients compatible and compare every byte against the exact Setup input.
-    paths = sorted(stage.iterdir())
+    # WindowsPath sorts case-insensitively, while ZIP names are strings.
+    paths = sorted(stage.iterdir(), key=lambda path: path.name)
     names = [item.relative_to(stage.parent).as_posix() for item in paths]
     subprocess.run([seven_zip, 'a', '-tzip', '-mm=Deflate', '-mx=9',
                     '-mta=off', '-mtc=off', '-bso0', str(portable), *names],
                    cwd=stage.parent, check=True)
     with ZipFile(portable) as release:
         if sorted(release.namelist()) != names:
-            raise ValueError('Unexpected portable package layout')
+            raise ValueError(f'Expected {names}, found {release.namelist()}')
         for path, name in zip(paths, names):
             info = release.getinfo(name)
             if info.compress_type not in (0, ZIP_DEFLATED):

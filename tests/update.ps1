@@ -14,7 +14,7 @@ function ScriptTokens($path) {
         }
     }
 }
-$embedded = Get-ChildItem target/release/build/zplayer-*/out/helper.ps1 | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+$embedded = Get-ChildItem target/release/build -Recurse -File -Filter helper.ps1 | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
 if (!$embedded) { throw 'Missing embedded update helper' }
 $source = (Get-Item ./tools/update.ps1).FullName
 if ((ScriptTokens $source) -join "`n" -cne ((ScriptTokens $embedded.FullName) -join "`n")) {

@@ -24,6 +24,7 @@ fn helper(mode: &str) -> io::Result<Command> {
             "\nInvoke-ZPlayerUpdate"
         ))
         .env_remove("PSModulePath")
+        .env_remove("ZP_TEST_INSTALL")
         .env(
             "ZP_ARCH",
             if cfg!(target_arch = "aarch64") {
@@ -266,6 +267,8 @@ fn fetch_published_release() {
         .env_remove("GITHUB_TOKEN")
         .env("ZP_HOME", &sandbox)
         .env("ZP_PARENT", "2147483000")
+        .env("ZP_TEST_INSTALL", "1")
+        .stderr(Stdio::inherit())
         .env("ZP_VERSION", &version)
         .env("ZP_HASH", &hash)
         .env("ZPLAYER_LOG", &log)

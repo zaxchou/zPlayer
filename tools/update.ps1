@@ -92,6 +92,8 @@ function Assert-Machine($path) {
 function Install-Archive($archive, $hash, $base, $version) {
     # Keep the verified file read-locked through extraction. Move old files on
     # the same volume so a locked DLL or write failure can be rolled back.
+    # Windows PowerShell 5.1 loads these as two different assemblies.
+    Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $stage = Join-Path $base ('.zplayer-' + [guid]::NewGuid().ToString('N'))
     $backup = Join-Path $stage 'previous'
@@ -110,7 +112,7 @@ function Install-Archive($archive, $hash, $base, $version) {
                 $expected = @('zPlayer.exe','libmpv-2.dll','source.zip','licenses.zip','README.md')
                 if ($zip.Entries.Count -ne $expected.Count) { throw 'Unexpected package contents' }
                 foreach ($name in $expected) {
-                    $entry = $zip.GetEntry("zPlayer/$name")
+                    $entry = $zip.GetEntry('zPlayer/' + $name)
                     if (!$entry -or !$entry.Length -or $entry.Length -gt 128MB) { throw "Invalid package member $name" }
                     # Compare the verified archive entry with the installed DLL
                     # before writing anything. Keep a shared read lock until commit.
@@ -251,6 +253,7 @@ function Invoke-ZPlayerUpdate {
         Start-Process -FilePath (Join-Path $env:ZP_HOME 'zPlayer.exe') -WorkingDirectory $env:ZP_HOME
         Remove-Item -LiteralPath $archive -ErrorAction SilentlyContinue
     } catch {
+        if ($env:ZP_TEST_INSTALL -eq '1') { throw }
         $failure = New-UpdateErrorWindow $_.Exception.Message
         try { [void]$failure.ShowDialog() } finally { $failure.Dispose() }
         throw

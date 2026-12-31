@@ -161,6 +161,19 @@ fn uhd_threads(pixels: f64, cores: usize) -> &'static str {
 }
 
 #[cfg(any(windows, test))]
+fn trim_latency_pool(pixels: f64, rate: f64, lean: bool, latency: bool, quality: bool) -> bool {
+    // A depth-one swapchain, one decode worker and no interpolation.
+    // Do not constrain the reference frames required by the codec itself.
+    latency
+        && !lean
+        && !quality
+        && pixels.is_finite()
+        && pixels >= 3840. * 2160.
+        && rate > 0.
+        && rate <= 32.
+}
+
+#[cfg(any(windows, test))]
 fn d3d_threads(rate: f64, low_latency: bool) -> &'static str {
     if low_latency {
         "1"
@@ -215,6 +228,19 @@ pub fn tune_decoder(m: &Mpv, _opts: &Options) -> f64 {
         && (!_opts.quality || _opts.low_latency)
     {
         let rate = video.as_ref().map_or(0., |v| v.fps * speed);
+        if let Some(v) = &video
+            && trim_latency_pool(
+                v.width * v.height,
+                rate,
+                _opts.lean_gpu,
+                _opts.low_latency,
+                _opts.quality,
+            )
+        {
+            // Restore auto on unload, even if an incoming track lacks metadata.
+            // Avoid toggling global options on the active decoder.
+            let _ = m.cmd(&["set", "file-local-options/hwdec-extra-frames", "5"]);
+        }
         // Optional on older DLLs. Reset for each new file, including unknown rates.
         let _ = m.cmd(&["set", "hwdec-threads", d3d_threads(rate, _opts.low_latency)]);
     }
@@ -299,6 +325,25 @@ mod tests {
             ("d3d11va", "gpu", "d3d11", "yuv420p"),
         ] {
             assert!(!native_surface(d, v, a, b));
+        }
+    }
+
+    #[test]
+    fn depth_one_uhd_pool_is_opt_in_and_rate_limited() {
+        let p = 3840. * 2160.;
+        for (size, rate, expect) in [
+            (p, 24., true),
+            (p * 4., 32., true),
+            (p, 60., false),
+            (p, 0., false),
+            (p / 4., 30., false),
+            (f64::INFINITY, 24., false),
+            (p, f64::NAN, false),
+        ] {
+            assert_eq!(trim_latency_pool(size, rate, false, true, false), expect);
+            assert!(!trim_latency_pool(size, rate, false, false, false));
+            assert!(!trim_latency_pool(size, rate, true, true, false));
+            assert!(!trim_latency_pool(size, rate, false, true, true));
         }
     }
 

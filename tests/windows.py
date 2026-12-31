@@ -47,6 +47,8 @@ def check(exe, directory):
         modes = [[], ['--zero-copy']]
         if index == 0:
             modes.extend([['--low-latency'], ['--speed', '2']])
+        if video.stem == 'avc-3840x2160':
+            modes.append(['--low-latency'])
         if '7680x4320' in video.stem:
             modes.append(['--lean-gpu', '--zero-copy'])
         for flags in (modes if index % 2 == 0 else reversed(modes)):
@@ -107,7 +109,8 @@ def measure(exe, video, flags, seek=False):
         workers = 1 if low else 4 if '--speed' in flags else 2
         if f'hwdec_threads={workers} ' not in result.stdout:
             raise RuntimeError('Native decoder worker count mismatch')
-        pool = '5' if '--lean-gpu' in flags else 'auto'
+        trim = low and '1920x1080' not in video.stem and '--speed' not in flags
+        pool = '5' if '--lean-gpu' in flags or trim else 'auto'
         if f'extra_frames={pool} ' not in result.stdout:
             raise RuntimeError('Extra decoder pool was not configured')
         if low and 'swapchain_depth=1 ' not in result.stdout:

@@ -4,6 +4,21 @@
 
 [0.8.0 与 0.6.1 对照实测](benchmarks/0.8.0.md)
 
+## 1.0.4 · Windows 硬解与显存
+
+`--lean-gpu` 是实验性选项，使用 1 个硬解工作线程、1 层呈现队列和 `hwdec-extra-frames=5`。默认和 `--low-latency` 保留自动表面分配。[随包 MPV 源码](https://github.com/mpv-player/mpv/blob/0b7ed670f7c353dd3dd4f8ae0fc788a181a15aa6/video/decode/vd_lavc.c) 中的自动策略会考虑输出端持有的帧。额外表面参数不代表总帧数或实际显存。表面不足可能导致花屏、丢帧或解码回退。
+
+给下方的 `Measure-Gpu.ps1` 追加 `-IncludeLean`，可对照六种配置。用 `-RequireD3D11` 排除首帧或任一定位点没有 D3D11 表面的结果。即使全部通过，也无法据此断言驱动内部没有复制。
+
+播放时可在另一个 PowerShell 窗口运行[显存采样脚本](../tools/Measure-VideoMemory.ps1)。用实际 PID 代替 1234，分别记录独立显存、共享 GPU 内存和进程工作集。三者有重叠，不能相加。采样脚本独立运行，不影响常规播放器启动。
+
+```powershell
+Get-Process zPlayer
+.\tools\Measure-VideoMemory.ps1 -ProcessId 1234 -Samples 20
+```
+
+计数器没有该进程的样本时返回空值。系统缺少计数器时会报错。首轮只在 Wine 验证了软件回退，在模拟计数器上验证了多适配器统计与 PID 过滤。实体 GPU 收益待测。
+
 ## 1.0.0 · Windows 首帧与超高清定位
 
 [Windows Server 2025 同机对照](https://github.com/zaxchou/zPlayer/actions/runs/52858866275)在同一台 x64 虚拟机上交替测试 0.8.4 和 1.0.0 候选程序，两版使用相同的 libmpv。测试机没有可用的 D3D11VA，均为软件解码。不同测试批次不可横向比较。

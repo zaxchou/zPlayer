@@ -160,6 +160,7 @@ Windows 的关联和更新弹窗支持用 Tab、Shift+Tab 或方向键切换按�
 | `zPlayer.exe --auto-hwdec "movie.mp4"` | 使用 mpv 自动选择兼容的解码路径 |
 | `zPlayer.exe --software "movie.mp4"` | 关闭硬解，Windows 改用 OpenGL 输出。Wine 默认使用此路径 |
 | `zPlayer.exe --low-latency "movie.mp4"` | Windows D3D11 将硬解线程数和呈现队列深度都限制为 1。若高负载下出现卡顿，去掉参数即可恢复正常线程策略和默认队列深度 2。可与 `--zero-copy` 组合，不能与 `--software` 或 `--auto-hwdec` 同用 |
+| `zPlayer.exe --lean-gpu "movie.mp4"` | Windows 实验选项。启用低延迟，同时将硬解额外表面参数设为 5。出现卡顿、掉帧或花屏请去掉本参数。 |
 | `zPlayer.exe --zero-copy "movie.mp4"` | 实验性直接采样 D3D11 解码表面，部分驱动可能出现花屏或边缘错误 |
 | `zPlayer.exe --no-zero-copy "movie.mp4"` | 本次忽略已保存的零拷贝选项，使用常规 D3D11 路径 |
 | `zPlayer.exe --measure-seek "movie.mp4"` | 暂停在首帧，依次精确定位到 70%、20%、60%，输出落点和耗时后退出 |

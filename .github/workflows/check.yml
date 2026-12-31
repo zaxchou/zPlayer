@@ -144,9 +144,10 @@ jobs:
         if: matrix.arch == 'x64'
         shell: powershell
         run: |
-          $rows = @(./tools/Measure-Gpu.ps1 -Player portable/zPlayer/zPlayer.exe -Video clips/avc-1920x1080.mp4 -Rounds 1)
+          ./tests/video-memory.ps1
+          $rows = @(./tools/Measure-Gpu.ps1 -Player portable/zPlayer/zPlayer.exe -Video clips/avc-1920x1080.mp4 -Rounds 1 -IncludeLean)
           $rows | Format-Table
-          if ($rows.Count -ne 4) { throw 'Missing profiles' }
+          if ($rows.Count -ne 6) { throw 'Missing profiles' }
           foreach ($row in $rows) {
             if ($row.MaxErrorMs -gt 40 -or $row.PeakMiB -le 0) { throw 'Invalid seek results' }
             if ($row.InitialDecoder -eq 'no' -and $row.NativeAtAllSamples) { throw 'Wrong decoder classification' }

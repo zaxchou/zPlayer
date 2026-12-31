@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string] $Player,
     [Parameter(Mandatory)][string] $Video,
     [ValidateRange(1, 10)][int] $Rounds = 3,
+    [switch] $IncludeLean,
     [switch] $RequireD3D11
 )
 $ErrorActionPreference = 'Stop'
@@ -40,6 +41,8 @@ function Measure-Profile([string]$name, [string]$flags, [int]$round) {
     $decoder = $Matches[1]
     $requested = $flags.Contains('--zero-copy').ToString().ToLowerInvariant()
     if ($start -notmatch "\bzero_copy_requested=$requested\b") { throw 'Mapper setting mismatch' }
+    $pool = if ($start -match '\bextra_frames=(\S+)') { $Matches[1] } else { 'unreported' }
+    if ($flags.Contains('--lean-gpu') -and $pool -ne '5') { throw 'Lean mode was not applied' }
     $native = $decoder -eq 'd3d11va' -and $start -match '\bsurface=d3d11\b'
     $latencies = @()
     $errors = @()
@@ -54,6 +57,7 @@ function Measure-Profile([string]$name, [string]$flags, [int]$round) {
         Round = $round
         Profile = $name
         InitialDecoder = $decoder
+        ExtraFrames = $pool
         NativeAtAllSamples = $native
         RestartMs = Read-Metric $start 'restart_ms'
         ForwardMs = $latencies[0]
@@ -69,6 +73,10 @@ $profiles = [ordered]@{
     Direct = '--zero-copy'
     LowLatency = '--no-zero-copy --low-latency'
     DirectLowLatency = '--zero-copy --low-latency'
+}
+if ($IncludeLean) {
+    $profiles.Add('Lean', '--lean-gpu --no-zero-copy')
+    $profiles.Add('DirectLean', '--lean-gpu --zero-copy')
 }
 $order = @($profiles.Keys)
 for ($i = 1; $i -le $Rounds; $i++) {

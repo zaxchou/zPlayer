@@ -88,6 +88,11 @@ def build(exe, archive, dest, arch, seven_zip, makensis, legacy):
         home = (ROOT / 'README.md').read_text(encoding='utf-8')
         (stage / 'README.md').write_text(guide + '\n' + home[home.index('## 参考与许可'):], encoding='utf-8')
         pack_tree(portable, tmp, stage.iterdir())
+        # Track the player, decoder, notices and sources separately. No
+        # package contents or hashes depend on this diagnostic output.
+        with ZipFile(portable) as release:
+            for item in release.infolist():
+                print(f'{arch} {item.filename} bytes={item.file_size} deflated={item.compress_size}')
         flag = '/' if os.name == 'nt' else '-'
         args = dict(VERSION=VERSION, ARCH=arch, OUT=setup, STAGE=stage, ICON=ROOT / 'assets/zplayer.ico')
         subprocess.run([makensis, flag + 'V2', *[f'{flag}D{k}={v}' for k, v in args.items()],

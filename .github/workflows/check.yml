@@ -44,6 +44,8 @@ jobs:
           sudo apt-get "${opts[@]}" install -y --no-install-recommends "${packages[@]}"
       - name: Verify audio, subtitles and playback speed
         run: timeout 90s tests/smoke.sh
+      - name: Verify initial speed and the live decoder policy on the next item
+        run: timeout -k 5s 60s xvfb-run -a bash tests/startup-rate.sh
       - name: Verify seek, resume and restart after EOF
         run: timeout -k 5s 60s xvfb-run -a tests/resume.sh
       - name: Check Fluent navigation and saved preferences
@@ -88,8 +90,20 @@ jobs:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER: qemu-aarch64 -L /usr/aarch64-linux-gnu
         run: |
-          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update -qq
-          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user desktop-file-utils
+          packages=(gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user desktop-file-utils)
+          opts=(-o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+          # Limit the download phase, never interrupt a dpkg transaction.
+          if ! sudo timeout 90s apt-get "${opts[@]}" update -qq ||
+             ! sudo timeout 150s apt-get "${opts[@]}" install --download-only -y --no-install-recommends "${packages[@]}"; then
+            echo '::warning::Retrying cross-build downloads from the signed Ubuntu archive'
+            list="$RUNNER_TEMP/jammy.list"
+            for suite in jammy jammy-updates jammy-security; do
+              echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu $suite main restricted universe multiverse"
+            done > "$list"
+            opts+=(-o Dir::Etc::sourcelist="$list" -o Dir::Etc::sourceparts=-)
+            sudo apt-get "${opts[@]}" update -qq
+          fi
+          sudo apt-get "${opts[@]}" install -y --no-install-recommends "${packages[@]}"
           rustup target add aarch64-unknown-linux-gnu
           cargo build --release --locked
           cargo test --locked --target aarch64-unknown-linux-gnu

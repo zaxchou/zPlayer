@@ -107,6 +107,11 @@ impl Language {
                 "Could not save settings. Applied for this session.",
             ),
             "片源" => ("片源", "Source"),
+            "没有可切换的显示器" => ("沒有可切換的顯示器", "No other display available"),
+            "请先恢复窗口大小" => (
+                "請先還原視窗大小",
+                "Exit fullscreen or restore the window first",
+            ),
             "窗口" => ("視窗", "Window"),
             "解码" => ("解碼", "Decoder"),
             "软件" => ("軟體", "Software"),

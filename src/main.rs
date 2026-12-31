@@ -9,6 +9,8 @@ mod settings;
 mod ui;
 #[cfg(windows)]
 mod update;
+#[cfg(any(windows, test))]
+mod window;
 
 use mpv::{Event, Mpv};
 use std::time::{Duration, Instant};
@@ -555,6 +557,14 @@ impl Ui {
                 "escape" if self.help => self.help = false,
                 "escape" if self.info && menu == Menu::Closed => self.info = false,
                 "escape" if menu == Menu::Closed => m.cmd(&["set", "fullscreen", "no"])?,
+                #[cfg(windows)]
+                "next-screen" => {
+                    if m.yes("fullscreen") || m.yes("window-maximized") {
+                        toast(m, self.prefs.lang.tr("请先恢复窗口大小"));
+                    } else if !window::desktop::next() {
+                        toast(m, self.prefs.lang.tr("没有可切换的显示器"));
+                    }
+                }
                 "border" => {
                     let framed = m.yes("border");
                     m.cmd(&["set", "border", if framed { "no" } else { "yes" }])?;

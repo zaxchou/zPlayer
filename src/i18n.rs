@@ -74,6 +74,8 @@ impl Language {
             "键盘快捷键" => ("鍵盤快速鍵", "Keyboard shortcuts"),
             "播放 / 暂停" => ("播放 / 暫停", "Play / pause"),
             "前后跳转" => ("前後跳轉", "Seek"),
+            "已暂停" => ("已暫停", "Paused"),
+            "正在播放" => ("正在播放", "Now playing"),
             "静音" => ("靜音", "Muted"),
             "音量" => ("音量", "Volume"),
             "全屏" => ("全螢幕", "Fullscreen"),

@@ -927,6 +927,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 ui.seeks = Default::default();
                 motion = false;
+                ui.song = None;
                 ui.list.pending = None;
                 ui.list.changed = true;
                 entering = true;
@@ -993,6 +994,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 if !opts.probe && m.get("vid") == "no" {
                     m.cmd(&["set", "force-window", "yes"])?;
+                    if interactive {
+                        ui.song = Some(ui::Song::read(&m));
+                    }
                 }
             }
             Event::Restart if opts.probe => {
@@ -1114,6 +1118,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 entering = false;
                 ui.idle = true;
+                ui.song = None;
                 ui.failure = true;
                 ui.menu = Menu::Closed;
                 dirty = true;

@@ -1,6 +1,8 @@
 //! A single ASS overlay. Painting registers hit targets at the same coordinates.
 mod home;
 mod icons;
+mod music;
+pub use music::Song;
 #[cfg(windows)]
 mod prompt;
 #[cfg(windows)]
@@ -157,6 +159,7 @@ pub struct Ui {
     pub visible: bool,
     pub dragging: bool,
     pub remaining: bool,
+    pub song: Option<Song>,
     pub seeks: crate::seek::Seeks,
     pub preview_at: Option<std::time::Instant>,
     pub preview_percent: Option<f64>,
@@ -1234,6 +1237,7 @@ impl Ui {
 
     pub fn needs_paint(&self) -> bool {
         self.idle
+            || self.song.is_some()
             || self.visible
             || self.list.open
             || self.settings
@@ -1271,8 +1275,11 @@ impl Ui {
         }
         if self.idle {
             self.home()
-        } else if self.visible {
-            refresh = self.controls(m);
+        } else {
+            self.music(m.controls.paused || m.controls.ended);
+            if self.visible {
+                refresh = self.controls(m);
+            }
         }
         if self.modal_open() {
             #[cfg(windows)]

@@ -254,7 +254,7 @@ impl Playlist {
 
 /// Bound both the ASS text length and the visual width of a row. Keep the
 /// extension and episode number at the end of long names.
-fn display_name(name: &str) -> String {
+pub(crate) fn display_name(name: &str) -> String {
     let clean = |c: char| match c {
         '{' => '｛',
         '}' => '｝',

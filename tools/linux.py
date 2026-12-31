@@ -74,7 +74,7 @@ Description: Lightweight local video player with playlists and subtitles
  Rust desktop player using the distribution's libmpv and system fonts.
 """, encoding="utf-8")
         control.chmod(0o644)
-        subprocess.run(['dpkg-deb', '--root-owner-group', '--build', tree, deb], check=True)
+        subprocess.run(['dpkg-deb', '--root-owner-group', '-Zxz', '-z5', '--build', tree, deb], check=True)
 
 
 if __name__ == '__main__':

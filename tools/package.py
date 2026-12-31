@@ -28,13 +28,6 @@ def check_pe(path, machine):
             raise ValueError(f'Unexpected architecture: {path}')
 
 
-def pack_tree(path, base, paths):
-    with ZipFile(path, 'x', ZIP_DEFLATED, compresslevel=9) as out:
-        for item in sorted(paths):
-            if item.is_file():
-                out.write(item, item.relative_to(base))
-
-
 def digest(stream):
     sha = hashlib.sha256()
     while part := stream.read(256 * 1024):
@@ -42,15 +35,23 @@ def digest(stream):
     return sha.digest()
 
 
-def pack_portable(portable, stage, seven_zip):
-    # Stronger Deflate for the decoder. Keep Windows Explorer and old .NET
-    # clients compatible and compare every byte against the exact Setup input.
-    # WindowsPath sorts case-insensitively, while ZIP names are strings.
-    paths = sorted(stage.iterdir(), key=lambda path: path.name)
-    names = [item.relative_to(stage.parent).as_posix() for item in paths]
-    subprocess.run([seven_zip, 'a', '-tzip', '-mm=Deflate', '-mx=9',
-                    '-mta=off', '-mtc=off', '-bso0', str(portable), *names],
-                   cwd=stage.parent, check=True)
+def pack_tree(portable, base, paths, seven_zip):
+    # Use the same Explorer-compatible Deflate for the distribution and
+    # both nested archives. A list file avoids Windows command-line limits.
+    if portable.exists():
+        raise FileExistsError(portable)
+    paths = sorted((p for p in paths if p.is_file()),
+                   key=lambda p: p.relative_to(base).as_posix())
+    names = [item.relative_to(base).as_posix() for item in paths]
+    if not names or any('\n' in name or '\r' in name for name in names):
+        raise ValueError('Invalid archive file list')
+    with tempfile.TemporaryDirectory() as folder:
+        manifest = Path(folder) / 'files.txt'
+        manifest.write_text('\n'.join(names) + '\n', encoding='utf-8')
+        subprocess.run([seven_zip, 'a', '-tzip', '-mm=Deflate', '-mx=9',
+                        '-mta=off', '-mtc=off', '-bso0', '-scsUTF-8', '-spd',
+                        str(portable.resolve()), '@' + str(manifest.resolve())],
+                       cwd=base, check=True)
     with ZipFile(portable) as release:
         if sorted(release.namelist()) != names:
             raise ValueError(f'Expected {names}, found {release.namelist()}')
@@ -60,8 +61,9 @@ def pack_portable(portable, stage, seven_zip):
                 raise ValueError(f'Unsupported compression for {name}')
             with release.open(name) as packed, path.open('rb') as original:
                 if digest(packed) != digest(original):
-                    raise ValueError(f'Portable and installer files differ for {name}')
-            print(f'{name} bytes={info.file_size} deflated={info.compress_size}')
+                    raise ValueError(f'Archive and input differ for {name}')
+            if name.startswith('zPlayer/'):
+                print(f'{name} bytes={info.file_size} deflated={info.compress_size}')
 
 
 def notices(folder, windows):
@@ -108,15 +110,15 @@ def build(exe, archive, dest, arch, seven_zip, makensis, legacy):
         notices(licenses / 'rust', True)
         shutil.copyfile(ROOT / 'LICENSE', licenses / 'zPlayer.txt')
         shutil.copyfile(ROOT / 'assets/Fluent-LICENSE.txt', licenses / 'Fluent-System-Icons.txt')
-        pack_tree(stage / 'licenses.zip', licenses, licenses.rglob('*'))
+        pack_tree(stage / 'licenses.zip', licenses, licenses.rglob('*'), seven_zip)
         files = [ROOT / name for name in ('Cargo.toml', 'Cargo.lock', 'build.rs', 'LICENSE', 'README.md', 'docs/guide.md')]
         for name in ['src', 'tools', 'assets', 'tests']:
             files.extend(p for p in (ROOT / name).rglob('*') if '__pycache__' not in p.parts)
-        pack_tree(stage / 'source.zip', ROOT, files)
+        pack_tree(stage / 'source.zip', ROOT, files, seven_zip)
         guide = (ROOT / 'docs/guide.md').read_text(encoding='utf-8')
         home = (ROOT / 'README.md').read_text(encoding='utf-8')
         (stage / 'README.md').write_text(guide + '\n' + home[home.index('## 参考与许可'):], encoding='utf-8')
-        pack_portable(portable, stage, seven_zip)
+        pack_tree(portable, stage.parent, stage.iterdir(), seven_zip)
         flag = '/' if os.name == 'nt' else '-'
         args = dict(VERSION=VERSION, ARCH=arch, OUT=setup, STAGE=stage, ICON=ROOT / 'assets/zplayer.ico')
         subprocess.run([makensis, flag + 'V2', *[f'{flag}D{k}={v}' for k, v in args.items()],

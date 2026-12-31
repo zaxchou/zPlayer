@@ -1257,6 +1257,12 @@ impl Ui {
         }
     }
 
+    pub fn stale_pointer_layout(&self, controls: &crate::mpv::Controls) -> bool {
+        (!self.targets.is_empty() || self.dragging)
+            && (self.pixels != (controls.width, controls.height)
+                || self.painted_scale != controls.display_scale)
+    }
+
     pub fn needs_paint(&self) -> bool {
         self.idle
             || self.song.is_some()
@@ -1420,6 +1426,31 @@ mod tests {
         assert_eq!(ms(1., 1500., 1.), 500);
         assert_eq!(ms(0., f64::NAN, 1.), 1000);
         assert_eq!(ms(f64::NAN, 1., 1.), 250);
+    }
+
+    #[test]
+    fn stale_buttons_refresh_before_click_but_hidden_video_does_not() {
+        let mut ui = Ui {
+            pixels: (1280., 720.),
+            painted_scale: 1.,
+            ..Default::default()
+        };
+        let mut c = crate::mpv::Controls {
+            width: 1280.,
+            height: 720.,
+            display_scale: 2.,
+            ..Default::default()
+        };
+        assert!(!ui.stale_pointer_layout(&c));
+        ui.targets.push((Rect(0, 0, 20, 20), Action::Key("play")));
+        assert!(ui.stale_pointer_layout(&c));
+        c.display_scale = 1.;
+        assert!(!ui.stale_pointer_layout(&c));
+        c.width = 960.;
+        assert!(ui.stale_pointer_layout(&c));
+        ui.targets.clear();
+        ui.dragging = true;
+        assert!(ui.stale_pointer_layout(&c));
     }
 
     #[test]

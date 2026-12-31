@@ -76,6 +76,19 @@ def check(binary, clip, work):
         x('key', 'BackSpace')
         wait(r'Set property: speed=1 ->', start)
         print('Narrow-window rate set by mouse and reset by keyboard')
+        # Grab the compact timeline, resize while held and release at
+        # the midpoint of the new timeline. The video must stay paused.
+        move(200, 454)
+        x('mousedown', 1)
+        time.sleep(.15)
+        x('windowsize', win, 1100, 680)
+        time.sleep(.2)
+        move(550, 584)
+        release = log.stat().st_size
+        x('mouseup', 1)
+        wait('Set property: time-pos=120', release)
+        wait(r'playback restart complete @ 120[.]0', release)
+        print('Resized mid-drag, released at 120 s')
         x('key', 'q')
         if proc.wait(timeout=8):
             raise RuntimeError('Exit failed')

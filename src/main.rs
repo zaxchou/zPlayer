@@ -1204,6 +1204,18 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     }
                     ui.seeks.clear();
                 }
+                // A release can arrive between a resize and the next
+                // rate-limited paint. Never click a stale button or commit
+                // a drag using the previous monitor's timeline width.
+                if matches!(key.as_ref(), "press" | "click" | "double")
+                    && ui.stale_pointer_layout(&m.controls)
+                {
+                    if m.controls.width < 1. || m.controls.height < 1. {
+                        ui.dragging = false;
+                        continue;
+                    }
+                    refresh = now + ui.draw(&mut m)?;
+                }
                 let was_visible = ui.visible || ui.list.open;
                 if let Err(e) = ui.input(&m, &key) {
                     toast(&m, &e)

@@ -139,6 +139,9 @@ jobs:
         run: |
           ./tests/setup.ps1
           ./tests/update.ps1
+      - name: Verify packaged Windows window sizes from 640x360 to 4K
+        if: matrix.arch == 'x64'
+        run: ./tests/display.ps1 -PlayerPath portable/zPlayer/zPlayer.exe
       - name: Verify native arrow-key repeat and release
         if: matrix.arch == 'x64'
         run: python tests/hold.py portable/zPlayer/zPlayer.exe clips/held.mkv

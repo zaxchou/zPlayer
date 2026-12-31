@@ -1,4 +1,5 @@
 # Run on a disposable native Windows desktop. Each trial starts a fresh process.
+param([string]$PlayerPath)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -117,6 +118,12 @@ function Measure-Playback($build) {
     return [ordered]@{play_cpu_pct = [double]$values.play_cpu_pct; play_peak_MiB = [double]$values.peak_working_set_mib}
 }
 $null = [Viewport]::SetThreadDpiAwarenessContext([IntPtr](-4))
+if ($PlayerPath) {
+    $bins['candidate'] = $PlayerPath
+    $result = Measure-Window 'candidate'
+    Write-Host "Packaged resize $($result | ConvertTo-Json -Compress)"
+    return
+}
 foreach ($build in $baseline,'candidate','candidate',$baseline,$baseline,'candidate') {
     $result = Measure-Window $build
     Write-Host "$build $($result | ConvertTo-Json -Compress)"

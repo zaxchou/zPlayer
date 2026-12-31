@@ -169,8 +169,7 @@ impl Ui {
         }
     }
 
-    fn quick_settings(&mut self, panel: Rect) {
-        let y = panel.1 + panel.3 / 2;
+    fn quick_settings(&mut self, panel: Rect, stacked: bool) {
         self.home_surface(panel, 14);
         let inner = panel.inset(6);
         for (i, (title, key, icon, color, on)) in [
@@ -193,10 +192,21 @@ impl Ui {
         .into_iter()
         .enumerate()
         {
-            let cell = inner.column(i, 3);
+            let cell = if stacked {
+                let height = inner.3 / 3;
+                Rect(inner.0, inner.1 + height * i as i32, inner.2, height)
+            } else {
+                inner.column(i, 3)
+            };
+            let y = cell.1 + cell.3 / 2;
             self.targets.push((cell, Action::Key(key)));
             if i > 0 {
-                self.panel(Rect(cell.0, y - 18, 1, 36), 0, Edge, 0);
+                let rule = if stacked {
+                    Rect(cell.0 + 16, cell.1, cell.2 - 32, 1)
+                } else {
+                    Rect(cell.0, y - 18, 1, 36)
+                };
+                self.panel(rule, 0, Edge, 0);
             }
             if cell.has(self.mouse) {
                 self.panel(cell.inset(2), 9, Hover, 0);
@@ -279,10 +289,25 @@ impl Ui {
     pub(super) fn home(&mut self) {
         let (w, h) = self.size;
         let wide = self.wide_home();
-        let cards = wide && h >= 520;
+        // Give narrow portrait windows the same controls as wide screens
+        // without squeezing three translated labels into a single row.
+        let stacked = !wide && h >= 720 && h > w;
+        let settings_height = if stacked {
+            192
+        } else if wide && h >= 520 {
+            82
+        } else {
+            0
+        };
         let left = if wide { RAIL } else { 0 } + INSET;
         let width = w - left - INSET;
-        let bottom = if cards { h - 142 } else { h - 46 };
+        let bottom = h
+            - 46
+            - if settings_height > 0 {
+                settings_height + 14
+            } else {
+                0
+            };
         let panel = Rect(left, 76, width, bottom - 76);
         let show_open = !self.help && !self.settings && !self.list.open && !self.modal_open();
         let start = if wide { RAIL - 1 } else { 0 };
@@ -347,8 +372,8 @@ impl Ui {
             self.label(x - 18, cy, 23, OnAccent, "打开文件");
             self.panel(Rect(x + 30, cy - 12, 68, 24), 5, OnAccent, 218);
             self.label(x + 64, cy, 18, OnAccent, "Ctrl + O");
-            if cards {
-                self.quick_settings(Rect(left, bottom + 14, width, 82));
+            if settings_height > 0 {
+                self.quick_settings(Rect(left, bottom + 14, width, settings_height), stacked);
             }
         }
         #[cfg(windows)]
@@ -373,6 +398,35 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn portrait_shortcuts_stack_between_drop_zone_and_footer() {
+        for scale in [1., 1.25, 1.5, 1.75, 2., 3., 4.] {
+            let size = logical_size(660. * scale, 980. * scale, scale, true);
+            let mut ui = Ui {
+                size,
+                idle: true,
+                ..Default::default()
+            };
+            ui.home();
+            let rows: Vec<_> = ui
+                .targets
+                .iter()
+                .filter(|(r, _)| r.3 == 60 && r.2 > 500)
+                .copied()
+                .collect();
+            assert_eq!(rows.len(), 3);
+            for (index, (r, key)) in rows.into_iter().enumerate() {
+                assert_eq!(
+                    key,
+                    Action::Key(["settings", "resume", "keyboard-toolbar"][index])
+                );
+                assert!(r.1 > size.1 - 252 && r.1 + r.3 <= size.1 - 46);
+                ui.mouse = (r.0 + r.2 - 30, r.1 + 30);
+                assert_eq!(ui.hit(), Some(key));
+            }
+        }
+    }
 
     #[test]
     fn header_tracks_both_edges_of_every_sheet() {

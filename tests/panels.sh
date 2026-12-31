@@ -55,5 +55,16 @@ click 90 154
 click 90 154
 click 757 593
 expect resume=false
+# Reflow the same controls into a single column without restarting.
+xdotool windowsize "$win" 660 760
+sleep .45
+click 590 625
+expect resume=true
+click 590 677
+expect keyboard_toolbar=true
+xdotool windowsize "$win" 1100 680
+sleep .45
+click 757 593
+expect resume=false
 xdotool key q
 wait "$pid"

@@ -952,6 +952,14 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             ui.visible = false;
             dirty = true;
         }
+        // A restore delivers a property event, so hidden windows need
+        // neither pointer samples nor progress redraws. Do not defer audio,
+        // input, pending seeks, file changes or update deadlines.
+        let minimized = m.controls.minimized;
+        if minimized {
+            dirty = false;
+            motion = false;
+        }
         // mpv exposes the latest pointer position, not the position when each
         // message was queued. Sample it once per UI frame, even on a 1 kHz mouse.
         if motion && !entering && now >= frame_due {
@@ -974,7 +982,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             dirty = false;
         }
         let running = !entering
-            && ((ui.visible && !ui.dragging) || (ui.info && !cfg!(windows)))
+            && !minimized
+            && ((ui.visible && !ui.dragging) || (!cfg!(windows) && ui.metrics_visible()))
             && !ui.idle
             && !m.controls.paused
             && !m.controls.ended;
@@ -1002,7 +1011,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             wake = Some(wake.unwrap_or(hide).min(hide))
         }
         #[cfg(windows)]
-        if ui.info && !ui.idle && !ui.modal_open() {
+        if !minimized && ui.metrics_visible() {
             if sample.is_none() {
                 sample = platform::Sample::start();
             }

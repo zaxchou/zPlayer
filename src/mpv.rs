@@ -73,6 +73,7 @@ const WATCHED: &[(&str, c_int)] = &[
     ("sub-visibility", FLAG),
     ("track-list", 0),
     ("display-hidpi-scale", DOUBLE),
+    ("window-minimized", FLAG),
 ];
 
 #[derive(Default)]
@@ -219,6 +220,7 @@ pub struct Controls {
     pub speed: f64,
     pub volume: f64,
     pub paused: bool,
+    pub minimized: bool,
     pub ended: bool,
     pub muted: bool,
     pub sub_visible: bool,
@@ -236,6 +238,7 @@ impl Controls {
             "duration" => self.duration = number,
             "speed" => self.speed = value.unwrap_or(1.),
             "volume" => self.volume = number,
+            "window-minimized" => self.minimized = number != 0.,
             "pause" => self.paused = number != 0.,
             "eof-reached" => self.ended = number != 0.,
             "mute" => self.muted = number != 0.,
@@ -836,6 +839,16 @@ mod tests {
         assert_eq!(read(&values[..1]), None);
     }
 
+    #[test]
+    fn minimize_is_event_driven_and_does_not_pause_media() {
+        let mut c = Controls::default();
+        c.update("window-minimized", Some(1.));
+        assert!(c.minimized && !c.paused);
+        c.update("window-minimized", Some(0.));
+        assert!(!c.minimized);
+        c.update("window-minimized", None);
+        assert!(!c.minimized);
+    }
     #[test]
     fn viewport_never_combines_dimensions_from_different_events() {
         let keys = [c"h", c"mt", c"w"].map(CStr::as_ptr);

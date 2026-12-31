@@ -814,6 +814,23 @@ impl Ui {
         }
     }
 
+    // The sampling deadline and the diagnostic paint must agree, even
+    // when a settings page or a short-window menu covers the metrics.
+    pub fn metrics_visible(&self) -> bool {
+        self.info
+            && !self.idle
+            && !self.settings
+            && !self.help
+            && !self.list.open
+            && !self.modal_open()
+            && (!self.visible
+                || self.menu == Menu::Closed
+                || self.menu_top.is_none_or(|top| {
+                    let panel = self.metrics_rect(if cfg!(windows) { 7 } else { 5 });
+                    top >= panel.1 + panel.3 + 10
+                }))
+    }
+
     fn metrics_rect(&self, count: usize) -> Rect {
         let width = self.size.0 - 32;
         Rect(
@@ -1377,7 +1394,7 @@ impl Ui {
                 refresh = self.controls(m);
                 // Linux drop counters share the progress deadline. Windows
                 // schedules its own one-second resource sample separately.
-                if self.info && !cfg!(windows) {
+                if !cfg!(windows) && self.metrics_visible() {
                     refresh = refresh.min(Duration::from_secs(1));
                 }
             }
@@ -1391,13 +1408,7 @@ impl Ui {
             self.preferences();
         } else if self.help {
             self.shortcuts();
-        } else if self.info
-            && !self.idle
-            && self.menu_top.is_none_or(|top| {
-                let panel = self.metrics_rect(if cfg!(windows) { 7 } else { 5 });
-                top >= panel.1 + panel.3 + 10
-            })
-        {
+        } else if self.metrics_visible() {
             self.metrics(m);
         }
         let sub_pos = if self.visible && !self.idle {
@@ -1423,6 +1434,31 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn obscured_metrics_do_not_need_a_sampling_timer() {
+        let mut ui = Ui {
+            info: true,
+            size: (720, 480),
+            ..Default::default()
+        };
+        assert!(ui.metrics_visible());
+        ui.settings = true;
+        assert!(!ui.metrics_visible());
+        ui.settings = false;
+        ui.help = true;
+        assert!(!ui.metrics_visible());
+        ui.help = false;
+        ui.list.open = true;
+        assert!(!ui.metrics_visible());
+        ui.list.open = false;
+        ui.visible = true;
+        ui.menu = Menu::Audio;
+        ui.menu_top = Some(40);
+        assert!(!ui.metrics_visible());
+        ui.menu = Menu::Closed;
+        assert!(ui.metrics_visible());
+    }
+
     #[test]
     fn hidden_overlay_keeps_small_buffers_only() {
         let mut ui = Ui {

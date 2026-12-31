@@ -15,6 +15,16 @@ public static class Viewport {
     [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr w, int index);
     [DllImport("user32.dll")] static extern int SetWindowLongW(IntPtr w, int index, int value);
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr w, int mode);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr w);
+    [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr w, uint msg, IntPtr key, IntPtr flags);
+    [DllImport("user32.dll")] static extern uint MapVirtualKeyW(uint key, uint kind);
+    public static void Tap(IntPtr w, int vk) {
+        int bits = 1 | ((int)MapVirtualKeyW((uint)vk, 0) << 16);
+        if (!PostMessageW(w, 0x100, (IntPtr)vk, (IntPtr)bits) ||
+            !PostMessageW(w, 0x101, (IntPtr)vk, (IntPtr)(bits | unchecked((int)0xc0000000))))
+            throw new Exception("Could not send key");
+    }
     public static void Borderless(IntPtr w) {
         // Hosted desktops can be only 1024x768. Overlapped windows are
         // constrained by SM_CXMAXTRACK. Use a borderless popup for both test
@@ -103,6 +113,41 @@ function Measure-Window($build) {
         Remove-Item Env:ZPLAYER_LOG
     }
 }
+function Measure-Minimized($build) {
+    $app = Start-Process -FilePath (Resolve-Path $bins[$build]).Path -ArgumentList '--new-window','.github/compare/video-only.mp4' -PassThru
+    try {
+        for ($n = 0; $n -lt 100; $n++) {
+            Start-Sleep -Milliseconds 100
+            $app.Refresh()
+            if ($app.HasExited) { throw 'Player exited' }
+            $hwnd = $app.MainWindowHandle
+            if ($hwnd -ne [IntPtr]::Zero) { break }
+        }
+        if ($hwnd -eq [IntPtr]::Zero) { throw 'Missing player window' }
+        Start-Sleep -Milliseconds 800
+        [Viewport]::Tap($hwnd, 32)
+        [Viewport]::Tap($hwnd, 73)
+        Start-Sleep -Milliseconds 1400
+        $null = [Viewport]::ShowWindowAsync($hwnd, 6)
+        Start-Sleep -Milliseconds 800
+        if (![Viewport]::IsIconic($hwnd)) { throw 'Minimize failed' }
+        $app.Refresh()
+        $before = $app.TotalProcessorTime.TotalMilliseconds
+        Start-Sleep -Milliseconds 2600
+        $app.Refresh()
+        $cpu = $app.TotalProcessorTime.TotalMilliseconds - $before
+        $null = [Viewport]::ShowWindowAsync($hwnd, 9)
+        Start-Sleep -Milliseconds 900
+        if ($app.HasExited -or [Viewport]::IsIconic($hwnd) -or !$app.Responding) { throw 'Restore failed' }
+        Write-Host "Minimized $build for 2600 ms, process CPU $cpu ms"
+        return $cpu
+    } finally {
+        if (!$app.HasExited) {
+            $null = $app.CloseMainWindow()
+            if (!$app.WaitForExit(5000)) { $app.Kill(); $app.WaitForExit() }
+        }
+    }
+}
 function Measure-Playback($build) {
     $exe = (Resolve-Path $bins[$build]).Path
     # PowerShell can return before a GUI executable closes its output pipe.
@@ -121,12 +166,14 @@ $null = [Viewport]::SetThreadDpiAwarenessContext([IntPtr](-4))
 if ($PlayerPath) {
     $bins['candidate'] = $PlayerPath
     $result = Measure-Window 'candidate'
+    $result['minimized_cpu_ms'] = Measure-Minimized 'candidate'
     Write-Host "Packaged resize $($result | ConvertTo-Json -Compress)"
     return
 }
 foreach ($build in $baseline,'candidate','candidate',$baseline,$baseline,'candidate') {
     $result = Measure-Window $build
     Write-Host "$build $($result | ConvertTo-Json -Compress)"
+    $result['minimized_cpu_ms'] = Measure-Minimized $build
     $play = Measure-Playback $build
     foreach ($key in $play.Keys) { $result[$key] = $play[$key] }
     $rows += [pscustomobject]@{build=$build; values=$result}

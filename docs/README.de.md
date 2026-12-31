@@ -6,7 +6,7 @@
 
 Mit einer Hand spulen. Für die Vorschau ← oder → gedrückt halten, zum genauen Springen loslassen. F3 blendet die Leiste automatisch aus und hält Untertitel frei.
 
-[Stabile Version 1.0.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Messverfahren](benchmarks/windows-players.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Stabile Version 1.0.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Messverfahren](benchmarks/windows-players.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　**Deutsch**　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@ Mit einer Hand spulen. Für die Vorschau ← oder → gedrückt halten, zum gena
 
 ## Download auswählen
 
-| 1.0.1 | Installation | Portabel |
+| 1.0.2 | Installation | Portabel |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.0.1/zPlayer-1.0.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.0.1/zPlayer-1.0.1-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.0.1/zPlayer-1.0.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.0.1/zPlayer-1.0.1-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.0.1/zplayer_1.0.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.0.1/zPlayer-1.0.1-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.0.1/zplayer_1.0.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.0.1/zPlayer-1.0.1-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zplayer_1.0.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zplayer_1.0.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/zPlayer-1.0.2-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.0.1/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.0.2/SHA256SUMS.txt)
 
 Unter Windows für das eigene Konto installieren oder das ZIP vollständig entpacken. `zPlayer.exe` und `libmpv-2.dll` im selben Ordner lassen. Nach dem Update **F2** drücken und **Add or repair** wählen (in 0.8.2 **Ja**). In den Windows-Standard-Apps Musik und Video getrennt zuweisen. Die Windows-Dateien sind unsigniert. Bitte Prüfsummen vergleichen.
 
@@ -31,7 +31,7 @@ In F4 das Leeren beim Beenden deaktivieren. Dann werden lokale Dateipfade gespei
 Empfohlen werden Debian ab 12 oder Ubuntu ab 24.04. Für ARM64 unten amd64 durch arm64 ersetzen. Die portable Ausgabe braucht libmpv2 und Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.0.1_amd64.deb
+sudo apt install ./zplayer_1.0.2_amd64.deb
 ```
 
 Windows lädt stabile Updates im Hintergrund von GitHub und prüft sie. F5 bestätigt die Installation. Unter F4 lässt sich der Download abschalten.

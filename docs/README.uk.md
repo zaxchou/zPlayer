@@ -1,12 +1,12 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.2 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Швидкий, легкий і гарний.** Програвач для Windows на Rust. Тестове відео запустилося за **0,25 с**. Інсталятор x64 займає близько **13 МБ**. Є світла й темна теми. <sup>[↗ 1.4.0](benchmarks/1.4.0.md)</sup>
+**Швидкий, легкий і гарний.** Програвач для Windows на Rust. Тестове відео запустилося за **0,2 с**. Інсталятор x64 займає близько **13 МБ**. Є світла й темна теми. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Перемотуйте однією рукою. Утримуйте ← або → для перегляду й відпустіть для точного переходу. F3 вмикає автоматичне приховування панелі, щоб було видно субтитри.
 
-[Стабільна версія 1.4.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Історія змін](../CHANGELOG.md)　·　[Методика](benchmarks/1.4.0.md)　·　[Повідомити про помилку](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Стабільна версія 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Історія змін](../CHANGELOG.md)　·　[Методика](benchmarks/1.4.3.md)　·　[Повідомити про помилку](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　**Українська**　·　[العربية](README.ar.md)
@@ -15,26 +15,26 @@
 
 ## Вибір пакунка
 
-| 1.4.2 | Інсталятор | Портативна версія |
+| 1.4.3 | Інсталятор | Портативна версія |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/SHA256SUMS.txt)
 
-У Windows установіть програму для свого облікового запису або розпакуйте ZIP повністю. Залиште `libmpv-2.dll` поруч із `zPlayer.exe`. Після оновлення натисніть **F2** і виберіть «Add or repair» (у версії 0.8.2 — «Так»). У стандартних програмах Windows окремо виберіть програвач для музики й відео. Файли Windows без підпису. Перевірте контрольні суми.
+У Windows установіть програму для свого облікового запису або розпакуйте ZIP повністю. Залиште `libmpv-2.dll` поруч із `zPlayer.exe`. Після оновлення натисніть **F2** і виберіть «Додати». У стандартних програмах Windows окремо виберіть програвач для музики й відео. Файли Windows без підпису. Перевірте контрольні суми.
 
 У F4 вимкніть очищення списку під час виходу. Локальні шляхи збережуться, а список відновиться без автоматичного відтворення.
 
 Радимо Debian 12 або Ubuntu 24.04 і новіші. Для ARM64 замініть amd64 на arm64. Портативна версія потребує libmpv2 і Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.2_amd64.deb
+sudo apt install ./zplayer_1.4.3_amd64.deb
 ```
 
-Під час першого запуску zPlayer використовує мову системи. Наведіть вказівник на кнопку, щоб побачити підказку. Натисніть **F1**, щоб переглянути сполучення клавіш, або **F12**, щоб дізнатися про зміни.
+Під час першого запуску zPlayer використовує мову системи. Наведіть вказівник на кнопку, щоб побачити підказку. Натисніть **F1**, щоб переглянути сполучення клавіш. Натисніть [**F12**](brand/about.png), щоб відкрити розділ «Про програму й оновлення» у програвачі, переглянути зміни або повідомити про проблему на GitHub.
 
 У F4 доступні 13 мов, три розміри тексту та два варіанти щільності інтерфейсу. У Windows можна стежити за завантаженням і встановити оновлення одним натисканням на головному екрані. Автоперезапуск під час простою типово вимкнено. Щоб перевірити наявність оновлень у Windows, натисніть **F5**.
 
@@ -42,29 +42,17 @@ sudo apt install ./zplayer_1.4.2_amd64.deb
 
 ## Порівняння програвачів Windows
 
-**Час до першого кадру** · **[1.4.0 · Результати](benchmarks/1.4.0.md)**
-
-На двох віртуальних машинах Windows після прогрівання час відкриття відео 1080p без звуку скоротився приблизно на 39% проти версії 1.3.0. З порожнім кешем прискорення не було. У таблиці наведено окреме порівняння.
+**Час до першого кадру** · **[1.4.3 · Результати](benchmarks/1.4.3.md)**
 
 | Windows x64 | Розмір інсталятора | З аудіодоріжкою | Без аудіодоріжки |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.4.0** | **13.0 MB** | **226 ms** | **249.5 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1637.5 ms |
-| VLC 3.0.24 | 46.3 MB | 573 ms | 763.5 ms |
+| **zPlayer 1.4.3** | **13.1 MB** | **211 ms** | **184 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1227.5 ms |
+| VLC 3.0.24 | 46.3 MB | 624 ms | 508.5 ms |
 
-<details>
-<summary>0.8.0 · 1080p</summary>
+Для кожного стовпця використано окрему віртуальну машину Windows. Після прогріву програвачі по черзі відкривали одне відео 1080p. Наведено медіану шести запусків. З аудіодоріжкою PotPlayer не показав зображення.
 
-| Windows x64 | Розмір інсталятора | З аудіодоріжкою | Без аудіодоріжки |
-| --- | ---: | ---: | ---: |
-| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
-| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
-
-Один ПК з Windows і те саме відео 1080p. Після прогрівання кожного програвача взято медіану шести запусків у змінному порядку.
-
-[Методика й джерела](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
-</details>
+[CSV](benchmarks/windows-1.4.3.csv) · [GitHub Actions · H.264](https://github.com/zaxchou/zPlayer/actions/runs/53036349007) · [GitHub Actions · H.264 + AAC](https://github.com/zaxchou/zPlayer/actions/runs/53036352381)
 
 ## Відтворення
 
@@ -91,7 +79,7 @@ sudo apt install ./zplayer_1.4.2_amd64.deb
 
 ## Збирання
 
-Потрібен Rust 1.85 або новіший.
+Потрібен Rust 1.88 або новіший.
 
 ```sh
 cargo build --release --locked

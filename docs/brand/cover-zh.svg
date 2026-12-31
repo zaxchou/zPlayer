@@ -442,10 +442,10 @@
 <circle cx="598" cy="730" r="15" fill="#79efff"/>
 <path d="M646 808 L646 947" stroke="#334769" stroke-width="2" opacity="1"/>
 <path d="M1272 808 L1272 947" stroke="#334769" stroke-width="2" opacity="1"/>
-<text x="330" y="866" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="90" font-weight="700" fill="#79efff" letter-spacing="-2" text-anchor="middle">约 0.3 秒</text>
-<text x="330" y="940" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="39" font-weight="500" fill="#cde2ff" letter-spacing="-0.6" text-anchor="middle">实测从打开到看到画面</text>
+<text x="330" y="866" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="90" font-weight="700" fill="#79efff" letter-spacing="-2" text-anchor="middle">约 0.2 秒</text>
+<text x="330" y="940" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="39" font-weight="500" fill="#cde2ff" letter-spacing="-0.6" text-anchor="middle">1080p 实测开播用时</text>
 <text x="960" y="866" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="90" font-weight="700" fill="#f9fcff" letter-spacing="-2" text-anchor="middle">约 13 MB</text>
-<text x="960" y="940" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="39" font-weight="500" fill="#cde2ff" letter-spacing="-0.6" text-anchor="middle">Windows 安装包</text>
+<text x="960" y="940" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="39" font-weight="500" fill="#cde2ff" letter-spacing="-0.6" text-anchor="middle">Windows x64 安装包</text>
 <text x="1595" y="861" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="70" font-weight="700" fill="#f9fcff" letter-spacing="-2" text-anchor="middle">浅色与深色</text>
 <text x="1595" y="940" font-family="OpenAI Sans, Noto Sans CJK SC" font-size="39" font-weight="500" fill="#cde2ff" letter-spacing="-0.6" text-anchor="middle">现代简约的双主题</text>
 </svg>

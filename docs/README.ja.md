@@ -1,12 +1,12 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.2 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.25 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.4.0](benchmarks/1.4.0.md)</sup>
+**速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.2 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 片手で ← または → を長押ししてプレビューし、離すと正確に移動します。F3 で操作バーを自動的に隠せば、字幕が見えます。
 
-[安定版をダウンロード 1.4.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/1.4.0.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[安定版をダウンロード 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/1.4.3.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　**日本語**　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,26 +15,26 @@
 
 ## ダウンロード
 
-| 1.4.2 | インストーラー | ポータブル版 |
+| 1.4.3 | インストーラー | ポータブル版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/SHA256SUMS.txt)
 
-Windows では現在のユーザー用にインストールするか、ZIP をすべて展開し、`libmpv-2.dll` と同じ場所の `zPlayer.exe` を起動します。更新後に **F2** で「Add or repair」（0.8.2 では「はい」）を選び、Windows の既定のアプリで音楽と動画を個別に設定します。Windows 版は未署名です。チェックサムをご確認ください。
+Windows では現在のユーザー用にインストールするか、ZIP をすべて展開し、`libmpv-2.dll` と同じ場所の `zPlayer.exe` を起動します。更新後に **F2** で「追加・修復」を選び、Windows の既定のアプリで音楽と動画を個別に設定します。Windows 版は未署名です。チェックサムをご確認ください。
 
 F4 で終了時のリスト消去をオフにすると、ローカルファイルのパスを保存し、次回は自動再生せずにリストを復元します。
 
 Debian 12 または Ubuntu 24.04 以降を推奨します。ARM64 では下の amd64 を arm64 に変更してください。ポータブル版には libmpv2 と Zenity が必要です。
 
 ```sh
-sudo apt install ./zplayer_1.4.2_amd64.deb
+sudo apt install ./zplayer_1.4.3_amd64.deb
 ```
 
-初回起動時はシステムの言語に従います。ボタンにマウスを合わせると操作のヒントが表示されます。**F1** でショートカット、**F12** で更新履歴を確認できます。
+初回起動時はシステムの言語に従います。ボタンにマウスを合わせると操作のヒントが表示されます。**F1** でショートカットを確認できます。[**F12**](brand/about.png) でプレーヤー内の「概要と更新」を開き、更新履歴の確認や GitHub での不具合報告ができます。
 
 F4 で表示言語を 13 言語から選べます。文字サイズは 3 段階、表示密度は 2 種類です。Windows ではダウンロードの進捗を確認し、ホーム画面からワンクリックで更新できます。待機時の自動再起動は初期設定でオフです。 Windows では **F5** で更新を確認できます。
 
@@ -42,29 +42,17 @@ ARM64 版はクロスコンパイルしており、実機での再生は未検�
 
 ## Windows プレーヤー比較
 
-**起動から映像表示まで** · **[1.4.0 · 測定結果](benchmarks/1.4.0.md)**
-
-Windows 仮想マシン 2 台で、ウォームアップ後の音声なし 1080p 動画の起動時間が 1.3.0 より約 39% 短縮しました。キャッシュが空のときは短縮しません。下表は別の比較です。
+**起動から映像表示まで** · **[1.4.3 · 測定結果](benchmarks/1.4.3.md)**
 
 | Windows x64 | インストーラー容量 | 音声あり | 音声なし |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.4.0** | **13.0 MB** | **226 ms** | **249.5 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1637.5 ms |
-| VLC 3.0.24 | 46.3 MB | 573 ms | 763.5 ms |
+| **zPlayer 1.4.3** | **13.1 MB** | **211 ms** | **184 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1227.5 ms |
+| VLC 3.0.24 | 46.3 MB | 624 ms | 508.5 ms |
 
-<details>
-<summary>0.8.0 · 1080p</summary>
+各列は別々の Windows 仮想マシンで測定しました。同じ 1080p 動画を各プレーヤーで一度再生した後、順番を変えて 6 回ずつ起動した中央値です。音声付きの場合、PotPlayer では映像が表示されず、測定できませんでした。
 
-| Windows x64 | インストーラー容量 | 音声あり | 音声なし |
-| --- | ---: | ---: | ---: |
-| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
-| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
-
-同じ Windows PC と 1080p 動画を使用。各プレーヤーを一度起動した後、順序を変えながら各 6 回計測した中央値です。
-
-[測定方法と出典](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
-</details>
+[CSV](benchmarks/windows-1.4.3.csv) · [GitHub Actions · H.264](https://github.com/zaxchou/zPlayer/actions/runs/53036349007) · [GitHub Actions · H.264 + AAC](https://github.com/zaxchou/zPlayer/actions/runs/53036352381)
 
 ## 再生操作
 
@@ -91,7 +79,7 @@ Windows 仮想マシン 2 台で、ウォームアップ後の音声なし 1080p
 
 ## ビルド
 
-Rust 1.85 以降が必要です。
+Rust 1.88 以降が必要です。
 
 ```sh
 cargo build --release --locked

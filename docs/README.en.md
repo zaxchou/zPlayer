@@ -1,12 +1,12 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.3 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows · 0.2 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Fast, small and beautifully simple.** A Rust video player for Windows. Our test video started in **0.25 s**. The x64 installer is **about 13 MB**. Choose a light or dark theme. <sup>[↗ 1.4.0](benchmarks/1.4.0.md)</sup>
+**Fast, small and beautifully simple.** An open-source player for Windows and Linux built with Rust and libmpv. On a Windows VM, our 1080p test clip appeared in **about 0.2 s** after warm-up. The x64 installer is **about 13 MB**. Choose a light or dark theme. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Seek with one hand. Hold ← or → to preview, then release for an accurate jump. Use F3 to toggle automatic toolbar hiding and keep subtitles in view.
 
-[Download stable 1.4.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/1.4.0.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Download stable 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Methodology](benchmarks/1.4.3.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　**English**　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,26 +15,26 @@ Seek with one hand. Hold ← or → to preview, then release for an accurate jum
 
 ## Choose your download
 
-| 1.4.2 | Installer | Portable |
+| 1.4.3 | Installer | Portable |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/SHA256SUMS.txt)
 
-On Windows, install for your account or extract the entire ZIP. Launch `zPlayer.exe` with `libmpv-2.dll` beside it. Press **F2** after upgrading and choose **Add or repair** (**Yes** in 0.8.2). Select zPlayer separately for music and video in Windows Default apps. Windows builds are unsigned. Check the hashes.
+On Windows, install for your account or extract the entire ZIP. Launch `zPlayer.exe` with `libmpv-2.dll` beside it. Press **F2** after upgrading and choose **Add or repair**. Select zPlayer separately for music and video in Windows Default apps. Windows builds are unsigned. Check the hashes.
 
 Turn off **Clear list on exit** in F4 to save local file paths and restore your playlist without autoplay.
 
 On Linux, use Debian 12 or Ubuntu 24.04 or later. For ARM64, replace amd64 with arm64 below. The portable archive needs system packages libmpv2 and Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.2_amd64.deb
+sudo apt install ./zplayer_1.4.3_amd64.deb
 ```
 
-On first launch, zPlayer follows your system language. Hover over a button for a hint, press **F1** for shortcuts or **F12** for release notes.
+On first launch, zPlayer follows your system language. Hover over a button for a hint or press **F1** for shortcuts. Press [**F12**](brand/about.png) to open About & updates in the player, read release notes, visit GitHub or report a problem.
 
 Press **F4** to choose from 13 interface languages, three text sizes and two layouts. Windows downloads and verifies updates in the background. Press **F5** to check manually. Click **Restart to update** on the home screen, or enable **Restart app when idle** in F4. Press Esc during the 10-second countdown to postpone. Playing or paused media prevents an automatic restart.
 
@@ -42,29 +42,17 @@ ARM64 packages are cross-compiled. Playback on physical ARM64 hardware remains u
 
 ## Windows players compared
 
-**Launch to visible video** · **[1.4.0 · Test results](benchmarks/1.4.0.md)**
-
-After warm-up, the same 1080p clip without audio opened about 39% sooner than in 1.3.0 on each of two Windows VMs. An empty shader cache showed no speedup. The table below is a separate comparison.
+**Launch to visible video** · **[1.4.3 · Test results](benchmarks/1.4.3.md)**
 
 | Windows x64 | Installer size | With audio | Video only |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.4.0** | **13.0 MB** | **226 ms** | **249.5 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1637.5 ms |
-| VLC 3.0.24 | 46.3 MB | 573 ms | 763.5 ms |
+| **zPlayer 1.4.3** | **13.1 MB** | **211 ms** | **184 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1227.5 ms |
+| VLC 3.0.24 | 46.3 MB | 624 ms | 508.5 ms |
 
-<details>
-<summary>0.8.0 · 1080p</summary>
+Each column used a separate Windows VM. Players took turns opening the same 1080p clip. The table shows the median of six launches per player after one warm-up. PotPlayer showed no video on the VM with the audio track, so that cell is blank.
 
-| Windows x64 | Installer size | With audio | Video only |
-| --- | ---: | ---: | ---: |
-| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
-| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
-
-Each test used one Windows VM and the same 1080p video, with or without an audio track. Medians of six launches per player after warm-up, in balanced order. PotPlayer did not play the audio-track version on the test VM.
-
-[Method and sources](benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](benchmark.md)
-</details>
+[CSV](benchmarks/windows-1.4.3.csv) · [GitHub Actions · H.264](https://github.com/zaxchou/zPlayer/actions/runs/53036349007) · [GitHub Actions · H.264 + AAC](https://github.com/zaxchou/zPlayer/actions/runs/53036352381)
 
 ## Playback
 
@@ -74,7 +62,7 @@ Each test used one Windows VM and the same 1080p video, with or without an audio
 
 | Shortcut | Action |
 | --- | --- |
-| **Ctrl+O** | Open or drop videos. Select several to play them in order. |
+| **Ctrl+O** | Open or drop videos and music. Select several to play them in order. |
 | **L · Ctrl+L · Ctrl+Shift+S** | Show the queue, append files or export M3U8. |
 | **Ctrl+Shift+L** | Append the remaining media in this folder in natural order. |
 | **Ctrl+J · Ctrl+B** | Cycle the second subtitle or toggle the text backdrop. |
@@ -89,19 +77,19 @@ Each test used one Windows VM and the same 1080p video, with or without an audio
 
 [Contribute](../CONTRIBUTING.md) · [skin.ini](../assets/skin.ini) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/workflows/check.yml)
 
+Close the window or switch videos to save your position. The last 128 positions stay on this device without plain-text paths. Disable resume with **F4**. **F1** opens shortcuts. **Page Up / Page Down** changes files.
+
+Windows prefers D3D11VA and falls back to software decoding. Press **I** to verify the selected decoder. Try `--auto-hwdec` for alternative backends, `--software` to disable hardware decoding, or `--quality` to restore libmpv scaling defaults. Use `--low-latency` to test a one-frame D3D11 presentation queue. This may increase drops on busy systems. Enable experimental D3D11 zero-copy in F4 and restart. Turn it off if you see artifacts, or launch once with `--no-zero-copy`. Run `--measure-seek` with and without `--zero-copy` to compare accurate seeks at 70%, 20% and 60%. Verify the actual decoder and hardware surface in the report.
+
 ## Build from source
 
-Requires Rust 1.85 or later.
+Requires Rust 1.88 or later.
 
 ```sh
 cargo build --release --locked
 ```
 
-Close the window or switch videos to save your position. The last 128 positions stay on this device without plain-text paths. Disable resume with **F4**. **F1** opens shortcuts. **Page Up / Page Down** changes files.
-
-Windows prefers D3D11VA and falls back to software decoding. Press **I** to verify the selected decoder. Try `--auto-hwdec` for alternative backends, `--software` to disable hardware decoding, or `--quality` to restore libmpv scaling defaults. Use `--low-latency` to test a one-frame D3D11 presentation queue. This may increase drops on busy systems. Enable experimental D3D11 zero-copy in F4 and restart. Turn it off if you see artifacts, or launch once with `--no-zero-copy`. Run `--measure-seek` with and without `--zero-copy` to compare accurate seeks at 70%, 20% and 60%. Verify the actual decoder and hardware surface in the report.
-
-Use Rust 1.85 or newer and `cargo build --release --locked`. Windows needs the Windows SDK resource compiler. Put the [pinned libmpv DLL](https://github.com/immuch360/libmpv-builds/releases/tag/libmpv-windows-20261113-2) next to the executable for the corresponding architecture. On Debian 13 install libmpv2, fonts-noto-cjk and zenity.
+Windows needs the Windows SDK resource compiler. Put the [pinned libmpv DLL](https://github.com/immuch360/libmpv-builds/releases/tag/libmpv-windows-20261113-2) next to the executable for the corresponding architecture. On Debian 13 install libmpv2, fonts-noto-cjk and zenity.
 
 ## Credits and license
 

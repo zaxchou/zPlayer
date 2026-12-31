@@ -150,7 +150,7 @@ folder=#047866
 | 切换、显隐字幕 | J / V | 字幕提前、延后 0.1 秒 | Ctrl+← / Ctrl+→ |
 | 逐帧后退、前进 | 英文逗号、句号 | 回到开头 | Home |
 | 缩放文字字幕 | Ctrl+↑ / Ctrl+↓ | 恢复字幕大小和时间 | Ctrl+0 |
-| 播放信息 | I | [快捷键面板](https://github.com/zaxchou/zPlayer/blob/v1.3.0/docs/brand/shortcuts.png) | F1，Tab 翻页 |
+| 播放信息 | I | [快捷键面板](brand/shortcuts.png) | F1，Tab 翻页 |
 | 设置面板 | F4 | 隐藏工具栏开关 | F3 |
 | 关闭面板或退出全屏 | Esc | 退出 | Q |
 
@@ -162,7 +162,7 @@ Windows 的关联和更新弹窗支持用 Tab、Shift+Tab 或方向键切换按�
 
 ### 关联格式 · F2
 
-安装或移动程序后，按 **F2 → 添加或修复**（0.8.2 选「是」），让 Windows 识别 zPlayer 支持的格式。从 0.8.0 升级的用户也请执行一次，以补充音乐类型。
+安装或移动程序后，按 **F2 → 添加或修复**，让 Windows 识别 zPlayer 支持的格式。
 
 - Windows 10 在「默认应用」中分别点击「音乐播放器」或「视频播放器」，选择 zPlayer。可以只改其中一个。
 - Windows 11 在「默认应用」搜索 zPlayer，按需要选择 MP3、FLAC、MP4、MKV 等扩展名。如果之前已经打开设置窗口，请关闭后重新进入。
@@ -171,7 +171,7 @@ Windows 的关联和更新弹窗支持用 Tab、Shift+Tab 或方向键切换按�
 
 **视频** 支持 MP4、MKV、MOV、WebM、AVI、FLV、WMV、M4V、TS、M2TS、MPG、MPEG、3GP、MXF、MTS、VOB、OGV、ASF、RM、RMVB、3G2、F4V、DivX 共 23 种扩展名。TS 也可能是 TypeScript 文件，请按需选择。具体解码能力取决于码流和后端。
 
-删除前先在系统中选择其他默认应用，再按 F2 选「移除关联」（0.8.2 选「否」）并确认。命令行可用 `--register`、`--defaults` 和 `--unregister`。程序不写入 UserChoice。
+删除前先在系统中选择其他默认应用，再按 F2 选「移除关联」并确认。命令行可用 `--register`、`--defaults` 和 `--unregister`。程序不写入 UserChoice。
 
 ## 窗口与屏幕缩放
 

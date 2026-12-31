@@ -1,20 +1,20 @@
 <div align="center">
 
-[![zPlayer · 快、小、美 · 测试视频约 0.3 秒看到画面 · Windows 安装包约 13 MB · 明暗双主题](docs/brand/cover-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · 快、小、美 · 测试视频约 0.2 秒看到画面 · Windows 安装包约 13 MB · 明暗双主题](docs/brand/cover-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **zPlayer · 用 Rust 和 libmpv 打造的开源影音播放器**
 
-**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
+**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 
-| 快 · 约 0.25 秒看到画面 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
+| 快 · 约 0.2 秒看到画面 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
 | :---: | :---: | :---: |
-| 同一段无音轨视频，zPlayer 用了约 0.25 秒，PotPlayer 用了约 1.64 秒。 | Windows 安装包约为 PotPlayer 的四分之一，已包含解码库。 | [浅色](docs/brand/prefs-light.png)与[深色](docs/brand/queue-dark.png)一键切换。 |
+| 打开同一段无音轨视频，zPlayer 用了 0.18 秒，VLC 用了 0.51 秒，PotPlayer 用了 1.23 秒。 | Windows 安装包约为 PotPlayer 的四分之一，已包含解码库。 | [浅色](docs/brand/prefs-light.png)与[深色](docs/brand/queue-dark.png)一键切换。 |
 
 **单手快进快退，工具栏不挡字幕。** 点按 ← 或 → 跳一步，按住连续预览，松开精确定位。移动鼠标就能唤回工具栏。
 
-<sub>封面取自 0.8.0，上表为 1.4.0 在 Windows x64 虚拟机上的实测数据。测试视频为 1080p，预热后各测 6 次，取中位数，实际速度随电脑和视频而变。</sub>
+<sub>zPlayer 1.4.3 · Windows x64 虚拟机 · 1080p 视频。预热后各测 6 次取中位数，首次启动和不同电脑的结果会有差异。</sub>
 
-[下载正式版 1.4.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/1.4.0.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[下载正式版 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/1.4.3.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 **简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
 [Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)
@@ -23,26 +23,26 @@
 
 ## 选择下载包
 
-| 1.4.2 | 安装版 | 免安装版 |
+| 1.4.3 | 安装版 | 免安装版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zplayer_1.4.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/zPlayer-1.4.2-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.2/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/SHA256SUMS.txt)
 
 Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，双击 `zPlayer.exe`，保留同目录的 `libmpv-2.dll`。Windows 包未签名，请核对校验和。
 
-**关联格式**　安装或升级后，按 **F2 → 添加或修复**（0.8.2 选「是」），关联 23 种视频、20 种音频格式。在 Windows 10 的「默认应用」里，分别为「音乐播放器」和「视频播放器」选择 zPlayer。Windows 11 可以按文件类型选择。系统会保留你的选择，直到你手动更改。
+**关联格式**　想用 zPlayer 打开本地媒体时，按 **F2 → 添加或修复**，关联 23 种视频、20 种音频格式。在 Windows 10 的「默认应用」里，分别为「音乐播放器」和「视频播放器」选择 zPlayer。Windows 11 可以按文件类型选择。系统会保留你的选择，直到你手动更改。
 
 Linux 推荐 Debian 12 或 Ubuntu 24.04 及以上。使用下方命令安装，ARM64 请将 amd64 改为 arm64。解压版需要系统提供 libmpv2 和 Zenity。
 
 ```sh
-sudo apt install ./zplayer_1.4.2_amd64.deb
+sudo apt install ./zplayer_1.4.3_amd64.deb
 ```
 
-首次使用时，界面默认跟随系统语言。悬停查看操作提示，按 **F1** 查看快捷键，按 **F12** 打开「关于与更新」查看更新日志。
+首次使用时，界面默认跟随系统语言。悬停查看操作提示，按 **F1** 查看快捷键。按 [**F12**](docs/brand/about.png) 打开内嵌的「关于与更新」，可以查看更新日志、访问 GitHub 和反馈问题。
 
 按 **F4** 在 13 种界面语言、三档字号和两种布局密度之间切换。Windows 可在后台下载和校验更新，按 **F5** 手动检查。更新就绪后，点击首页的「重启更新」即可安装。在 F4 中开启「空闲时重启 zPlayer」可免去这一步。倒计时 10 秒内按 Esc 即可推迟，播放或暂停时不会自动重启。
 
@@ -50,33 +50,21 @@ ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
 
 ## Windows 播放器横评
 
-**启动到看到画面** · **[1.4.0 · 实测详情](docs/benchmarks/1.4.0.md)**
-
-同机对照 1.3.0，两台 Windows 虚拟机预热后打开无音轨 1080p 视频的等待时间都缩短了约 39%。首次编译着色器时没有提速。下表是单独的横向测试。
+**启动到看到画面** · **[1.4.3 · 实测详情](docs/benchmarks/1.4.3.md)**
 
 | Windows x64 | 安装包大小 | 带音轨 | 无音轨 |
 | --- | ---: | ---: | ---: |
-| **zPlayer 1.4.0** | **13.0 MB** | **226 ms** | **249.5 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1637.5 ms |
-| VLC 3.0.24 | 46.3 MB | 573 ms | 763.5 ms |
+| **zPlayer 1.4.3** | **13.1 MB** | **211 ms** | **184 ms** |
+| PotPlayer 26.10.21 | 51.3 MB | — | 1227.5 ms |
+| VLC 3.0.24 | 46.3 MB | 624 ms | 508.5 ms |
 
-<details>
-<summary>0.8.0 · 1080p</summary>
+两组测试各用一台 Windows 虚拟机。每组轮流启动不同播放器，打开同一段 1080p 视频。预热一次后各测 6 次，表中列出中位数。PotPlayer 在带音轨的测试中未显示画面，因此该项没有数据。
 
-| Windows x64 | 安装包大小 | 带音轨 | 无音轨 |
-| --- | ---: | ---: | ---: |
-| **zPlayer 0.8.0** | **12.8 MB** | **348 ms** | **275 ms** |
-| PotPlayer 26.10.21 | 51.3 MB | — | 1104.5 ms |
-| VLC 3.0.24 | 46.3 MB | 608 ms | 434 ms |
-
-两轮都用同一段 1080p 视频，分别保留和移除音轨。每轮在同一台 Windows 虚拟机上轮流启动播放器，预热后各测 6 次，取中位数。PotPlayer 在带音轨的测试中未能播放，因此这一格留空。
-
-[测试方法与下载来源](docs/benchmarks/windows-players.md) · [GitHub Actions](https://github.com/zaxchou/zPlayer/actions/runs/52829553438) · [D3D11VA / 4K / 8K](docs/benchmark.md)
-</details>
+[CSV](docs/benchmarks/windows-1.4.3.csv) · [GitHub Actions · H.264](https://github.com/zaxchou/zPlayer/actions/runs/53036349007) · [GitHub Actions · H.264 + AAC](https://github.com/zaxchou/zPlayer/actions/runs/53036352381)
 
 ## 播放与控制
 
-[首页](docs/brand/home.png) · [快捷键](docs/brand/shortcuts.png) · [查看 Windows 硬解状态](docs/guide.md#硬件解码) · [1.4.0 的迭代记录](docs/roadmap-1.4.md)
+[首页](docs/brand/home.png) · [快捷键](docs/brand/shortcuts.png) · [查看 Windows 硬解状态](docs/guide.md#硬件解码) · [版本路线图](docs/roadmap.md)
 
 | 浅色设置 | 深色播放列表 |
 | :---: | :---: |
@@ -120,12 +108,12 @@ ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
 <details>
 <summary><b>如何迁移或移除文件关联？</b></summary>
 
-升级自 SwiftPlay 时建议先用旧版 F2 取消旧注册。移动 zPlayer 后，在新目录按 F2 选「添加或修复」。删除前先在系统里选择其他默认播放器，再按 F2 选「移除关联」（0.8.2 选「否」）并确认。不会修改 Windows 的 UserChoice。
+移动 zPlayer 后，在新目录按 F2 选「添加或修复」。删除前先在系统里选择其他默认播放器，再按 F2 选「移除关联」并确认。不会修改 Windows 的 UserChoice。
 </details>
 
 ## 源码构建
 
-需要 Rust 1.85 或更新版本。运行 `cargo test --locked`、`cargo clippy --all-targets --locked -- -D warnings` 检查代码。
+建议使用最新稳定版 Rust，本次在 Rust 1.90 下通过测试。运行 `cargo test --locked`、`cargo clippy --all-targets --locked -- -D warnings` 检查代码。
 
 - **Windows** 安装 Windows SDK 和 Visual Studio 的 C++ 工具，运行 `cargo build --release --locked`。在 x64 上构建 ARM64 还需安装 ARM64 C++ 工具并添加 `aarch64-pc-windows-msvc` 目标。将对应架构的 `libmpv-2.dll` 与程序放在一起。
 - **Linux** 安装 `libmpv2 zenity`，运行 `cargo build --release --locked` 和 `target/release/zplayer /path/to/movie.mp4`。Linux 上交叉构建 Windows x64 可用 MinGW-w64 和 `x86_64-pc-windows-gnu`，Windows ARM64 则用 LLVM-MinGW 和 `aarch64-pc-windows-gnullvm`。

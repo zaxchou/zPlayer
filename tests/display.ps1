@@ -113,6 +113,42 @@ function Measure-Window($build) {
         Remove-Item Env:ZPLAYER_LOG
     }
 }
+# Sample a packaged process, verifying real playback across EOF boundaries.
+function Measure-Loop($build) {
+    $folder = Join-Path $env:APPDATA 'zPlayer'
+    $prefs = Join-Path $folder 'settings.ini'
+    $saved = [IO.File]::ReadAllBytes($prefs)
+    $env:ZPLAYER_LOG = Join-Path $env:RUNNER_TEMP "loop-$build-$PID.log"
+    $app = $null
+    try {
+        Add-Content -LiteralPath $prefs -Value 'repeat=true' -Encoding ascii
+        $app = Start-Process -FilePath (Resolve-Path $bins[$build]).Path -ArgumentList '--new-window','.github/compare/video-only.mp4' -PassThru
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        foreach ($sample in 1..6) {
+            Start-Sleep -Seconds 5
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding) { throw 'Looping player stopped responding' }
+            $row = [ordered]@{
+                elapsed = $watch.Elapsed.TotalSeconds
+                cpu_s = $app.TotalProcessorTime.TotalSeconds
+                working_set = $app.WorkingSet64
+                private_bytes = $app.PrivateMemorySize64
+                handles = $app.HandleCount
+                threads = $app.Threads.Count
+            }
+            Write-Host "Loop sample $($row | ConvertTo-Json -Compress)"
+        }
+        $null = $app.CloseMainWindow()
+        if (!$app.WaitForExit(5000)) { throw 'Loop player did not quit' }
+        $count = @(Select-String -Path $env:ZPLAYER_LOG -SimpleMatch 'playback restart complete').Count
+        if ($count -lt 3 -or $count -gt 6) { throw "Unexpected loop count $count for 8-second video" }
+        Write-Host "Playback restarts $count"
+    } finally {
+        if ($app -and !$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+        [IO.File]::WriteAllBytes($prefs, $saved)
+        Remove-Item Env:ZPLAYER_LOG
+    }
+}
 function Measure-Minimized($build) {
     $app = Start-Process -FilePath (Resolve-Path $bins[$build]).Path -ArgumentList '--new-window','.github/compare/video-only.mp4' -PassThru
     try {
@@ -167,6 +203,7 @@ if ($PlayerPath) {
     $bins['candidate'] = $PlayerPath
     $result = Measure-Window 'candidate'
     $result['minimized_cpu_ms'] = Measure-Minimized 'candidate'
+    Measure-Loop 'candidate'
     Write-Host "Packaged resize $($result | ConvertTo-Json -Compress)"
     return
 }

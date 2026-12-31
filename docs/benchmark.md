@@ -4,6 +4,21 @@
 
 [0.8.0 与 0.6.1 对照实测](benchmarks/0.8.0.md)
 
+## 1.1.4 · 最小化和持续播放
+
+[Windows 同机操作记录](https://github.com/zaxchou/zPlayer/actions/runs/52895365482) · [Windows 数据](benchmarks/windows-114.csv) · [Linux 数据](benchmarks/soak-114.csv)
+
+Windows x64 虚拟机，软件解码，1.1.0 对候选 d3d4c80。缩放 CPU 时间均为 1125 ms，空闲和最小化期间测得的 CPU 时间中位数均为 0 ms，受计时精度限制。1080p 播放 CPU 从 64.06% 到 64.7%，峰值工作集从 122.3 到 124 MiB。4K 和 8K 单次精确定位中位数增加约 0.1 到 10.3 毫秒。没有观察到普遍降低 CPU 或内存的证据。
+
+Linux x64 Xvfb 软解。用 tests/soak.py 操作面板和跳转，每组连续 24 轮。1.1.3、每次释放图层、选择性释放的 CPU 时间依次为 49.18、54.79、54.58 秒。保留常用图层后，另做两版交替复测，每版两组各 8 轮，CPU 时间合计 37.63、34.39 秒，内存接近。不同批次波动明显。这组用空音频设备，只评估交互。
+
+单独持续播放测试先遇到 ALSA 空设备在片尾等待旧音频，只有一次播放启动，舍弃该次数据。改用 6 秒无音轨 H.264 1080p 样片，循环 300 秒，共记录 51 次启动，含初始和第 300 秒开始的一次。每 5 秒采样，RSS 首次 63.49 MiB，末次 64.25 MiB，线程数 7、文件描述符数 8 保持不变。复测命令如下，需要 psutil、FFmpeg、Xvfb 和 xdotool。
+
+```sh
+ffmpeg -i clips/avc-1920x1080.mp4 -map 0:v:0 -c copy mute.mp4
+xvfb-run -a -s "-screen 0 1366x768x24" python3 tests/soak.py target/release/zplayer mute.mp4 --steady --cycles 60
+```
+
 ## 1.1.3 · 4K / 8K 预览和精确落点
 
 [全部 60 组原始记录](benchmarks/seek-113.csv)，v112 为 1.1.2，r2 为按上一次连点间隔合并的初稿，tuned 提前 4K 预览并延长 8K 合并时间，early 再提前 8K 预览。每次都和基线同机交替跑。测试条件与下方 1.0.6 相同，Linux x64 软解，H.264，75 毫秒间隔。每种分辨率各跑 3 次前进、3 次后退。表中时间为中位数，精确请求计总数。

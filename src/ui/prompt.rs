@@ -174,53 +174,47 @@ impl Ui {
             0,
         );
         self.icon(x + 44, y + 42, accent, icon);
-        self.heading(x + 78, y + 42, title);
-        // Keep the escape hint and the close glyph one predictable target.
-        let close = Rect(x + 392, y + 23, 93, 38);
-        self.targets.push((close, Action::Key("cancel")));
-        let hot = close.has(self.mouse);
-        if hot {
-            self.panel(close, 9, Hover, 0);
-        }
-        self.panel(Rect(x + 399, y + 29, 42, 26), 6, Canvas, 0);
-        self.label(x + 420, y + 42, 17, Muted, "Esc");
-        self.icon(
-            x + 466,
-            y + 42,
-            if hot { Text } else { Muted },
-            icons::DISMISS,
-        );
-        self.fit_left(
+        self.heading(x + 78, y + 42, title, 304);
+        self.dismiss(x + 466, y + 42, "cancel");
+        let body_size = self.group_size(21, lines.map(|line| (line, 452)));
+        self.left(
             x + 26,
             y + if lines[1].is_empty() { 105 } else { 91 },
-            21,
+            body_size,
             Text,
             lines[0],
-            452,
         );
         if !lines[1].is_empty() {
-            self.fit_left(x + 26, y + 121, 20, Muted, lines[1], 452);
+            self.left(x + 26, y + 121, body_size, Muted, lines[1]);
         }
         let footer = self.blend(Surface, Canvas, 70);
         self.panel(Rect(x + 1, y + 151, 502, 68), 15, footer, 0);
         self.panel(Rect(x + 1, y + 151, 502, 18), 0, footer, 0);
         self.panel(Rect(x + 1, y + 150, 502, 1), 0, Edge, 0);
+        let button = |action| match action {
+            "review" => (13, 120, "移除关联"),
+            "associate" => (206, 152, "添加或修复"),
+            "install" => (206, 152, "安装并重启"),
+            "unregister" => (206, 152, "确认移除"),
+            _ => (
+                368,
+                112,
+                match dialog.prompt {
+                    Prompt::Install => "稍后",
+                    Prompt::Error(_) => "关闭",
+                    _ => "取消",
+                },
+            ),
+        };
+        let size = self.group_size(
+            21,
+            dialog.prompt.actions().iter().map(|&action| {
+                let (_, width, label) = button(action);
+                (label, width - 14)
+            }),
+        );
         for (i, &action) in dialog.prompt.actions().iter().enumerate() {
-            let (offset, width, label) = match action {
-                "review" => (13, 120, "移除关联"),
-                "associate" => (206, 152, "添加或修复"),
-                "install" => (206, 152, "安装并重启"),
-                "unregister" => (206, 152, "确认移除"),
-                _ => (
-                    368,
-                    112,
-                    match dialog.prompt {
-                        Prompt::Install => "稍后",
-                        Prompt::Error(_) => "关闭",
-                        _ => "取消",
-                    },
-                ),
-            };
+            let (offset, width, label) = button(action);
             let r = Rect(x + offset, y + 165, width, 40);
             self.targets.push((r, Action::Key(action)));
             let hot = r.has(self.mouse);
@@ -264,9 +258,9 @@ impl Ui {
                 }
             };
             if action == "review" {
-                self.left(x + 26, y + 185, 21, fg, label);
+                self.left(x + 26, y + 185, size, fg, label);
             } else {
-                self.fit_label(r.0 + width / 2, y + 185, 21, fg, label, width - 14);
+                self.label(r.0 + width / 2, y + 185, size, fg, label);
             }
         }
         self.dialog = Some(dialog);
@@ -369,9 +363,10 @@ mod tests {
                             ui.mouse = (1, 1);
                             assert_eq!(ui.hit(), None);
                             assert_eq!(ui.targets.len(), actions.len() + 1);
-                            assert!(ui.ass.contains("Esc"));
+                            // "Escolha" in the Portuguese instructions also starts with Esc.
+                            assert!(!ui.ass.lines().any(|line| line.ends_with("}Esc")));
                             let close = ui.targets[0].0;
-                            for offset in [28, 74] {
+                            for offset in [1, close.2 - 1] {
                                 ui.mouse = (close.0 + offset, close.1 + 19);
                                 assert_eq!(ui.hit(), Some(Action::Key("cancel")));
                             }

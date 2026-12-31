@@ -125,6 +125,7 @@ try {
     # as data only and run the candidate after verifying the installed binary.
     if ($env:GITHUB_ACTIONS -eq 'true') {
         $baselines = [ordered]@{
+            '1.4.1' = '31260a4c6d5a24f88b3f63b5c9f4ec2cace88fb0e30f8ecffd0ab30d8c5444e3'
             '1.4.0' = '3b48f97f3b1f0199b016fc82fb60a3b5c2004ddd22644c4d8701ca5f910a4c43'
             '0.8.4' = '88f18d1e1a438c4c357782c3fbc5f1296d9f82bfa45a70788f6633bfcb761aa3'
             '1.0.9' = 'cc26bd3314fafd186e9ebfdeca9e9cf254eb341bb4b7ee70508dcda47c727866'

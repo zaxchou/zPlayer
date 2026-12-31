@@ -1,18 +1,43 @@
 //! Two columns keep all endonyms in view, including on the smallest video overlay.
 use super::*;
 
-const ROWS: usize = Language::ALL.len().div_ceil(2);
+const COUNT: usize = Language::ALL.len() + 1;
+const ROWS: usize = COUNT.div_ceil(2);
+
+fn choice(index: usize) -> Option<Language> {
+    index.checked_sub(1).map(|i| Language::ALL[i])
+}
 
 impl Ui {
-    pub(super) fn language_button(&mut self, r: Rect) {
+    pub(crate) fn language_index(&self) -> usize {
+        if self.prefs.follow_system {
+            0
+        } else {
+            1 + self.prefs.lang as usize
+        }
+    }
+    pub(super) fn language_button(&mut self, r: Rect, size: i32) {
         let open = self.language_focus.is_some();
         self.targets.push((r, Action::Key("language")));
+        let r = r.field_surface();
         self.surface(r, 9);
         if r.has(self.mouse) || open {
             self.panel(r.inset(1), 8, if open { Selected } else { Hover }, 0);
         }
         let y = r.1 + r.3 / 2;
-        self.left_content(r.0 + 14, y, 21, Text, self.prefs.lang.name());
+        let lang = self.prefs.lang;
+        if self.prefs.follow_system {
+            let label = format!("{}  ·  {}", lang.tr("跟随系统"), lang.name());
+            self.left_content(
+                r.0 + 14,
+                y,
+                self.fit_size(size, &label, r.2 - 54),
+                Text,
+                &label,
+            );
+        } else {
+            self.left_content(r.0 + 14, y, size, Text, lang.name());
+        }
         self.icon(
             r.0 + r.2 - 22,
             y,
@@ -33,30 +58,32 @@ impl Ui {
         let y = button.1 + button.3 + 4;
         let pitch =
             ((self.size.1 - y - 20) / ROWS as i32).min(if self.prefs.compact { 34 } else { 40 });
-        let menu = Rect(button.0, y, button.2, pitch * ROWS as i32 + 12);
+        let menu = Rect(button.0, y, button.2.max(374), pitch * ROWS as i32 + 12);
         self.floating(menu, 12);
         let inner = menu.inset(6);
-        for (i, lang) in Language::ALL.into_iter().enumerate() {
+        let system = self.prefs.lang.tr("跟随系统");
+        let name = |i| choice(i).map_or(system, Language::name);
+        let size = (0..COUNT).fold(self.body_size().min(19), |size, i| {
+            self.fit_size(size, name(i), inner.2 / 2 - 48)
+        });
+        for i in 0..COUNT {
+            let lang = choice(i);
             let col = inner.column(i / ROWS, 2);
             let r = Rect(col.0, col.1 + (i % ROWS) as i32 * pitch, col.2, pitch);
             self.targets.push((r, Action::Language(lang)));
-            let selected = self.prefs.lang == lang;
+            let selected = self.language_index() == i;
+            let title = name(i);
             let cy = r.1 + pitch / 2;
-            if focus == lang || r.has(self.mouse) {
-                self.panel(
-                    r.inset(1),
-                    7,
-                    if focus == lang { Selected } else { Hover },
-                    0,
-                );
+            if focus == i || r.has(self.mouse) {
+                self.panel(r.inset(1), 7, if focus == i { Selected } else { Hover }, 0);
             }
             self.left_in(
                 r.0 + 10,
                 cy,
-                self.fit_size(19, lang.name(), r.2 - 48),
+                size,
                 if selected { Accent } else { Text },
-                lang.name(),
-                lang,
+                title,
+                lang.unwrap_or(self.prefs.lang),
             );
             if selected {
                 self.icon(r.0 + r.2 - 18, cy, Accent, icons::CHECKMARK);
@@ -70,15 +97,15 @@ impl Ui {
         let Some(current) = self.language_focus else {
             return Ok(());
         };
-        let index = current as usize;
-        let count = Language::ALL.len();
+        let index = current;
+        let count = COUNT;
         let next = match key {
             "tab" | "quieter" | "wheel-down" => (index + 1) % count,
             "prev-tab" | "louder" | "wheel-up" => (index + count - 1) % count,
             "forward" | "back" => {
                 (index % ROWS + if index < ROWS { ROWS } else { 0 }).min(count - 1)
             }
-            "enter" | "space" => return self.action(m, Action::Language(current)),
+            "enter" | "space" => return self.action(m, Action::Language(choice(current))),
             "settings" => {
                 self.language_focus = None;
                 self.setting_focus = None;
@@ -101,7 +128,7 @@ impl Ui {
                 return Ok(());
             }
         };
-        self.language_focus = Some(Language::ALL[next]);
+        self.language_focus = Some(next);
         Ok(())
     }
 }
@@ -126,17 +153,18 @@ mod tests {
                             size: logical_size(w, h, dpi, idle),
                             idle,
                             settings: true,
-                            language_focus: Some(Language::Japanese),
+                            language_focus: Some(0),
                             ..Default::default()
                         };
                         ui.prefs.font_size = crate::settings::FontSize::Large;
                         ui.prefs.compact = compact;
                         ui.preferences();
-                        assert_eq!(ui.targets.len(), Language::ALL.len());
-                        for (i, lang) in Language::ALL.into_iter().enumerate() {
+                        assert_eq!(ui.targets.len(), COUNT);
+                        for i in 0..COUNT {
+                            let lang = choice(i);
                             let (Rect(x, y, width, height), action) = ui.targets[i];
                             assert_eq!(action, Action::Language(lang));
-                            assert!(ui.ass.contains(lang.name()));
+                            assert!(ui.ass.contains(lang.map_or("跟随系统", Language::name)));
                             assert!(
                                 x >= 0
                                     && y >= 0

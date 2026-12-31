@@ -6,6 +6,13 @@ bin=${1:-target/release/zplayer}
 tmp=$(mktemp -d)
 export XDG_CONFIG_HOME="$tmp"
 mkdir -p "$tmp/zPlayer"
+# Capture exact destinations without launching a real browser in CI.
+export PATH="$tmp:$PATH"
+cat >"$tmp/xdg-open" <<'OPEN'
+#!/bin/sh
+printf '%s\n' "$1" >> "$XDG_CONFIG_HOME/links"
+OPEN
+chmod +x "$tmp/xdg-open"
 prefs="$tmp/zPlayer/settings.ini"
 printf 'theme=light\nresume=false\nauto_update=false\n' > "$prefs"
 "$bin" &
@@ -33,9 +40,31 @@ expect() {
     cat "$prefs"
     exit 1
 }
+# Open About from the navigation rail, then return from the release notes.
+click 94 642
+xdotool key Tab Return
+sleep .2
+xdotool key Escape
+sleep .2
+click 720 340
+xdotool key Escape
+sleep .2
+# The version is still clickable. On narrow windows the labelled button
+# moves into the left side of the footer.
+click 1048 657
+click 720 418
+xdotool key Escape
+xdotool windowsize --sync "$win" 700 500
+sleep .35
+click 96 480
+xdotool windowsize --sync "$win" 1100 680
+sleep .35
+click 720 496
+printf '%s\n' 'https://github.com/zaxchou/zPlayer' 'https://github.com/zaxchou/zPlayer/releases' 'https://github.com/zaxchou/zPlayer/issues' | diff - "$tmp/links"
+xdotool key Escape
 # Open the picker before first paint, preview without persisting, commit,
 # and cancel without leaking arrows or wheel events to playback.
-xdotool key F4 Tab Return Down Down Down Return
+xdotool key F4 Tab Return Down Down Down Down Return
 expect language=ja
 xdotool key Return Up Escape
 expect language=ja
@@ -43,8 +72,10 @@ xdotool key Return shift+Tab space
 expect language=en
 xdotool key Return Up Return
 expect language=zh-TW
-xdotool key Return Up Return Escape
+xdotool key Return Up Return
 expect language=zh-CN
+xdotool key Return Up Return Escape
+expect language=system
 sleep .2
 click 1025 34
 expect theme=dark
@@ -56,14 +87,14 @@ click 970 163
 click 1025 34
 expect theme=dark
 click 970 163
-click 655 294
+click 655 334
 expect language=en
 click 990 284
 expect font_size=large
 click 671 345
 expect density=compact
 # Switching density moves the controls immediately.
-click 927 286
+click 927 255
 expect density=comfortable
 click 805 284
 expect font_size=normal

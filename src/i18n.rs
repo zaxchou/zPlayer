@@ -59,6 +59,72 @@ impl Language {
         ][self as usize]
     }
 
+    #[cfg(windows)]
+    pub fn system() -> Self {
+        // Use Windows display language, not the keyboard layout or date format.
+        // SAFETY: GetUserDefaultUILanguage has no arguments or ownership contract.
+        Self::windows_ui(unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() })
+    }
+
+    #[cfg(any(windows, test))]
+    fn windows_ui(id: u16) -> Self {
+        match id & 0x03ff {
+            0x04 if matches!(id, 0x0404 | 0x0c04 | 0x1404 | 0x7c04) => Self::Hant,
+            0x04 => Self::Hans,
+            0x11 => Self::Japanese,
+            0x12 => Self::Korean,
+            0x0a => Self::Spanish,
+            0x07 => Self::German,
+            0x0c => Self::French,
+            0x19 => Self::Russian,
+            0x1f => Self::Turkish,
+            0x16 => Self::Portuguese,
+            0x22 => Self::Ukrainian,
+            0x01 => Self::Arabic,
+            _ => Self::English,
+        }
+    }
+
+    #[cfg(not(windows))]
+    pub fn system() -> Self {
+        let locale = ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .into_iter()
+            .filter_map(|v| std::env::var(v).ok())
+            .find(|v| !v.is_empty());
+        if matches!(locale.as_deref(), Some("C" | "POSIX")) {
+            return Self::English;
+        }
+        std::env::var("LANGUAGE")
+            .ok()
+            .and_then(|list| list.split(':').find_map(Self::locale))
+            .or_else(|| locale.as_deref().and_then(Self::locale))
+            .unwrap_or(Self::English)
+    }
+
+    #[cfg(any(not(windows), test))]
+    fn locale(code: &str) -> Option<Self> {
+        let mut parts = code.split(['.', '@']).next()?.split(['-', '_']);
+        let primary = parts.next()?;
+        if primary.eq_ignore_ascii_case("zh") {
+            for part in parts {
+                if part.eq_ignore_ascii_case("Hans") {
+                    return Some(Self::Hans);
+                }
+                if ["TW", "HK", "MO", "Hant"]
+                    .iter()
+                    .any(|k| part.eq_ignore_ascii_case(k))
+                {
+                    return Some(Self::Hant);
+                }
+            }
+            return Some(Self::Hans);
+        }
+        if primary.eq_ignore_ascii_case("pt") {
+            return Some(Self::Portuguese);
+        }
+        Self::parse(primary)
+    }
+
     pub fn parse(code: &str) -> Option<Self> {
         Self::ALL
             .into_iter()
@@ -142,6 +208,34 @@ impl Language {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn region_variants_choose_the_corresponding_ui() {
+        use Language::*;
+        for (id, locale, expected) in [
+            (0x0804, "zh_CN.UTF-8", Hans),
+            (0x1004, "zh-Hans-SG", Hans),
+            (0x0404, "zh_TW", Hant),
+            (0x0c04, "zh-HK", Hant),
+            (0x1404, "zh-Hant-MO", Hant),
+            (0x0409, "en_US", English),
+            (0x0411, "ja_JP.UTF-8", Japanese),
+            (0x0412, "ko_KR", Korean),
+            (0x080a, "es_MX", Spanish),
+            (0x0c07, "de_AT", German),
+            (0x0c0c, "fr_CA", French),
+            (0x0419, "ru_RU", Russian),
+            (0x041f, "tr_TR", Turkish),
+            (0x0816, "pt_PT", Portuguese),
+            (0x0422, "uk_UA", Ukrainian),
+            (0x0c01, "ar_EG", Arabic),
+        ] {
+            assert_eq!(Language::windows_ui(id), expected);
+            assert_eq!(Language::locale(locale), Some(expected));
+        }
+        assert_eq!(Language::windows_ui(0x0410), English);
+        assert_eq!(Language::locale("it_IT"), None);
+    }
+
     #[test]
     fn translations_resolve_all_collisions_and_leave_dynamic_text_alone() {
         let mut seen = std::collections::BTreeSet::new();

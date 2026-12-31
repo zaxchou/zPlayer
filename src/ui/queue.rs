@@ -29,13 +29,28 @@ fn row_title(title: &str, budget: usize) -> std::borrow::Cow<'_, str> {
 
 impl Ui {
     fn row_pitch(&self) -> i32 {
-        if self.prefs.compact { 39 } else { 47 }
+        if self.prefs.compact {
+            if self.prefs.font_size == crate::settings::FontSize::Large {
+                40
+            } else {
+                36
+            }
+        } else if self.idle {
+            56
+        } else {
+            // Keep four reachable rows above the footer on the shortest videos.
+            ((self.size.1 - 152) / 4).clamp(52, 56)
+        }
+    }
+
+    fn page_rows(&self) -> i32 {
+        // Reserve room below the floating list for subtitles when possible.
+        let available = self.size.1 - if self.idle { 128 } else { 118 };
+        ((available - 126) / self.row_pitch()).clamp(4, 16)
     }
 
     pub(super) fn queue(&mut self, m: &Mpv) {
-        // Reserve room below the floating list for subtitles when possible.
-        let available = self.size.1 - if self.idle { 128 } else { 118 };
-        let page = ((available - 126) / self.row_pitch()).clamp(4, 12);
+        let page = self.page_rows();
         self.list.refresh(m, page as usize);
         self.queue_sheet(page, m.controls.paused || m.controls.ended);
     }
@@ -84,19 +99,21 @@ impl Ui {
             self.targets.push((count, Action::Key("locate-current")));
         }
         self.panel(count, 9, if hot { Selected } else { Canvas }, 0);
-        self.label(
+        self.fit_label(
             x + 234,
             y + 28,
             18,
             if hot { Accent } else { Muted },
             if hot { "定位当前项" } else { &label },
+            122,
         );
+        let header_size = self.group_size(22, [("保存列表", 105), ("添加", 62)]);
         if n > 0 {
             self.button(
                 Rect(right - 303, y + 10, 117, 36),
                 "保存列表",
                 Action::Key("save-list"),
-                false,
+                header_size,
             );
         }
         let add = Rect(right - 174, y + 10, 96, 36);
@@ -112,7 +129,7 @@ impl Ui {
             0,
         );
         self.icon(right - 151, y + 28, OnAccent, icons::ADD);
-        self.fit_label(right - 113, y + 28, 22, OnAccent, "添加", 62);
+        self.label(right - 113, y + 28, header_size, OnAccent, "添加");
         if n == 0 {
             let mid = y + height / 2;
             self.film_frame(mid_x, mid - 36, Folder);
@@ -193,18 +210,20 @@ impl Ui {
                 ),
                 Action::Item(i, Edit::Play),
             ));
+            let hit = (pitch - 4).min(35);
             if can_queue {
-                let r = Rect(right - 238, cy - 17, 100, 35);
+                let r = Rect(right - 238, cy - hit / 2, 100, hit);
                 self.targets.push((r, Action::Item(i, Edit::PlayNext)));
                 if rect.has(self.mouse) {
                     let hot = r.has(self.mouse);
                     self.panel(r, 8, if hot { Accent } else { Surface }, 0);
-                    self.label(
+                    self.fit_label(
                         r.0 + 50,
                         cy,
                         18,
                         if hot { OnAccent } else { Accent },
                         "接着播放",
+                        92,
                     );
                 }
             }
@@ -219,7 +238,7 @@ impl Ui {
                 if !visible {
                     continue;
                 }
-                let r = Rect(right - 135 + j as i32 * 39, cy - 17, 36, 35);
+                let r = Rect(right - 135 + j as i32 * 39, cy - hit / 2, 36, hit);
                 self.targets.push((r, Action::Item(i, op)));
                 if !rect.has(self.mouse) {
                     continue;
@@ -241,6 +260,17 @@ impl Ui {
         }
         let bottom = y + height - 52;
         self.panel(Rect(x + 26, bottom - 8, width - 52, 1), 0, Edge, 0);
+        let footer_size = self.group_size(
+            21,
+            [
+                ("播放", 74),
+                ("上一个", 88),
+                ("下一个", 87),
+                ("仅保留当前项", 134),
+                ("打乱", 84),
+                ("列表循环", 72),
+            ],
+        );
         if self.idle {
             // A restored playlist has a pending item, not an active mpv track.
             // Share Space's handler and never offer actions requiring playback.
@@ -248,7 +278,7 @@ impl Ui {
             self.targets.push((r, Action::Key("play")));
             self.panel(r, 8, if r.has(self.mouse) { Hover } else { Selected }, 0);
             self.icon(r.0 + 32, bottom + 20, Accent, icons::PLAY);
-            self.label(r.0 + 80, bottom + 20, 22, Accent, "播放");
+            self.label(r.0 + 84, bottom + 20, footer_size, Accent, "播放");
         } else if n > 1 {
             self.panel(Rect(x + 18, bottom, 200, 40), 9, Canvas, 0);
             self.panel(Rect(x + 118, bottom + 10, 1, 20), 0, Edge, 0);
@@ -256,19 +286,19 @@ impl Ui {
                 Rect(x + 18, bottom, 100, 40),
                 "上一个",
                 Action::Key("previous"),
-                false,
+                footer_size,
             );
             self.button(
                 Rect(x + 119, bottom, 99, 40),
                 "下一个",
                 Action::Key("next"),
-                false,
+                footer_size,
             );
             self.button(
                 Rect(right - 160, bottom, 146, 40),
-                "清除其他",
+                "仅保留当前项",
                 Action::Key("others"),
-                false,
+                footer_size,
             );
         }
         let end = right - if self.idle || n == 1 { 18 } else { 164 };
@@ -277,7 +307,7 @@ impl Ui {
                 Rect(end - 230, bottom, 96, 40),
                 "打乱",
                 Action::Key("shuffle"),
-                false,
+                footer_size,
             );
         }
         let toggle = Rect(end - 134, bottom, 134, 40);
@@ -285,7 +315,7 @@ impl Ui {
         if toggle.has(self.mouse) {
             self.panel(toggle, 8, Hover, 0);
         }
-        self.label(end - 90, bottom + 20, 21, Text, "列表循环");
+        self.label(end - 90, bottom + 20, footer_size, Text, "列表循环");
         self.switch(end - 8, bottom + 20, self.list.looping);
     }
 }
@@ -319,8 +349,28 @@ mod tests {
     }
 
     #[test]
+    fn density_changes_visible_capacity_at_the_same_window_size() {
+        let mut ui = Ui {
+            idle: true,
+            size: (1100, 680),
+            ..Default::default()
+        };
+        assert_eq!(
+            (ui.page_width(), ui.row_pitch(), ui.page_rows()),
+            (860, 56, 7)
+        );
+        ui.prefs.compact = true;
+        assert_eq!(
+            (ui.page_width(), ui.row_pitch(), ui.page_rows()),
+            (978, 36, 11)
+        );
+        ui.prefs.font_size = crate::settings::FontSize::Large;
+        assert_eq!((ui.row_pitch(), ui.page_rows()), (40, 10));
+    }
+
+    #[test]
     fn short_video_queues_fit_the_visible_rows_and_reflect_pause() {
-        for (compact, pitch) in [(false, 47), (true, 39)] {
+        for (compact, pitch) in [(false, 52), (true, 36)] {
             for n in 1..=4 {
                 let mut ui = Ui {
                     size: (660, 360),

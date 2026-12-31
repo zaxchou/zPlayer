@@ -2,6 +2,44 @@
 pub mod associations;
 #[cfg(windows)]
 pub mod instance;
+// Only fixed project destinations, never URLs from an update response.
+pub(crate) fn project_page(key: &str) -> bool {
+    let url = match key {
+        "project" => env!("CARGO_PKG_REPOSITORY"),
+        "releases" => concat!(env!("CARGO_PKG_REPOSITORY"), "/releases"),
+        "issues" => concat!(env!("CARGO_PKG_REPOSITORY"), "/issues"),
+        _ => return false,
+    };
+    #[cfg(windows)]
+    {
+        use std::ptr::{null, null_mut};
+        use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+        // The URL is null-terminated and its buffer lives through the call.
+        unsafe {
+            ShellExecuteW(
+                null_mut(),
+                null(),
+                wide(url).as_ptr(),
+                null(),
+                null(),
+                SW_SHOWNORMAL,
+            ) as isize
+                > 32
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let Ok(mut browser) = std::process::Command::new("xdg-open").arg(url).spawn() else {
+            return false;
+        };
+        // A browser may remain attached until the user closes the tab.
+        let _ = std::thread::Builder::new().spawn(move || {
+            let _ = browser.wait();
+        });
+        true
+    }
+}
+
 pub(crate) const VIDEO: &[&str] = &[
     ".mp4", ".mkv", ".mov", ".webm", ".avi", ".flv", ".wmv", ".m4v", ".ts", ".m2ts", ".mpg",
     ".mpeg", ".3gp", ".mxf", ".mts", ".vob", ".ogv", ".asf", ".rm", ".rmvb", ".3g2", ".f4v",

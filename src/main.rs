@@ -370,7 +370,7 @@ impl Ui {
             Action::Language(lang) => {
                 self.language_focus = None;
                 self.setting_focus = Some("language");
-                self.prefs.lang = lang;
+                self.prefs.set_language(lang);
                 self.sync_osd_text(m);
                 self.save(m);
             }
@@ -594,6 +594,7 @@ impl Ui {
                         }
                     }
                 }
+                "about" => self.open_about(),
                 "edit-skin" => {
                     if self.edit_skin().is_err() {
                         toast(m, self.prefs.lang.tr("无法打开配色文件夹"));
@@ -607,6 +608,15 @@ impl Ui {
                     };
                     toast(m, self.prefs.lang.tr(message));
                 }
+                "jump-settings" => {
+                    self.action(m, Action::Key("settings"))?;
+                    self.setting_focus = Some(match self.prefs.jump {
+                        3 => "s3",
+                        10 => "s10",
+                        30 => "s30",
+                        _ => "s5",
+                    });
+                }
                 "settings" => {
                     #[cfg(windows)]
                     {
@@ -616,9 +626,15 @@ impl Ui {
                     self.help = false;
                     self.visible = false;
                 }
-                "keys-basic" | "keys-more" if self.help => self.more_keys = key == "keys-more",
+                "keys-basic" | "keys-more" | "keys-app" if self.help => {
+                    self.key_page = match key {
+                        "keys-basic" => 0,
+                        "keys-more" => 1,
+                        _ => 2,
+                    }
+                }
                 "help" => {
-                    self.more_keys = false;
+                    self.key_page = 0;
                     self.help = !self.help;
                     self.settings = false;
                     self.visible = false;
@@ -642,7 +658,7 @@ impl Ui {
                     }
                 }
                 "language" => {
-                    self.language_focus = Some(self.prefs.lang);
+                    self.language_focus = Some(self.language_index());
                     self.setting_focus = None;
                 }
                 "text-small" | "text-normal" | "text-large" | "compact" | "comfortable"
@@ -942,16 +958,20 @@ impl Ui {
     }
 
     fn input(&mut self, m: &Mpv, key: &str) -> Result<(), String> {
+        self.hint_input(key);
         #[cfg(windows)]
-        if self.modal_open() {
+        if self.confirming() {
             return self.prompt_input(m, key);
+        }
+        if self.modal_open() {
+            return self.about_input(m, key);
         }
         if self.settings && self.language_focus.is_some() {
             return self.language_input(m, key);
         }
         if matches!(key, "tab" | "prev-tab") {
             if self.help {
-                self.more_keys = !self.more_keys;
+                self.key_page = (self.key_page + if key == "tab" { 1 } else { 2 }) % 3;
             } else if self.settings {
                 self.tab_setting(key == "prev-tab");
             }
@@ -1357,6 +1377,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 frame_due = now + Duration::from_millis(33);
             }
         }
+        if !minimized && !entering && ui.hint_deadline().is_some_and(|at| now >= at) {
+            dirty = true;
+        }
         // Continue processing keyboard and decoder events, but don't schedule
         // a second timer to repaint an already empty overlay.
         if dirty && !ui.needs_paint() {
@@ -1382,6 +1405,14 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         } else {
             None
         };
+        if !minimized
+            && !entering
+            && let Some(at) = ui.hint_deadline()
+        {
+            // Respect the existing repaint cap if the deadline just elapsed.
+            let at = at.max(frame_due);
+            wake = Some(wake.unwrap_or(at).min(at));
+        }
         if let Some(at) = ui.seeks.due {
             wake = Some(wake.unwrap_or(at).min(at));
         }
@@ -1497,6 +1528,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 ui.dragging = false;
                 ui.visible = false;
                 ui.idle = false;
+                ui.hint_input("leave");
+                ui.close_about();
                 ui.menu = Menu::Closed;
                 ui.failure = false;
                 ui.help = false;

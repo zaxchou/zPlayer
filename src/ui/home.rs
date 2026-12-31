@@ -1,7 +1,6 @@
 //! Idle screen. The header, content and quick settings share the same margins.
 use super::*;
 
-const RAIL: i32 = 196;
 const INSET: i32 = 22;
 
 impl Ui {
@@ -9,8 +8,18 @@ impl Ui {
         self.idle && self.size.0 >= 870
     }
 
+    pub(super) fn rail_width(&self) -> i32 {
+        if !self.wide_home() {
+            0
+        } else if self.prefs.compact {
+            78
+        } else {
+            196
+        }
+    }
+
     pub(super) fn page_center(&self) -> i32 {
-        (self.size.0 + if self.wide_home() { RAIL } else { 0 }) / 2
+        (self.size.0 + self.rail_width()) / 2
     }
 
     // Align idle pages with the drop area. Keep overlays compact over video.
@@ -18,7 +27,7 @@ impl Ui {
         if !self.idle {
             return 616;
         }
-        (self.size.0 - if self.wide_home() { RAIL } else { 0 } - 2 * INSET).min(1100)
+        (self.size.0 - self.rail_width() - 2 * INSET).min(1100)
     }
 
     pub(super) fn page_top(&self, height: i32) -> i32 {
@@ -37,10 +46,7 @@ impl Ui {
             let left = self.page_center() - width / 2;
             (left, left + width)
         } else {
-            (
-                if self.wide_home() { RAIL } else { 0 } + INSET,
-                self.size.0 - INSET,
-            )
+            (self.rail_width() + INSET, self.size.0 - INSET)
         }
     }
 
@@ -48,45 +54,69 @@ impl Ui {
         let h = self.size.1;
         let (left, right) = self.header_bounds();
         let wide = self.wide_home();
+        let rail = self.rail_width();
+        let folded = wide && self.prefs.compact;
+        let step = if folded { 44 } else { 54 };
+        let bottom = h - 8 - step * 3;
         if wide {
-            self.panel(Rect(0, 0, RAIL, h), 0, self.blend(Canvas, Tint, 28), 0);
-            self.panel(Rect(RAIL, 0, 1, h), 0, Edge, 70);
-            self.panel(Rect(INSET, h - 176, RAIL - 2 * INSET, 1), 0, Edge, 0);
+            self.panel(Rect(0, 0, rail, h), 0, self.blend(Canvas, Tint, 28), 0);
+            self.panel(Rect(rail, 0, 1, h), 0, Edge, 70);
+            self.panel(Rect(INSET, bottom - 16, rail - 2 * INSET, 1), 0, Edge, 0);
         }
         self.ass.push_str(include_str!("../../assets/brand.ass"));
-        self.left(68, 34, if wide { 30 } else { 26 }, Text, r"{\b1}zPlayer");
-        let mut status = "就绪";
-        for (i, (name, key, active, icon, shortcut)) in [
+        if !folded {
+            let size = if wide {
+                self.prefs.font_size.fit(30, 32)
+            } else {
+                self.prefs.font_size.fit(26, 24)
+            };
+            self.left(68, 34, size, Text, r"{\b1}zPlayer");
+        }
+
+        let nav = [
             (
                 "主页",
                 "home",
                 !self.help && !self.settings && !self.list.open,
                 icons::VIDEO_CLIP,
-                "",
             ),
             (
                 "播放列表",
                 "playlist",
                 self.list.open,
                 icons::TEXT_BULLET_LIST_LTR,
-                "L",
             ),
-            ("快捷键", "help", self.help, icons::KEYBOARD, "F1"),
-            ("设置", "settings", self.settings, icons::SETTINGS, "F4"),
-        ]
-        .into_iter()
-        .enumerate()
-        {
+            ("快捷键", "help", self.help, icons::KEYBOARD),
+            ("设置", "settings", self.settings, icons::SETTINGS),
+        ];
+        let body = self.body_size();
+        let nav_width = rail - 83;
+        let nav_size = if wide && !folded {
+            let about = if matches!(self.prefs.lang, Language::Hans | Language::Hant) {
+                "关于与更新"
+            } else {
+                "关于"
+            };
+            self.group_size(
+                body,
+                nav.iter()
+                    .map(|(name, ..)| (*name, nav_width))
+                    .chain([(about, nav_width)]),
+            )
+        } else {
+            body
+        };
+        for (i, (name, key, active, icon)) in nav.into_iter().enumerate() {
             let r = if wide {
                 Rect(
                     10,
                     if i < 2 {
-                        76 + i as i32 * 54
+                        76 + i as i32 * step
                     } else {
-                        h - 160 + (i as i32 - 2) * 54
+                        bottom + (i as i32 - 2) * step
                     },
-                    RAIL - 20,
-                    48,
+                    rail - 20,
+                    step - 6,
                 )
             } else {
                 Rect(158 + i as i32 * 58, 13, 52, 42)
@@ -106,30 +136,24 @@ impl Ui {
                 if active { Accent } else { color },
                 icon,
             );
-            if wide {
-                if active {
-                    self.panel(Rect(r.0, cy - 12, 4, 24), 2, Accent, 0);
-                    let title = self.prefs.lang.tr(name);
-                    self.left(left, 34, 31, Text, &format!("{{\\b1}}{title}"));
-                }
-                self.fit_left(68, cy, 23, color, name, RAIL - 122);
-                if !shortcut.is_empty() {
-                    self.panel(
-                        Rect(RAIL - 50, cy - 12, 32, 24),
-                        6,
-                        self.blend(Canvas, Surface, 76),
-                        0,
-                    );
-                    self.label(RAIL - 34, cy, 17, Muted, shortcut);
-                }
-            } else if r.has(self.mouse) {
-                status = name;
+            if wide && active {
+                self.panel(Rect(r.0, cy - 12, 4, 24), 2, Accent, 0);
+                let title = self.prefs.lang.tr(name);
+                self.left(left, 34, body + 10, Text, &format!("{{\\b1}}{title}"));
+            }
+            if wide && !folded {
+                self.left(61, cy, nav_size, color, name);
             }
             self.targets.push((r, Action::Key(key)));
         }
 
-        self.circle(39, h - 23, 5, Green);
-        self.left(55, h - 23, 19, Muted, status);
+        // Keep a labelled entry in the footer when the window has no rail.
+        let about = if wide {
+            Rect(10, bottom + 2 * step, rail - 20, step - 6)
+        } else {
+            Rect(16, h - 40, 180, 34)
+        };
+        self.about_navigation(about, folded, nav_size);
         let light = self.prefs.light;
         let theme = Rect(
             right - if wide { 106 } else { 44 },
@@ -151,36 +175,101 @@ impl Ui {
                 icons::WEATHER_SUNNY
             },
         );
+        let header_size = if wide {
+            self.group_size(body, [("深色", 56), ("浅色", 56)])
+        } else {
+            body
+        };
+        #[cfg(windows)]
+        let header_size = self.fit_size(header_size, self.prefs.lang.tr("关联格式"), 98);
         if wide {
-            self.fit_label(
+            self.label(
                 theme.0 + 68,
                 34,
-                21,
+                header_size,
                 Text,
                 if light { "深色" } else { "浅色" },
-                56,
             );
         }
         self.targets
             .push((theme, Action::Key(if light { "dark" } else { "light" })));
         #[cfg(windows)]
         {
-            let r = Rect(theme.0 - 194, 14, 184, 40);
+            let r = Rect(theme.0 - 158, 14, 148, 40);
             self.surface(r, 9);
             let c = if r.has(self.mouse) { Accent } else { Text };
             self.icon(r.0 + 25, 34, c, icons::DESKTOP_CHECKMARK);
-            self.fit_label(r.0 + 87, 34, 21, c, "关联格式", 88);
-            self.panel(Rect(r.0 + 139, 22, 32, 24), 6, Canvas, 0);
-            self.label(r.0 + 155, 34, 17, Muted, "F2");
+            self.label(r.0 + 88, 34, header_size, c, "关联格式");
             self.targets.push((r, Action::Key("defaults")));
+        }
+    }
+
+    fn about_navigation(&mut self, r: Rect, folded: bool, nav_size: i32) {
+        let hot = r.has(self.mouse);
+        let cy = r.1 + r.3 / 2;
+        let update = self.has_update();
+        self.targets.push((r, Action::Key("about")));
+        if hot {
+            self.panel(r, 10, Hover, 0);
+        }
+        self.info_mark(39, cy, if hot || update { Accent } else { Muted });
+        if update {
+            // One target only. The badge opens About and never installs an update.
+            self.circle(50, cy - 9, 8, Accent);
+            self.path(
+                46,
+                cy - 13,
+                OnAccent,
+                0,
+                "m 0 4 l 4 0 8 4 7 5 5 3 5 8 3 8 3 3 1 5",
+            );
+        }
+        if !folded {
+            let width = r.0 + r.2 - 73;
+            let name = if matches!(self.prefs.lang, Language::Hans | Language::Hant)
+                || self.text_width(nav_size, self.prefs.lang.tr("关于与更新")) <= width
+            {
+                "关于与更新"
+            } else {
+                "关于"
+            };
+            self.fit_left(
+                61,
+                cy,
+                nav_size,
+                if hot { Text } else { Muted },
+                name,
+                width,
+            );
+        }
+    }
+
+    fn has_update(&self) -> bool {
+        #[cfg(windows)]
+        {
+            use crate::update::Phase;
+            matches!(
+                self.updater.phase,
+                Phase::Download(_) | Phase::Verifying | Phase::Ready
+            )
+        }
+        #[cfg(not(windows))]
+        {
+            false
         }
     }
 
     fn quick_settings(&mut self, panel: Rect, stacked: bool) {
         self.home_surface(panel, 14);
         let inner = panel.inset(6);
-        for (i, (title, key, icon, color, on)) in [
-            ("跳转步长", "settings", icons::FAST_FORWARD, Accent, None),
+        let items = [
+            (
+                "快进快退",
+                "jump-settings",
+                icons::FAST_FORWARD,
+                Accent,
+                None,
+            ),
             (
                 "记住播放位置",
                 "resume",
@@ -189,19 +278,31 @@ impl Ui {
                 Some(self.prefs.resume),
             ),
             (
-                "键盘隐藏工具栏",
+                "按键时隐藏工具栏",
                 "keyboard-toolbar",
                 icons::KEYBOARD_OFF,
                 Green,
                 Some(!self.prefs.keyboard_toolbar),
             ),
-        ]
-        .into_iter()
-        .enumerate()
-        {
+        ];
+        let cell_w = if stacked { inner.2 } else { inner.2 / 3 };
+        let cell_h = if stacked { inner.3 / 3 } else { inner.3 };
+        let pad = if cell_w < 254 { 12 } else { 16 };
+        let small = cell_w < 234
+            || self.prefs.compact
+            || (cell_w < 320 && self.prefs.font_size == crate::settings::FontSize::Large);
+        let indent = if small { 0 } else { 50 };
+        let label_width = |toggle| cell_w - 2 * pad - indent - if toggle { 50 } else { 76 };
+        let size = self.flow_size(
+            self.body_size(),
+            cell_h,
+            items
+                .iter()
+                .map(|(title, _, _, _, on)| (*title, label_width(on.is_some()))),
+        );
+        for (i, (title, key, icon, color, on)) in items.into_iter().enumerate() {
             let cell = if stacked {
-                let height = inner.3 / 3;
-                Rect(inner.0, inner.1 + height * i as i32, inner.2, height)
+                Rect(inner.0, inner.1 + cell_h * i as i32, inner.2, cell_h)
             } else {
                 inner.column(i, 3)
             };
@@ -218,27 +319,28 @@ impl Ui {
             if cell.has(self.mouse) {
                 self.panel(cell.inset(2), 9, Hover, 0);
             }
-            let small = cell.2 < 234;
-            let pad = if cell.2 < 254 { 12 } else { 16 };
             let left = cell.0 + pad;
             let right = cell.0 + cell.2 - pad;
             if !small {
                 self.panel(Rect(left, y - 19, 38, 38), 10, color, 224);
                 self.icon(left + 19, y, color, icon);
             }
-            let start = left + if small { 0 } else { 50 };
-            self.fit_left(
-                start,
-                y,
-                21,
+            self.flow_left(
+                Rect(left + indent, cell.1, label_width(on.is_some()), cell_h),
+                size,
                 Text,
                 title,
-                right - start - if on.is_some() { 50 } else { 76 },
             );
             if let Some(on) = on {
                 self.switch(right, y, on);
             } else {
-                self.label(right - 46, y, 22, Accent, &format!("{} s", self.prefs.jump));
+                self.label(
+                    right - 46,
+                    y,
+                    size,
+                    Accent,
+                    &format!("{} s", self.prefs.jump),
+                );
                 self.icon(right - 10, y, Muted, icons::CHEVRON_RIGHT);
             }
         }
@@ -327,10 +429,18 @@ impl Ui {
                 );
             }
         }
-        let (left, top) = (x - 48, y - 48);
+        self.brand(x, y, 3);
+    }
+
+    pub(super) fn brand(&mut self, x: i32, y: i32, scale: i32) {
+        let (left, top) = (x - 16 * scale, y - 16 * scale);
+        let percent = scale * 100;
         for line in include_str!("../../assets/brand.ass").lines() {
             if let Some((_, path)) = line.split_once(r"\pos(23,18)") {
-                let _ = writeln!(self.ass, r"{{\an7\pos({left},{top})\fscx300\fscy300{path}");
+                let _ = writeln!(
+                    self.ass,
+                    r"{{\an7\pos({left},{top})\fscx{percent}\fscy{percent}{path}"
+                );
             }
         }
     }
@@ -360,11 +470,11 @@ impl Ui {
         let settings_height = if stacked {
             if self.prefs.compact { 162 } else { 192 }
         } else if wide && h >= 520 {
-            if self.prefs.compact { 66 } else { 82 }
+            if self.prefs.compact { 58 } else { 90 }
         } else {
             0
         };
-        let left = if wide { RAIL } else { 0 } + INSET;
+        let left = self.rail_width() + INSET;
         let width = w - left - INSET;
         let bottom = h
             - 46
@@ -379,7 +489,7 @@ impl Ui {
             self.home_hover = 0;
             self.home_animating = false;
         }
-        let start = if wide { RAIL - 1 } else { 0 };
+        let start = (self.rail_width() - 1).max(0);
         if show_open {
             // Only the margins show through around the opaque drop target.
             // Overlap the corners to avoid hairlines at fractional DPI.
@@ -409,7 +519,15 @@ impl Ui {
             let mid = panel.1 + panel.3 / 2;
             let spacious = panel.3 >= 336 && !self.failure;
             let icon_y = mid - if spacious { 78 } else { 59 };
-            let open = Rect(x - 118, mid + if spacious { 66 } else { 49 }, 236, 48);
+            let label = self.prefs.lang.tr("打开文件");
+            let text_width = self.text_width(23, label).clamp(64, 214);
+            let half = (text_width + 84) / 2;
+            let open = Rect(
+                x - half,
+                mid + if spacious { 66 } else { 49 },
+                half * 2,
+                if self.prefs.compact { 40 } else { 52 },
+            );
             let zone = Self::open_zone(x, icon_y, open);
             let hovered = zone.has(self.mouse);
             self.home_feedback(hovered, crate::platform::animations);
@@ -430,9 +548,17 @@ impl Ui {
                 );
             } else {
                 let title = self.prefs.lang.tr("拖入视频或音乐");
-                self.label(x, icon_y + 78, 32, Text, &format!("{{\\b1}}{title}"));
+                let size = self.fit_size(32, title, panel.2 - 60);
+                self.label(x, icon_y + 78, size, Text, &format!("{{\\b1}}{title}"));
                 if spacious {
-                    self.label(x, icon_y + 112, 21, Muted, "拖入多个文件可创建播放列表");
+                    self.fit_label(
+                        x,
+                        icon_y + 114,
+                        21,
+                        Muted,
+                        "拖入多个文件可创建播放列表",
+                        panel.2 - 48,
+                    );
                 }
             }
             let cy = open.1 + open.3 / 2;
@@ -443,10 +569,8 @@ impl Ui {
                 0,
             );
             self.panel(open, 11, fill, 0);
-            self.icon(x - 88, cy, OnAccent, icons::FOLDER_OPEN);
-            self.fit_label(x - 24, cy, 23, OnAccent, "打开文件", 92);
-            self.panel(Rect(x + 33, cy - 14, 72, 28), 7, OnAccent, 210);
-            self.label(x + 69, cy, 18, OnAccent, "Ctrl + O");
+            self.icon(x - text_width / 2 - 3, cy, OnAccent, icons::FOLDER_OPEN);
+            self.fit_label(x + 16, cy, 23, OnAccent, "打开文件", text_width);
             if settings_height > 0 {
                 self.quick_settings(Rect(left, bottom + 14, width, settings_height), stacked);
             }
@@ -462,12 +586,20 @@ impl Ui {
             };
             self.update_chip(r);
         }
-        self.label(
+        let about = Rect(w - 90, h - 40, 78, 34);
+        self.targets.push((about, Action::Key("about")));
+        let hot = about.has(self.mouse);
+        if hot {
+            self.panel(about, 8, Hover, 0);
+        }
+        let ink = if hot { Accent } else { Muted };
+        self.fit_label(
             w - 51,
             h - 23,
             18,
-            Muted,
+            ink,
             concat!("v", env!("CARGO_PKG_VERSION")),
+            66,
         );
     }
 }
@@ -475,6 +607,103 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn about_is_reachable_on_the_rail_and_in_the_footer() {
+        use crate::settings::FontSize;
+        for size in [
+            (660, 464),
+            (869, 520),
+            (870, 464),
+            (1100, 680),
+            (1920, 1080),
+        ] {
+            for compact in [true, false] {
+                for font in [FontSize::Small, FontSize::Normal, FontSize::Large] {
+                    let mut ui = Ui {
+                        idle: true,
+                        size,
+                        ..Default::default()
+                    };
+                    ui.prefs.compact = compact;
+                    ui.prefs.font_size = font;
+                    ui.prefs.lang = Language::Hans;
+                    ui.home();
+                    let mut buttons = ui
+                        .targets
+                        .iter()
+                        .filter(|(_, a)| *a == Action::Key("about"))
+                        .map(|(r, _)| *r);
+                    let nav = buttons.next().unwrap();
+                    let version = buttons.next().unwrap();
+                    assert!(buttons.next().is_none());
+                    assert!(nav.0 < 40 && nav.1 >= size.1 - 70 && version.0 > size.0 - 120);
+                    for r in [nav, version] {
+                        ui.mouse = (r.0 + r.2 / 2, r.1 + r.3 / 2);
+                        assert_eq!(ui.hit(), Some(Action::Key("about")));
+                    }
+                    if ui.wide_home() {
+                        let row = |key| {
+                            ui.targets
+                                .iter()
+                                .find(|(_, a)| *a == Action::Key(key))
+                                .unwrap()
+                                .0
+                        };
+                        let (help, settings) = (row("help"), row("settings"));
+                        assert_eq!(settings.1 - help.1, nav.1 - settings.1);
+                        assert_eq!((nav.0, nav.2, nav.3), (settings.0, settings.2, settings.3));
+                    }
+                    if compact && ui.wide_home() {
+                        ui.mouse = (nav.0 + nav.2 / 2, nav.1 + nav.3 / 2);
+                        ui.ass.clear();
+                        ui.targets.clear();
+                        ui.home();
+                    }
+                    if !compact || !ui.wide_home() {
+                        assert!(ui.ass.contains("关于与更新"));
+                    }
+                    assert!(!ui.ass.contains("F12"));
+                    assert!(!ui.ass.contains("就绪"));
+                }
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn update_badge_never_becomes_an_install_button() {
+        use crate::update::Phase;
+        for size in [(660, 464), (870, 520), (1100, 680)] {
+            for compact in [false, true] {
+                let mut ui = Ui {
+                    idle: true,
+                    size,
+                    ..Default::default()
+                };
+                ui.prefs.compact = compact;
+                for phase in [Phase::Idle, Phase::Checking, Phase::Failed, Phase::Current] {
+                    ui.updater.phase = phase;
+                    assert!(!ui.has_update());
+                }
+                for phase in [Phase::Download(20), Phase::Verifying, Phase::Ready] {
+                    ui.updater.phase = phase;
+                    assert!(ui.has_update());
+                    ui.targets.clear();
+                    ui.ass.clear();
+                    ui.home();
+                    let nav = ui
+                        .targets
+                        .iter()
+                        .find(|(_, a)| *a == Action::Key("about"))
+                        .unwrap()
+                        .0;
+                    ui.mouse = (50, nav.1 + nav.3 / 2 - 9);
+                    assert_eq!(ui.hit(), Some(Action::Key("about")));
+                }
+            }
+        }
+    }
 
     #[test]
     fn home_instructions_and_button_form_one_target() {
@@ -537,7 +766,7 @@ mod tests {
             for (index, (r, key)) in rows.into_iter().enumerate() {
                 assert_eq!(
                     key,
-                    Action::Key(["settings", "resume", "keyboard-toolbar"][index])
+                    Action::Key(["jump-settings", "resume", "keyboard-toolbar"][index])
                 );
                 assert!(r.1 > size.1 - 252 && r.1 + r.3 <= size.1 - 46);
                 ui.mouse = (r.0 + r.2 - 30, r.1 + 30);

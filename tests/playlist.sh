@@ -65,7 +65,9 @@ scale=$(( (2000 + WIDTH * 1000 / 1100) / 3 ))
 if (( scale > WIDTH * 1000 / 660 )); then scale=$(( WIDTH * 1000 / 660 )); fi
 if (( scale > HEIGHT * 1000 / 360 )); then scale=$(( HEIGHT * 1000 / 360 )); fi
 # The floating list is pinned 20 logical pixels from the top right.
-row=$(( (20 + 87 + 3 * 47) * scale / 1000 ))
+pitch=$(( (HEIGHT * 1000 / scale - 152) / 4 ))
+if (( pitch < 52 )); then pitch=52; elif (( pitch > 56 )); then pitch=56; fi
+row=$(( (20 + 66 + 3 * pitch + (pitch - 4) / 2) * scale / 1000 ))
 click() {
     xdotool mousemove --window "$win" "$((WIDTH - $1 * scale / 1000))" "$row"
     sleep 0.15
@@ -155,10 +157,10 @@ for round in idle idle_again button continue; do
     sleep .3
     if grep -q 'Playing:' "$log"; then echo 'Unexpected autoplay'; exit 1; fi
     if [[ "$round" == button ]]; then
-        # At 1100x680 the logical scale is 1 and the restored list has 9 rows.
+        # At 1100x680 the logical scale is 1 and the restored list has 7 rows.
         xdotool windowsize --sync "$win" 1100 680
         sleep .3
-        xdotool mousemove --window "$win" 310 593 click 1
+        xdotool mousemove --window "$win" 310 562 click 1
         wait_for "Playing: $tmp/missing.mp4"
         wait_for 'playback restart complete'
     elif [[ "$round" == continue ]]; then
@@ -180,7 +182,7 @@ wait_for 'drag-and-drop=append'
 sleep .4
 scale=1000
 WIDTH=1100
-row=201
+row=224
 click 208
 wait_for 'Run command: playlist-move'
 mv "$list" "$list.before-first-move"
@@ -191,7 +193,7 @@ test "$(grep -c 'playback restart complete' "$log")" = 1
 xdotool key Next
 wait_for "Playing: $tmp/C 中文.mp4"
 sleep .4
-row=107
+row=112
 click 208
 mv "$list" "$list.before-second-move"
 xdotool key ctrl+shift+s

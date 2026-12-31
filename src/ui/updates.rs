@@ -40,13 +40,31 @@ impl Ui {
     pub(super) fn update_settings(&mut self, row: Rect) {
         let width = (row.2 / 3 - 10).min(self.update_width());
         let toggles = Rect(row.0, row.1, row.2 - width - 10, row.3);
-        for (i, (label, action, checked)) in [
+        let options = [
             ("自动下载更新", "auto-update", self.prefs.auto_update),
-            ("空闲时自动重启", "auto-restart", self.prefs.auto_restart),
-        ]
-        .into_iter()
-        .enumerate()
-        {
+            (
+                "空闲时重启 zPlayer",
+                "auto-restart",
+                self.prefs.auto_restart,
+            ),
+        ];
+        // Share the available width with the text instead of reserving
+        // the second column's leading gap in both cells.
+        let label_width = |i| toggles.column(i, 2).2 - 56 - if i == 0 { 0 } else { 10 };
+        let labels = [
+            (options[0].0, label_width(0)),
+            (options[1].0, label_width(1)),
+        ];
+        let base = self.body_size().min(20);
+        let single = self.group_size(base, labels);
+        // Keep short update labels on one line when a small shared step
+        // suffices. On tighter layouts use the two available lines.
+        let size = if single >= base - 2 {
+            single
+        } else {
+            self.flow_size(base, row.3, labels)
+        };
+        for (i, (label, action, checked)) in options.into_iter().enumerate() {
             let cell = toggles.column(i, 2);
             let y = cell.1 + cell.3 / 2;
             self.targets.push((cell, Action::Key(action)));
@@ -54,19 +72,28 @@ impl Ui {
                 self.panel(cell, 8, Hover, 0);
             }
             let left = cell.0 + if i == 0 { 0 } else { 10 };
-            let right = cell.0 + cell.2 - 12;
-            self.fit_left(left, y, 20, Text, label, right - left - 48);
+            let right = cell.0 + cell.2 - 6;
+            self.flow_left(
+                Rect(left, cell.1, label_width(i), cell.3),
+                size,
+                Text,
+                label,
+            );
             self.switch(right, y, checked);
         }
-        self.update_chip(Rect(row.0 + row.2 - width, row.1, width, row.3));
+        self.update_button(Rect(row.0 + row.2 - width, row.1, width, row.3), size);
     }
 
     pub(super) fn update_chip(&mut self, r: Rect) {
+        self.update_button(r, 19);
+    }
+
+    fn update_button(&mut self, r: Rect, base: i32) {
         let phase = self.updater.phase;
         let tr = |s: &'static str| self.prefs.lang.tr(s);
         let (x, y) = (r.0 + r.2 / 2, r.1 + r.3 / 2);
         let (title, icon) = match phase {
-            Phase::Idle => (tr("检查更新  F5").into(), icons::ARROW_SYNC),
+            Phase::Idle => (tr("检查更新").into(), icons::ARROW_SYNC),
             Phase::Checking => (tr("检查中").into(), icons::ARROW_SYNC),
             Phase::Verifying => (tr("校验中").into(), icons::ARROW_SYNC),
             Phase::Download(0) => (tr("下载中").into(), icons::CHEVRON_DOWN),
@@ -131,7 +158,7 @@ impl Ui {
             }
         }
         self.icon(r.0 + 21, y, color, icon);
-        let size = self.fit_size(19, &title, r.2 - 52);
+        let size = self.fit_size(base, &title, r.2 - 52);
         self.label(x + 12, y, size, color, &title);
     }
 }

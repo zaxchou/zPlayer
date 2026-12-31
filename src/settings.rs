@@ -32,6 +32,50 @@ fn read_small(path: &Path, limit: usize) -> io::Result<String> {
     Ok(data)
 }
 
+// Only consulted on the first usable home screen. Opening a media file
+// directly never waits for a release check or writes to the profile here.
+pub(crate) fn new_release() -> bool {
+    let Ok(root) = directory() else { return false };
+    let marker = root.join("seen-version");
+    let previous = read_small(&marker, 64).ok();
+    let current = env!("CARGO_PKG_VERSION");
+    if previous.as_deref() == Some(current) {
+        return false;
+    }
+    let upgrade = match previous.as_deref() {
+        Some(old) => match newer(current, old) {
+            Some(false) => return false, // don't lower the watermark on rollback
+            other => other.unwrap_or(false),
+        },
+        None => {
+            // 1.4.1 did not track the installed version. Its updater removes
+            // last-update when a package is ready, but leaves the cache folder.
+            let existing = root.join("last-update").is_file()
+                || read_small(&root.join("settings.ini"), 16 * 1024)
+                    .is_ok_and(|s| s.lines().any(|l| l.starts_with("auto_restart=")));
+            #[cfg(windows)]
+            let existing = existing
+                || std::env::var_os("LOCALAPPDATA")
+                    .is_some_and(|p| std::path::PathBuf::from(p).join("zPlayer/updates").is_dir());
+            existing
+        }
+    };
+    write(&marker, current).is_ok() && upgrade
+}
+
+fn newer(current: &str, old: &str) -> Option<bool> {
+    fn parts(version: &str) -> Option<[u32; 3]> {
+        let mut fields = version.trim().split('.');
+        let triple = [
+            fields.next()?.parse().ok()?,
+            fields.next()?.parse().ok()?,
+            fields.next()?.parse().ok()?,
+        ];
+        fields.next().is_none().then_some(triple)
+    }
+    Some(parts(current)? > parts(old)?)
+}
+
 const HISTORY_LIMIT: usize = 64 * 1024;
 
 pub(crate) fn write(path: &Path, data: &str) -> io::Result<()> {
@@ -68,18 +112,28 @@ pub enum FontSize {
 }
 
 impl FontSize {
-    pub fn adjust(self, size: i32) -> i32 {
+    fn percent(self) -> i32 {
         match self {
-            Self::Small => size - 2,
-            Self::Normal => size,
-            Self::Large => size + 2,
+            Self::Small => 80,
+            Self::Normal => 100,
+            Self::Large => 130,
         }
+    }
+
+    pub fn adjust(self, size: i32) -> i32 {
+        (size * self.percent() + 50) / 100
+    }
+
+    // Largest input whose rounded, scaled size still fits the available space.
+    pub fn fit(self, size: i32, limit: i32) -> i32 {
+        size.min((limit * 100 + 49) / self.percent())
     }
 }
 
 #[derive(Debug, PartialEq)]
 pub struct Settings {
     pub lang: Language,
+    pub follow_system: bool,
     pub font_size: FontSize,
     pub compact: bool,
     pub light: bool,
@@ -99,6 +153,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             lang: Language::Hans,
+            follow_system: true,
             font_size: FontSize::Normal,
             compact: false,
             light: false,
@@ -117,11 +172,16 @@ impl Default for Settings {
     }
 }
 impl Settings {
+    pub fn set_language(&mut self, choice: Option<Language>) {
+        self.follow_system = choice.is_none();
+        self.lang = choice.unwrap_or_else(Language::system);
+    }
     fn parse(data: &str) -> Self {
         let mut s = Self::default();
+        let mut language = None;
         for (key, v) in data.lines().filter_map(|l| l.split_once('=')) {
             match (key, v) {
-                ("language", code) => s.lang = Language::parse(code).unwrap_or_default(),
+                ("language", code) => language = Language::parse(code),
                 ("font_size", "small") => s.font_size = FontSize::Small,
                 ("font_size", "large") => s.font_size = FontSize::Large,
                 ("density", "compact") => s.compact = true,
@@ -141,23 +201,18 @@ impl Settings {
                 _ => (),
             }
         }
+        s.set_language(language);
         s
     }
     pub fn load() -> Self {
         let Ok(root) = directory() else {
-            return Self::default();
+            return Self::parse("");
         };
         if let Ok(data) = read_small(&root.join("settings.ini"), 16 * 1024) {
             return Self::parse(&data);
         }
         Self {
-            // Make first-run controls readable without optional CJK language packs.
-            #[cfg(windows)]
-            lang: match crate::ui::font() {
-                "Microsoft JhengHei UI" => Language::Hant,
-                "Microsoft YaHei UI" | "Noto Sans CJK SC" => Language::Hans,
-                _ => Language::English,
-            },
+            lang: Language::system(),
             keyboard_toolbar: read_small(&root.join("keyboard-toolbar"), 1).is_ok_and(|v| v == "1"),
             ..Self::default()
         }
@@ -175,7 +230,11 @@ impl Settings {
         };
         format!(
             "language={}\nfont_size={font}\ndensity={density}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nclear_playlist={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\nauto_restart={}\nzero_copy={}\ngpu_queue={}\n",
-            self.lang.code(),
+            if self.follow_system {
+                "system"
+            } else {
+                self.lang.code()
+            },
             if self.light { "light" } else { "dark" },
             self.keyboard_toolbar,
             self.resume,
@@ -362,9 +421,41 @@ mod tests {
     }
 
     #[test]
+    fn version_watermark_uses_numeric_components_and_ignores_rollback() {
+        assert_eq!(newer("1.4.10", "1.4.9"), Some(true));
+        assert_eq!(newer("1.4.2", "1.4.2\n"), Some(false));
+        assert_eq!(newer("1.4.2", "1.5.0"), Some(false));
+        for invalid in ["", "1.4", "invalid", "1.2.3.4"] {
+            assert_eq!(newer("1.4.2", invalid), None);
+        }
+    }
+
+    #[test]
+    fn text_scale_is_proportional_and_rounded_once() {
+        use FontSize::*;
+        assert_eq!([Small, Normal, Large].map(|f| f.adjust(21)), [17, 21, 27]);
+        for font in [Small, Normal, Large] {
+            for base in 14..=32 {
+                for limit in 14..=42 {
+                    let fit = font.fit(base, limit);
+                    assert!(fit <= base && font.adjust(fit) <= limit);
+                    assert!(fit == base || font.adjust(fit + 1) > limit);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn appearance_preserves_existing_defaults_and_all_choices() {
         let old = Settings::parse("language=en\ntheme=light");
         assert_eq!(old.lang, Language::English);
+        assert!(!old.follow_system);
+        for data in ["", "language=system", "language=unknown"] {
+            let auto = Settings::parse(data);
+            assert!(auto.follow_system);
+            assert_eq!(auto.lang, Language::system());
+            assert!(auto.encode().starts_with("language=system\n"));
+        }
         assert_eq!(old.font_size, FontSize::Normal);
         assert!(!old.compact);
         assert!(!old.auto_restart);
@@ -373,6 +464,7 @@ mod tests {
                 for compact in [false, true] {
                     let prefs = Settings {
                         lang,
+                        follow_system: false,
                         font_size,
                         compact,
                         ..Settings::default()
@@ -387,6 +479,7 @@ mod tests {
     fn round_trip_and_invalid_input() {
         let s = Settings {
             lang: Language::Japanese,
+            follow_system: false,
             font_size: FontSize::Large,
             compact: true,
             light: true,
@@ -405,7 +498,7 @@ mod tests {
         assert_eq!(Settings::parse(&s.encode()), s);
         assert_eq!(
             Settings::parse("jump=0\nvolume=255\nlanguage=bad\nfont_size=999\ndensity=bad"),
-            Settings::default()
+            Settings::parse("")
         );
     }
     #[test]

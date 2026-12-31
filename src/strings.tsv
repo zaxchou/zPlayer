@@ -1,7 +1,7 @@
 主页	首頁	Home	ホーム	홈	Inicio	Start	Accueil	Главная	Ana sayfa	Início	Головна	الرئيسية
 外观与播放	外觀與播放	Appearance & playback	表示と再生	화면 및 재생	Diseño y reproducción	Design und Wiedergabe	Affichage et lecture	Вид и воспроизведение	Görünüm ve oynatma	Aparência e reprodução	Вигляд і відтворення	المظهر والتشغيل
 媒体文件	媒體檔案	Media	メディア	미디어	Medios	Medien	Médias	Медиа	Medya	Mídia	Медіа	الوسائط
-配色文件	配色檔案	Skin folder	配色フォルダー	색상 폴더	Carpeta de temas	Designordner	Dossier thème	Папка тем	Tema klasörü	Pasta de temas	Тека тем	مجلد السمات
+配色目录	配色資料夾	Skin folder	配色フォルダー	색상 폴더	Carpeta de temas	Designordner	Dossier thème	Папка тем	Tema klasörü	Pasta de temas	Тека тем	مجلد السمات
 配色已刷新	配色已重新整理	Colors reloaded	配色を更新しました	색상을 새로 고쳤습니다	Colores actualizados	Farben neu geladen	Couleurs actualisées	Цвета обновлены	Renkler yenilendi	Cores atualizadas	Кольори оновлено	تم تحديث الألوان
 无法打开配色文件夹	無法開啟配色資料夾	Cannot open the skin folder	配色フォルダーを開けません	색상 폴더를 열 수 없습니다	No se puede abrir la carpeta de temas	Designordner lässt sich nicht öffnen	Impossible d’ouvrir le dossier du thème	Не удалось открыть папку тем	Tema klasörü açılamadı	Não foi possível abrir a pasta de temas	Не вдалося відкрити теку тем	تعذر فتح مجلد السمات
 无法读取配色文件	無法讀取配色檔案	Cannot read skin.ini	skin.ini を読み込めません	skin.ini를 읽을 수 없습니다	No se puede leer skin.ini	skin.ini nicht lesbar	Lecture de skin.ini impossible	Не удалось прочитать skin.ini	skin.ini okunamadı	Não foi possível ler skin.ini	Не вдалося прочитати skin.ini	تعذرت قراءة skin.ini
@@ -15,9 +15,7 @@
 D3D11 零拷贝	D3D11 零複製	D3D11 zero-copy	D3D11 ゼロコピー	D3D11 제로 카피	D3D11 sin copia	D3D11 Zero-Copy	D3D11 sans copie	D3D11 без копий	D3D11 sıfır kopya	D3D11 sem cópia	D3D11 без копій	D3D11 دون نسخ
 重启后生效，画面异常时请关闭零拷贝	重啟後生效，畫面異常時請關閉零複製	Restart to apply. Disable zero-copy if you see artifacts.	再起動で反映。映像が乱れる場合はゼロコピーをオフに	재시작 후 적용됩니다. 화면이 깨지면 제로 카피를 끄세요	Reinicia. Desactiva el modo sin copia si hay defectos.	Neustart nötig. Bei Bildfehlern Zero-Copy ausschalten.	Redémarrez. Désactivez le mode sans copie en cas de défauts.	Перезапустите. При помехах отключите режим без копий.	Yeniden başlatın. Sorun varsa sıfır kopyayı kapatın.	Reinicie. Desative o modo sem cópia se houver falhas.	Перезапустіть. За спотворень вимкніть режим без копій.	أعد التشغيل. عطّل وضع عدم النسخ عند ظهور عيوب
 自动下载更新	自動下載更新	Auto-download updates	更新を自動取得	업데이트 자동 다운로드	Descarga automática	Auto-Download	Téléchargement auto	Автозагрузка	Otomatik indir	Baixar atualizações	Автозавантаження	تنزيل التحديثات تلقائيًا
-安装新版  F5	安裝新版  F5	Install update  F5	更新を適用  F5	업데이트 설치  F5	Instalar  F5	Installieren  F5	Installer  F5	Установить  F5	Yükle  F5	Instalar  F5	Установити  F5	تثبيت التحديث  F5
-检查更新  F5	檢查更新  F5	Check for updates  F5	更新を確認  F5	업데이트 확인  F5	Buscar versión  F5	Updates suchen  F5	Vérifier  F5	Проверить  F5	Güncelleme ara  F5	Verificar  F5	Перевірити  F5	فحص التحديثات  F5
-正在检查或下载	正在檢查或下載	Checking / downloading	確認・取得中	확인 및 다운로드 중	Buscando o bajando	Prüfung / Download	Vérification…	Проверка…	Kontrol ediliyor	Verificando…	Перевірка…	جارٍ التحقق أو التنزيل
+检查更新	檢查更新	Check for updates	更新を確認	업데이트 확인	Buscar versión	Updates suchen	Vérifier	Проверить	Güncelleme ara	Verificar	Перевірити	فحص التحديثات
 更新失败	更新失敗	Update failed	更新失敗	업데이트 실패	Error al actualizar	Updatefehler	Échec de mise à jour	Сбой обновления	Güncelleme hatası	Falha ao atualizar	Збій оновлення	تعذر التحديث
 已是最新版	已是最新版	Up to date	最新版です	최신 버전	Al día	Aktuell	À jour	Нет обновлений	Güncel	Atualizado	Актуальна версія	محدّث
 新版已下载，按 F5 安装	新版已下載，按 F5 安裝	Update ready. Press F5 to install	更新を取得しました。F5 で適用	다운로드 완료. F5로 설치	Actualización lista. Pulsa F5 para instalar	Update bereit. Mit F5 installieren	Mise à jour prête. F5 pour installer	Обновление готово. Установка по F5	Güncelleme hazır. F5 ile yükleyin	Atualização pronta. F5 para instalar	Оновлення готове. F5 для встановлення	التحديث جاهز. اضغط F5 للتثبيت
@@ -42,20 +40,18 @@ D3D11 零拷贝	D3D11 零複製	D3D11 zero-copy	D3D11 ゼロコピー	D3D11 제�
 下一个	下一個	Next	次へ	다음	Siguiente	Weiter	Suivant	Вперёд	Sonraki	Próximo	Вперед	التالي
 打乱	隨機排序	Shuffle	シャッフル	섞기	Aleatorio	Zufall	Aléatoire	Случайно	Karıştır	Aleatório	Змішати	عشوائي
 列表循环	清單循環	Loop all	全曲反復	전체 반복	Repetir	Wiederholen	Répéter	Повтор	Döngü	Repetir	Повтор	تكرار الكل
-清除其他	清除其他	Keep current	他を削除	다른 항목 삭제	Solo este	Nur diesen	Garder un	Один файл	Tek öğe	Só atual	Лише цей	أبقِ الحالي
+仅保留当前项	僅保留目前項	Keep current	他を削除	다른 항목 삭제	Solo este	Nur diesen	Garder un	Один файл	Tek öğe	Só atual	Лише цей	أبقِ الحالي
 列表为空	清單為空	Your playlist is empty	リストは空です	재생 목록이 비어 있습니다	La lista está vacía	Die Liste ist leer	La liste est vide	Список пуст	Liste boş	A lista está vazia	Список порожній	القائمة فارغة
 拖入文件或点击添加	拖入檔案或點選新增	Drop video or music here or select Add	ファイルをドロップするか「追加」を選択	파일을 놓거나 추가를 누르세요	Suelta archivos o pulsa Añadir	Dateien ablegen oder Neu wählen	Déposez des fichiers ou choisissez Ajout	Перетащите файлы или нажмите «Ещё»	Dosya bırakın veya Ekle’yi seçin	Solte arquivos ou clique em Incluir	Перетягніть файли або натисніть «Ще»	أفلت الملفات أو اختر أضف
 已经是第一项	已是第一項	First item	最初の項目です	첫 항목입니다	Primer elemento	Erster Eintrag	Premier élément	Первый элемент	İlk öğe	Primeiro item	Перший елемент	أول عنصر
 已经是最后一项	已是最後一項	Last item	最後の項目です	마지막 항목입니다	Último elemento	Letzter Eintrag	Dernier élément	Последний элемент	Son öğe	Último item	Останній елемент	آخر عنصر
 播放	播放	Play	再生	재생	Reproducir	Abspielen	Lire	Играть	Oynat	Tocar	Грати	تشغيل
-快捷键	快捷鍵	Keys	キー	단축키	Teclas	Tasten	Touches	Клавиши	Tuşlar	Teclas	Клавіші	المفاتيح
+快捷键	快捷鍵	Shortcuts	キー	단축키	Teclas	Tasten	Touches	Клавиши	Tuşlar	Teclas	Клавіші	المفاتيح
 设置	設定	Settings	設定	설정	Ajustes	Optionen	Options	Опции	Ayarlar	Ajustes	Опції	الإعدادات
-设置  F4	設定  F4	Settings  F4	設定  F4	설정  F4	Ajustes  F4	Optionen  F4	Options  F4	Опции  F4	Ayarlar  F4	Ajustes  F4	Опції  F4	الإعدادات  F4
 关联格式	關聯格式	File types	関連付け	파일 연결	Formatos	Dateitypen	Formats	Форматы	Biçimler	Formatos	Формати	الصيغ
 打开文件	開啟檔案	Open file	開く	파일 열기	Abrir archivo	Datei öffnen	Ouvrir	Открыть	Dosya aç	Abrir arquivo	Відкрити	فتح ملف
 拖入视频或音乐	拖入影片或音樂	Drop video or music here	動画や音楽をドロップ	동영상이나 음악을 놓으세요	Suelta un vídeo o música	Video oder Musik ablegen	Déposez une vidéo ou un morceau	Перетащите видео или музыку	Video veya müzik bırakın	Solte um vídeo ou música	Перетягніть відео чи музику	أفلت فيديو أو موسيقى هنا
 无法播放此文件，请检查文件或尝试其他文件	無法播放這個檔案，請嘗試其他檔案	Cannot play this file. Try another file.	再生できません。別のファイルをお試しください	재생할 수 없습니다. 다른 파일을 시도하세요	No se puede reproducir. Prueba otro archivo.	Wiedergabe fehlgeschlagen. Andere Datei versuchen.	Lecture impossible. Essayez un autre fichier.	Ошибка воспроизведения. Попробуйте другой файл.	Oynatılamıyor. Başka dosya deneyin.	Não foi possível reproduzir. Tente outro arquivo.	Не вдалося відтворити. Спробуйте інший файл.	تعذر التشغيل. جرّب ملفًا آخر
-就绪	就緒	Ready	準備完了	준비	Listo	Bereit	Prêt	Готово	Hazır	Pronto	Готово	جاهز
 键盘快捷键	鍵盤快速鍵	Keyboard shortcuts	キーボード操作	키보드 단축키	Atajos de teclado	Tastenkürzel	Raccourcis	Горячие клавиши	Kısayollar	Atalhos	Гарячі клавіші	اختصارات المفاتيح
 播放 / 暂停	播放 / 暫停	Play / pause	再生と一時停止	재생 / 일시 정지	Reproducir / pausar	Start / Pause	Lecture / pause	Старт / пауза	Oynat / duraklat	Tocar / pausar	Пуск / пауза	تشغيل أو إيقاف
 前后跳转	前後跳轉	Seek	前後に移動	앞뒤 이동	Saltar	Springen	Avancer / reculer	Перемотка	Atla	Avançar / voltar	Перемотка	تقديم وترجيع
@@ -107,15 +103,15 @@ D3D11 零拷贝	D3D11 零複製	D3D11 zero-copy	D3D11 ゼロコピー	D3D11 제�
 主题	主題	Theme	テーマ	테마	Tema	Design	Thème	Тема	Tema	Tema	Тема	السمة
 浅色	淺色	Light	ライト	밝게	Claro	Hell	Clair	Светлая	Açık	Claro	Світла	فاتحة
 深色	深色	Dark	ダーク	어둡게	Oscuro	Dunkel	Sombre	Тёмная	Koyu	Escuro	Темна	داكنة
-跳转步长	跳轉間隔	Seek interval	移動間隔	이동 간격	Intervalo	Sprungweite	Intervalle	Шаг поиска	Atlama süresi	Intervalo	Крок пошуку	فترة القفز
+快进快退	快轉與倒轉	Seek interval	移動間隔	이동 간격	Intervalo	Sprungweite	Intervalle	Шаг поиска	Atlama süresi	Intervalo	Крок пошуку	فترة القفز
 记住播放位置	記住播放位置	Resume playback	続きから再生	이어서 재생	Reanudar	Fortsetzen	Reprendre	Продолжить	Devam et	Retomar	Продовжити	استئناف التشغيل
 记住音量	記住音量	Remember volume	音量を記憶	음량 기억	Recordar volumen	Lautstärke merken	Mémoriser le volume	Запомнить звук	Sesi hatırla	Lembrar volume	Запам’ятати звук	تذكّر مستوى الصوت
 退出时清空列表	結束時清空清單	Clear list on exit	終了時にリスト消去	종료 시 목록 지우기	Vaciar al salir	Beim Ende leeren	Vider en quittant	Очистка при выходе	Çıkışta temizle	Limpar ao sair	Очистити на виході	مسح القائمة عند الخروج
 退出时保存本地文件路径，下次启动恢复列表	結束時儲存本機檔案路徑，下次啟動還原清單	Local file paths will be saved to restore the list on launch	次回の復元用にローカルファイルのパスを保存します	다음 실행 시 목록을 복원하기 위해 로컬 경로를 저장합니다	Se guardarán las rutas para restaurar la lista al iniciar	Lokale Pfade werden zum Wiederherstellen gespeichert	Les chemins locaux seront gardés pour rétablir la liste	Пути к файлам сохранятся для восстановления списка	Listeyi geri yüklemek için yerel yollar kaydedilir	Os caminhos locais serão salvos para restaurar a lista	Локальні шляхи буде збережено для відновлення списку	ستُحفظ مسارات الملفات المحلية لاستعادة القائمة عند التشغيل
 无法清除上次列表	無法清除上次清單	Could not erase saved playlist	保存済みリストを消去できません	저장된 목록 삭제 실패	No se pudo borrar la lista guardada	Gespeicherte Liste nicht gelöscht	Impossible d’effacer la liste enregistrée	Не удалось удалить список	Kayıtlı liste silinemedi	Erro ao apagar lista salva	Не вдалося стерти збережений список	تعذر حذف القائمة المحفوظة
 无法保存播放列表	無法儲存播放清單	Could not save playlist	再生リストを保存できません	재생 목록을 저장하지 못했습니다	No se pudo guardar la lista	Liste konnte nicht gespeichert werden	Impossible d’enregistrer la liste	Не удалось сохранить список	Liste kaydedilemedi	Não foi possível salvar a lista	Не вдалося зберегти список	تعذر حفظ قائمة التشغيل
-单片循环	單片循環	Loop video	1 本リピート	한 곡 반복	Repetir uno	Titel wiederholen	Répéter le titre	Повтор файла	Tekrarla	Repetir um	Повтор файлу	تكرار الملف
-键盘隐藏工具栏	鍵盤隱藏工具列	Hide bar on keys	キーでバー非表示	키 입력 시 숨김	Ocultar con teclas	Bei Tasten aus	Masquer au clavier	Скрыть при вводе	Tuşla gizle	Ocultar ao teclar	Ховати при вводі	إخفاء عند الضغط
+循环播放当前项	循環播放目前項目	Repeat current	1 本リピート	한 곡 반복	Repetir uno	Titel wiederholen	Répéter le titre	Повтор файла	Tekrarla	Repetir um	Повтор файлу	تكرار الملف
+按键时隐藏工具栏	按鍵時隱藏工具列	Hide bar on keypress	キーでバー非表示	키 입력 시 숨김	Ocultar con teclas	Bei Tasten aus	Masquer au clavier	Скрыть при вводе	Tuşla gizle	Ocultar ao teclar	Ховати при вводі	إخفاء عند الضغط
 无法载入字幕	無法載入字幕	Cannot load subtitles	字幕を読み込めません	자막을 불러올 수 없습니다	No se pueden cargar los subtítulos	Untertitel nicht geladen	Chargement des sous-titres impossible	Ошибка загрузки субтитров	Altyazı yüklenemedi	Erro ao carregar legenda	Не вдалося завантажити субтитри	تعذر تحميل الترجمة
 无法打开文件	無法開啟檔案	Cannot open file	ファイルを開けません	파일을 열 수 없습니다	No se puede abrir el archivo	Datei nicht geöffnet	Impossible d’ouvrir le fichier	Ошибка открытия файла	Dosya açılamadı	Erro ao abrir arquivo	Не вдалося відкрити файл	تعذر فتح الملف
 无法打开文件。	無法開啟檔案。	Could not open file.	ファイルを開けませんでした。	파일을 열지 못했습니다.	No se pudo abrir el archivo.	Datei konnte nicht geöffnet werden.	Impossible d’ouvrir le fichier.	Не удалось открыть файл.	Dosya açılamadı.	Não foi possível abrir o arquivo.	Не вдалося відкрити файл.	تعذر فتح الملف.
@@ -152,16 +148,45 @@ zPlayer 将从视频和音乐播放器列表中移除。	zPlayer 將從影片與
 文件夹连播	資料夾連播	Add following	後続を追加	다음 파일 추가	Añadir siguientes	Rest hinzufügen	Ajouter la suite	Добавить остаток	Kalanları ekle	Incluir próximos	Додати наступні	إضافة ما يلي
 D3D11 硬解	D3D11 硬解	D3D11 decoding	D3D11 デコード	D3D11 디코딩	Decodificar D3D11	D3D11-Decoder	Décodage D3D11	Декодер D3D11	D3D11 çözme	Decodificar D3D11	Декодер D3D11	فك ترميز D3D11
 界面字号	介面字級	Text size	文字サイズ	글자 크기	Tamaño de texto	Schriftgröße	Taille du texte	Размер текста	Yazı boyutu	Tamanho do texto	Розмір тексту	حجم الخط
-小号	小	Small	小	작게	Pequeño	Klein	Petit	Малый	Küçük	Pequeno	Малий	صغير
-标准	標準	Normal	標準	보통	Normal	Normal	Normal	Средний	Normal	Normal	Середній	متوسط
-大号	大	Large	大	크게	Grande	Groß	Grand	Крупный	Büyük	Grande	Великий	كبير
 布局密度	版面密度	Density	表示密度	화면 밀도	Densidad	Abstände	Densité	Плотность	Yerleşim	Densidade	Щільність	كثافة العرض
 紧凑	緊湊	Compact	コンパクト	좁게	Compacta	Kompakt	Compact	Компактно	Sıkı	Compacta	Компактно	مضغوط
 舒适	舒適	Comfortable	ゆったり	넓게	Cómoda	Komfortabel	Confortable	Свободно	Rahat	Confortável	Вільно	مريح
-空闲时自动重启	閒置時自動重啟	Restart when idle	待機時に再起動	대기 시 재시작	Reiniciar al estar libre	Neustart im Leerlauf	Redémarrer au repos	Рестарт в простое	Boştayken başlat	Reiniciar se ocioso	Перезапуск у простої	إعادة التشغيل عند الخمول
+空闲时重启 zPlayer	閒置時重新啟動 zPlayer	Restart app when idle	待機時に再起動	대기 시 재시작	Reiniciar al estar libre	Neustart im Leerlauf	Redémarrer au repos	Рестарт в простое	Boştayken başlat	Reiniciar se ocioso	Перезапуск у простої	إعادة التشغيل عند الخمول
 检查中	正在檢查	Checking…	確認中	확인 중	Buscando…	Suche…	Vérification…	Проверка…	Denetleniyor…	Verificando…	Перевірка…	جارٍ البحث
 下载中	下載中	Downloading	ダウンロード中	다운로드 중	Descargando	Download	Téléchargement	Загрузка	İndiriliyor	Baixando	Завантаження	جارٍ التنزيل
 校验中	驗證中	Verifying…	検証中	검증 중	Verificando…	Prüfung…	Validation…	Проверка файла	Doğrulanıyor…	Validando…	Звірка файлу	جارٍ التحقق
 重启更新	重啟更新	Restart to update	再起動して更新	재시작해 업데이트	Reiniciar	Neu starten	Redémarrer	Перезапустить	Yeniden başlat	Reiniciar	Перезапустити	إعادة التشغيل للتحديث
 %s 秒后重启	%s 秒後重啟	Restart in %ss	%s秒後に再起動	%s초 후 재시작	Reinicio en %s s	Neustart in %s s	Redémarrage dans %s s	Рестарт через %s с	%s sn sonra başlat	Reinício em %s s	Рестарт за %s с	إعادة التشغيل خلال %s ث
 更新失败，重试	更新失敗，重試	Failed · Retry	失敗・再試行	실패 · 다시 시도	Error · Reintentar	Fehler · Erneut	Échec · Réessayer	Ошибка · Повтор	Hata · Tekrar	Falha · Repetir	Збій · Повторити	فشل · أعد المحاولة
+关于	關於	About	概要	정보	Acerca de	Info	À propos	О программе	Hakkında	Sobre	Про програму	حول
+关于与更新	關於與更新	About & updates	概要と更新	정보 및 업데이트	Acerca de y actualizaciones	Info und Updates	À propos et mises à jour	О программе и обновления	Hakkında ve güncellemeler	Sobre e atualizações	Про програму й оновлення	حول البرنامج والتحديثات
+更新日志	更新記錄	What's new	更新履歴	변경 사항	Novedades	Neuerungen	Nouveautés	Что нового	Yenilikler	Novidades	Що нового	ما الجديد
+已更新至	已更新至	Updated to	更新しました	업데이트 완료	Actualizado a	Aktualisiert auf	Mise à jour vers	Обновлено до	Güncellendi	Atualizado para	Оновлено до	تم التحديث إلى
+项目主页	專案首頁	Project home	プロジェクト	프로젝트 홈	Proyecto	Projektseite	Accueil du projet	Страница проекта	Proje sayfası	Página do projeto	Сторінка проєкту	صفحة المشروع
+版本发布	版本發佈	Releases	リリース	릴리스	Versiones	Versionen	Versions	Выпуски	Sürümler	Versões	Випуски	الإصدارات
+问题反馈	問題回報	Report an issue	問題を報告	문제 신고	Informar de un problema	Problem melden	Signaler un problème	Сообщить о проблеме	Sorun bildir	Relatar problema	Повідомити про проблему	الإبلاغ عن مشكلة
+知道了	知道了	Got it	閉じる	확인	Entendido	Verstanden	Compris	Понятно	Tamam	Entendi	Зрозуміло	حسنًا
+无法打开浏览器	無法開啟瀏覽器	Could not open the browser	ブラウザーを開けません	브라우저를 열 수 없습니다	No se pudo abrir el navegador	Browser konnte nicht geöffnet werden	Ouverture du navigateur impossible	Не удалось открыть браузер	Tarayıcı açılamadı	Não foi possível abrir o navegador	Не вдалося відкрити браузер	تعذر فتح المتصفح
+默认跟随系统语言。按 F4 选择语言和 80%、100% 或 130% 字号。	預設跟隨系統語言。按 F4 選擇語言及 80%、100% 或 130% 字級。	Follows your system language. Use F4 for language and 80%, 100% or 130% text.	初期設定はシステム言語です。F4 で言語と文字サイズを変更できます。	시스템 언어를 따릅니다. F4에서 언어와 글자 크기를 바꾸세요.	Usa el idioma del sistema. Cambia el idioma y el tamaño en F4.	Standard ist die Systemsprache. F4 ändert Sprache und Textgröße.	Langue du système par défaut. F4 règle la langue et la taille du texte.	По умолчанию язык системы. Нажмите F4 для выбора языка и размера текста.	Varsayılan sistem dilidir. Dil ve yazı boyutu için F4 tuşuna basın.	Usa o idioma do sistema. Altere o idioma e o tamanho do texto em F4.	Типово вибрано мову системи. F4 змінює мову й розмір тексту.	يتبع لغة النظام تلقائيًا. اضغط F4 لتغيير اللغة وحجم النص.
+舒适布局加大行距，紧凑布局收起侧栏文字，一屏显示更多文件。	舒適版面加大行距，緊湊版面收起側欄文字，一次顯示更多檔案。	Comfortable adds space. Compact folds the sidebar and fits more files.	ゆったりは行間を広げ、コンパクトはサイドバーを畳んで表示件数を増やします。	여유 모드는 간격을 넓히고, 밀집 모드는 사이드바를 접어 더 많이 표시합니다.	Más espacio entre filas o más archivos con la barra contraída.	Mehr Zeilenabstand oder mehr Dateien mit schmaler Seitenleiste.	Plus d’espace entre les lignes ou plus de fichiers avec le volet réduit.	Больше места между строками или больше файлов с узкой панелью.	Geniş satırlar veya dar kenar çubuğuyla daha fazla dosya.	Mais espaço entre linhas ou mais arquivos com a barra recolhida.	Більші відступи або більше файлів зі згорнутою панеллю.	باعد بين الصفوف أو اطوِ الشريط الجانبي لعرض ملفات أكثر.
+按 F12 重看更新日志、查看 GitHub 发布页或反馈问题。	按 F12 重看更新記錄、查看 GitHub 發佈頁或回報問題。	Press F12 for these notes, GitHub releases and issue reports.	F12 で更新履歴、GitHub のリリースや問題報告にアクセス。	F12로 변경 사항과 GitHub 릴리스를 보고 문제를 신고하세요.	F12 abre las novedades, las versiones de GitHub y los informes.	F12 öffnet Neuerungen, GitHub-Versionen und Fehlermeldungen.	F12 ouvre les nouveautés, versions GitHub et signalements.	F12 открывает список изменений, выпуски GitHub и отзывы.	F12 ile notları, GitHub sürümlerini ve sorunları açın.	Use F12 para ver novidades, versões no GitHub e relatar problemas.	F12 відкриває зміни, випуски GitHub і звіти про проблеми.	اضغط F12 لعرض التغييرات وإصدارات GitHub والإبلاغ عن مشكلة.
+跟随系统	跟隨系統	System	システムに従う	시스템 설정	Sistema	System	Système	Как в системе	Sistem	Sistema	За системою	لغة النظام
+刷新	重新整理	Reload	再読込	새로 고침	Recargar	Neu laden	Actualiser	Обновить	Yenile	Recarregar	Оновити	تحديث
+应用	應用程式	App	アプリ	앱	Aplicación	App	Application	Программа	Uygulama	Aplicativo	Застосунок	التطبيق
+切换页面	切換頁面	Switch tab	タブ切替	탭 전환	Cambiar pestaña	Tab wechseln	Changer d’onglet	Сменить вкладку	Sekme değiştir	Mudar de aba	Змінити вкладку	تبديل علامة التبويب
+列表上一页	清單上一頁	Previous list page	前のページ	목록 이전 페이지	Página anterior	Vorige Seite	Page précédente	Страница назад	Önceki sayfa	Página anterior	Попередня сторінка	الصفحة السابقة
+列表下一页	清單下一頁	Next list page	次のページ	목록 다음 페이지	Página siguiente	Nächste Seite	Page suivante	Страница вперёд	Sonraki sayfa	Próxima página	Наступна сторінка	الصفحة التالية
+关闭当前文件	關閉目前檔案	Close file	ファイルを閉じる	파일 닫기	Cerrar archivo	Datei schließen	Fermer le fichier	Закрыть файл	Dosyayı kapat	Fechar arquivo	Закрити файл	إغلاق الملف
+退出播放器	結束播放器	Quit player	プレーヤーを終了	플레이어 종료	Salir del reproductor	Player beenden	Quitter le lecteur	Выйти из плеера	Oynatıcıdan çık	Sair do player	Вийти з програвача	الخروج من المشغل
+设置快进快退秒数	設定快轉與倒轉秒數	Set seek interval	スキップ秒数を設定	탐색 간격 설정	Ajustar intervalo de salto	Sprungweite einstellen	Régler le saut en secondes	Задать шаг перемотки	Atlama süresini ayarla	Definir intervalo de salto	Задати крок перемотування	تعيين مدة التخطي
+暂停	暫停	Pause	一時停止	일시 정지	Pausar	Pause	Pause	Пауза	Duraklat	Pausar	Пауза	إيقاف مؤقت
+取消静音	取消靜音	Unmute	ミュート解除	음소거 해제	Activar sonido	Ton einschalten	Rétablir le son	Включить звук	Sesi aç	Ativar som	Увімкнути звук	إلغاء كتم الصوت
+显示已播时间	顯示已播放時間	Show elapsed time	経過時間を表示	경과 시간 표시	Mostrar tiempo transcurrido	Verstrichene Zeit anzeigen	Afficher le temps écoulé	Показать прошедшее время	Geçen süreyi göster	Mostrar tempo decorrido	Показати минулий час	عرض الوقت المنقضي
+显示剩余时间	顯示剩餘時間	Show remaining time	残り時間を表示	남은 시간 표시	Mostrar tiempo restante	Restzeit anzeigen	Afficher le temps restant	Показать оставшееся время	Kalan süreyi göster	Mostrar tempo restante	Показати залишок часу	عرض الوقت المتبقي
+快退	倒轉	Back	戻る	뒤로	Retroceder	Zurück	Reculer	Назад	Geri	Voltar	Назад	ترجيع
+快进	快轉	Forward	進む	앞으로	Avanzar	Vor	Avancer	Вперёд	İleri	Avançar	Вперед	تقديم
+上移	上移	Move up	上へ移動	위로 이동	Subir	Nach oben	Monter	Переместить вверх	Yukarı taşı	Mover para cima	Перемістити вгору	نقل لأعلى
+下移	下移	Move down	下へ移動	아래로 이동	Bajar	Nach unten	Descendre	Переместить вниз	Aşağı taşı	Mover para baixo	Перемістити вниз	نقل لأسفل
+从列表移除	從清單移除	Remove from list	リストから外す	목록에서 제거	Quitar de la lista	Aus Liste entfernen	Retirer de la liste	Убрать из списка	Listeden çıkar	Remover da lista	Вилучити зі списку	إزالة من القائمة
+只更改列表，原文件会保留	只更改清單，原始檔會保留	Only the playlist changes. Your files are kept.	リストのみ変更し、ファイルは残します	목록만 변경되며 파일은 유지됩니다	Solo cambia la lista. Se conservan los archivos.	Nur die Liste ändert sich. Dateien bleiben erhalten.	Seule la liste change. Vos fichiers sont conservés.	Меняется только список. Файлы сохраняются.	Yalnızca liste değişir. Dosyalar korunur.	Só a lista muda. Seus arquivos são mantidos.	Змінюється лише список. Файли залишаються.	تتغير القائمة فقط وتبقى ملفاتك
+更新就绪后，在首页倒计时 10 秒再重启 zPlayer	更新就緒後，在閒置首頁倒數 10 秒再重新啟動 zPlayer	To install updates, zPlayer restarts after 10 seconds on Home	更新の準備後、ホームで 10 秒待って zPlayer を再起動	업데이트 준비 후 홈에서 10초 대기 시 zPlayer 재시작	Tras la descarga, zPlayer se reinicia tras 10 s en Inicio sin actividad	Nach dem Download startet zPlayer nach 10 s Inaktivität auf der Startseite neu	Mise à jour prête, zPlayer redémarre après 10 s d’inactivité à l’accueil	После загрузки zPlayer перезапустится через 10 с простоя на главной	Güncelleme hazırsa zPlayer ana ekranda 10 sn bekleyip yeniden başlar	Com a atualização pronta, o zPlayer reinicia após 10 s de inatividade no Início	Коли оновлення готове, zPlayer перезапуститься після 10 с бездіяльності на головній	بعد تجهيز التحديث يُعاد تشغيل zPlayer بعد 10 ثوانٍ من الخمول في الرئيسية

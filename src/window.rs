@@ -89,6 +89,25 @@ pub mod desktop {
         rect(player_window())
     }
 
+    // mpv accepts "border" before its window thread has finished changing
+    // WS_CAPTION. Placing the outer rect too early loses one non-client area
+    // on entry and adds it on exit. Synchronize only the two mode transitions.
+    pub(super) fn wait_frame(framed: bool) {
+        let hwnd = player_window();
+        let until = std::time::Instant::now() + std::time::Duration::from_millis(150);
+        while !hwnd.is_null() && std::time::Instant::now() < until {
+            let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32;
+            if (style & WS_CAPTION == WS_CAPTION) == framed {
+                // Finish the pending SWP_FRAMECHANGED on the owner thread.
+                unsafe {
+                    SendMessageTimeoutW(hwnd, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 50, null_mut());
+                }
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+
     pub(super) fn shrink(aspect: f64) -> bool {
         let hwnd = player_window();
         if hwnd.is_null() {
@@ -201,6 +220,8 @@ impl Mini {
             m.cmd(&["set", "border", "no"])?;
             m.cmd(&["set", "ontop", "yes"])?;
             #[cfg(windows)]
+            desktop::wait_frame(false);
+            #[cfg(windows)]
             if !desktop::shrink((w / h).clamp(0.25, 4.)) {
                 return Err("Mini · resize failed".into());
             }
@@ -224,6 +245,8 @@ impl Mini {
     pub fn restore(&self, m: &Mpv) -> Result<(), String> {
         m.cmd(&["set", "ontop", if self.pinned { "yes" } else { "no" }])?;
         m.cmd(&["set", "border", if self.framed { "yes" } else { "no" }])?;
+        #[cfg(windows)]
+        desktop::wait_frame(self.framed);
         #[cfg(windows)]
         if !desktop::restore(self.bounds) {
             return Err("Mini · restore failed".into());

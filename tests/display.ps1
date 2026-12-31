@@ -32,6 +32,7 @@ public static class Viewport {
     }
     public static void Mini(IntPtr w) {
         Rect old = Bounds(w);
+        Console.WriteLine("Original {0}x{1}",old.right-old.left,old.bottom-old.top);
         int frame = GetWindowLongW(w,-16) & 0xc00000;
         int pin = GetWindowLongW(w,-20) & 8;
         Tap(w,119); // F8
@@ -42,9 +43,13 @@ public static class Viewport {
             (GetWindowLongW(w,-16) & 0xc00000) != 0 || small.right <= small.left ||
             small.bottom <= small.top || small.right-small.left >= old.right-old.left)
             throw new Exception("Expected a smaller frameless topmost video");
+        if (Math.Abs((small.right-small.left)*9.0/16-(small.bottom-small.top))>2)
+            throw new Exception("Mini client area does not match the video aspect");
         Tap(w,119);
         System.Threading.Thread.Sleep(1000);
         Rect back = Bounds(w);
+        Console.WriteLine("Restored {0}x{1} frame {2}->{3} pin {4}->{5}",back.right-back.left,
+            back.bottom-back.top, frame, GetWindowLongW(w,-16) & 0xc00000, pin, GetWindowLongW(w,-20) & 8);
         if ((GetWindowLongW(w,-16) & 0xc00000) != frame || (GetWindowLongW(w,-20) & 8) != pin ||
             Math.Abs((back.right-back.left)-(old.right-old.left)) > 3 ||
             Math.Abs((back.bottom-back.top)-(old.bottom-old.top)) > 3)

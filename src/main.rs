@@ -924,6 +924,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut dirty = true;
     let mut motion = false;
     let mut frame_due = hide;
+    let mut was_minimized = false;
     let mut entering = false;
     let mut starting_file = opts.file.is_some();
     // A direct open has no window yet. Let demux and decoder initialization
@@ -956,6 +957,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         // neither pointer samples nor progress redraws. Do not defer audio,
         // input, pending seeks, file changes or update deadlines.
         let minimized = m.controls.minimized;
+        if minimized && !was_minimized && interactive {
+            ui.discard_overlay(&m)?;
+        }
+        was_minimized = minimized;
         if minimized {
             dirty = false;
             motion = false;

@@ -1339,7 +1339,18 @@ impl Ui {
             || self.help
             || self.info
             || self.modal_open()
+            || (1..100).contains(&self.sub_pos)
             || !self.last.is_empty()
+    }
+
+    // Reuse the libass renderer on frequent hide/show. Drop it for
+    // exceptional overlays and on minimize, without a periodic GC timer.
+    pub fn discard_overlay(&mut self, m: &Mpv) -> Result<(), String> {
+        m.cmd(&["osd-overlay", "1", "none", ""])?;
+        self.last.clear();
+        self.targets.clear();
+        self.trim_hidden_overlay();
+        Ok(())
     }
 
     fn trim_hidden_overlay(&mut self) {
@@ -1347,6 +1358,9 @@ impl Ui {
         // release both oversized panel buffers once video is unobstructed.
         debug_assert!(self.last.is_empty());
         self.ass.clear();
+        if self.targets.capacity() > 64 {
+            self.targets = Vec::new();
+        }
         for buf in [&mut self.last, &mut self.ass] {
             if buf.capacity() > 32 * 1024 {
                 *buf = String::new();
@@ -1420,7 +1434,9 @@ impl Ui {
             m.cmd(&["set", "sub-pos", &sub_pos.to_string()])?;
             self.sub_pos = sub_pos;
         }
-        if (resized && !self.ass.is_empty()) || self.ass != self.last {
+        if self.ass.is_empty() && self.last.len() > 32 * 1024 {
+            self.discard_overlay(m)?;
+        } else if (resized && !self.ass.is_empty()) || self.ass != self.last {
             m.overlay(&mut self.ass, size)?;
             std::mem::swap(&mut self.ass, &mut self.last);
             if self.last.is_empty() {
@@ -1466,8 +1482,12 @@ mod tests {
             ..Default::default()
         };
         ui.last.reserve(131072);
+        ui.targets.reserve(256);
         ui.trim_hidden_overlay();
-        assert_eq!(ui.ass.capacity() + ui.last.capacity(), 0);
+        assert_eq!(
+            ui.ass.capacity() + ui.last.capacity() + ui.targets.capacity(),
+            0
+        );
         ui.ass.reserve(4096);
         let cap = ui.ass.capacity();
         ui.trim_hidden_overlay();

@@ -95,34 +95,52 @@ fn native_surface(decoder: &str, vo: &str, decoded: &str, output: &str) -> bool 
     (decoder, vo, decoded, output) == ("d3d11va", "gpu", "d3d11", "d3d11")
 }
 
+#[cfg(any(windows, test))]
+fn pipeline(decoder: &str, native: bool, direct: bool) -> &'static str {
+    match decoder {
+        "no" => "software",
+        "" => "unknown",
+        "d3d11va" if native && direct => "direct-request",
+        "d3d11va" if native => "native",
+        "d3d11va" => "converted",
+        name if name.ends_with("-copy") => "copy-back",
+        _ => "other",
+    }
+}
+
 #[cfg(windows)]
-pub fn surface(m: &Mpv, decoder: &str) -> &'static str {
-    if decoder == "d3d11va"
+pub fn path(m: &Mpv, decoder: &str) -> &'static str {
+    let native = decoder == "d3d11va"
         && native_surface(
             decoder,
             &m.get("current-vo"),
             &m.get("video-dec-params/pixelformat"),
             &m.get("video-out-params/pixelformat"),
-        )
-    {
-        "d3d11"
-    } else {
-        "other"
-    }
+        );
+    pipeline(
+        decoder,
+        native,
+        native && m.yes("options/d3d11va-zero-copy"),
+    )
 }
 
 // Diagnostics only. Plane format is the backing texture, e.g. nv12 or p010.
 // The GPU driver may still copy between resources internally.
 #[cfg(windows)]
 pub fn sample_path(m: &Mpv, decoder: &str, surface_key: &str, format_key: &str) {
-    let observed = surface(m, decoder);
+    let route = path(m, decoder);
+    let observed = if matches!(route, "direct-request" | "native") {
+        "d3d11"
+    } else {
+        "other"
+    };
     let plane = if observed == "d3d11" {
         m.get("video-out-params/hw-pixelformat")
     } else {
         String::new()
     };
     print!(
-        "{surface_key}={observed} {format_key}={} ",
+        "{surface_key}={observed} {surface_key}_path={route} {format_key}={} ",
         if plane.is_empty() { "unknown" } else { &plane }
     );
 }
@@ -258,6 +276,18 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn mapper_request_does_not_mask_fallback_or_conversion() {
+        assert_eq!(pipeline("d3d11va", true, true), "direct-request");
+        assert_eq!(pipeline("d3d11va", true, false), "native");
+        for flag in [true, false] {
+            assert_eq!(pipeline("d3d11va", false, flag), "converted");
+            assert_eq!(pipeline("d3d11va-copy", false, flag), "copy-back");
+            assert_eq!(pipeline("no", false, flag), "software");
+            assert_eq!(pipeline("", false, flag), "unknown");
+        }
+    }
+
     #[test]
     fn native_requires_both_ends_of_the_video_chain() {
         assert!(native_surface("d3d11va", "gpu", "d3d11", "d3d11"));

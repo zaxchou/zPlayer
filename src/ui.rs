@@ -911,13 +911,13 @@ impl Ui {
         let w = self.size.0;
         let hw = m.get("hwdec-current");
         #[cfg(windows)]
-        let hw = if hw == "d3d11va"
-            && m.yes("options/d3d11va-zero-copy")
-            && crate::playback::surface(m, &hw) == "d3d11"
-        {
-            "D3D11 ZC".to_string()
-        } else {
-            hw
+        let hw = match crate::playback::path(m, &hw) {
+            "direct-request" => "D3D11 ZC".to_string(),
+            "native" => "D3D11 GPU".to_string(),
+            "converted" => "D3D11 → VO".to_string(),
+            "copy-back" if hw == "d3d11va-copy" => "D3D11 CPU".to_string(),
+            "unknown" => "—".to_string(),
+            _ => hw,
         };
         let dpi = m.controls.display_scale;
         let window_label;

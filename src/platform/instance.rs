@@ -220,14 +220,17 @@ impl Inbox {
             Some(Self(hw))
         }
     }
-    pub fn wait(&self, m: &mut Mpv, timeout: f64) -> Event {
+    fn poll(&self, m: &mut Mpv) -> Event {
         unsafe {
             let mut msg = MSG::default();
             while PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) != 0 {
                 if msg.message == WM_QUIT {
                     return Event::Shutdown;
                 }
-                DispatchMessageW(&msg);
+                // The libmpv callback posts a thread message with no window.
+                if !msg.hwnd.is_null() {
+                    DispatchMessageW(&msg);
+                }
             }
             if let Some(path) = NEXT.with(|slot| slot.take()) {
                 let win = m.number("window-id") as usize as HWND;
@@ -239,16 +242,29 @@ impl Inbox {
                 }
                 return Event::Open(path);
             }
-            let event = m.wait(0.);
-            if matches!(event, Event::Idle) {
-                let ms = if timeout < 0. {
-                    INFINITE
-                } else {
-                    (timeout * 1000.).ceil() as u32
-                };
-                MsgWaitForMultipleObjectsEx(0, null(), ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-            }
-            event
+            m.wait(0.)
+        }
+    }
+
+    pub fn wait(&self, m: &mut Mpv, timeout: f64) -> Event {
+        let event = self.poll(m);
+        if !matches!(event, Event::Idle) || timeout == 0. {
+            return event;
+        }
+        let ms = if timeout < 0. {
+            INFINITE
+        } else {
+            (timeout * 1000.).ceil() as u32
+        };
+        let result =
+            unsafe { MsgWaitForMultipleObjectsEx(0, null(), ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE) };
+        // A wakeup signals work, not a timer tick. Drain the inbox and
+        // pick up the first mpv event before running UI scheduling again.
+        // Poll only once so a message storm cannot starve seek deadlines.
+        if result == WAIT_OBJECT_0 {
+            self.poll(m)
+        } else {
+            Event::Idle
         }
     }
 }

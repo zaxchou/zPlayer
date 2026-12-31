@@ -175,7 +175,7 @@ mv "$list" "$list.before-first-move"
 xdotool key ctrl+shift+s
 wait_for '#EXTM3U' "$list"
 printf '%s\n' '#EXTM3U' "$tmp/B 2.mp4" "$tmp/C 中文.mp4" "$tmp/A.mp4" | diff - "$list"
-test "$(grep -c 'Playing: ' "$log")" = 1
+test "$(grep -c 'playback restart complete' "$log")" = 1
 xdotool key Next
 wait_for "Playing: $tmp/C 中文.mp4"
 sleep .4
@@ -203,7 +203,9 @@ wait_for 'drag-and-drop=append'
 stop
 printf '%s\n' "$dir/Episode 2.mp4" "$dir/Episode 10.mp4" "$dir/Episode 12.flac" | diff - "$session"
 start directory --folder "$dir"
-wait_for "Playing: $dir/Episode 1.mp4"
+# mpv may omit the first "Playing" banner when opening before the second
+# append. start already required a playback restart. Check the actual request.
+wait_for "url=\"$dir/Episode 1.mp4\", flags=\"replace\""
 xdotool key Next
 wait_for "Playing: $dir/Episode 2.mp4"
 stop

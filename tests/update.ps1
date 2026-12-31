@@ -71,44 +71,52 @@ try {
     # Exercise a real x64 upgrade before publishing. Use the pinned archive
     # as data only and run the candidate after verifying the installed binary.
     if ($env:GITHUB_ACTIONS -eq 'true') {
-        $prior = Join-Path $work 'prior.zip'
-        $previous = Join-Path $work 'previous'
-        curl.exe -fsSL --retry 3 --max-time 90 -o $prior https://github.com/zaxchou/zPlayer/releases/download/v0.8.4/zPlayer-0.8.4-Windows-x64-portable.zip
-        if ($LASTEXITCODE -or (Get-FileHash $prior).Hash -ne '88f18d1e1a438c4c357782c3fbc5f1296d9f82bfa45a70788f6633bfcb761aa3') {
-            throw 'Invalid 0.8.4 baseline'
+        $baselines = [ordered]@{
+            '0.8.4' = '88f18d1e1a438c4c357782c3fbc5f1296d9f82bfa45a70788f6633bfcb761aa3'
+            '1.0.9' = 'cc26bd3314fafd186e9ebfdeca9e9cf254eb341bb4b7ee70508dcda47c727866'
         }
-        Expand-Archive -LiteralPath $prior -DestinationPath $previous
-        $dir = Join-Path $previous 'zPlayer'
-        $app = Join-Path $dir 'zPlayer.exe'
-        $oldVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($app).ProductVersion
-        $asset.browser_download_url = $item.Url
-        $upgrade = Select-Update $release $oldVersion
-        if ($oldVersion -ne '0.8.4' -or $upgrade.Version -ne $ver) { throw 'Upgrade not offered' }
-        $sentinel = Join-Path $dir 'local.m3u8'
-        [IO.File]::WriteAllText($sentinel, '#EXTM3U')
-        Install-Archive $archive $upgrade.Hash $dir $ver
-        if ([IO.File]::ReadAllText($sentinel) -ne '#EXTM3U') { throw 'User playlist modified' }
-        if ((Get-FileHash $app).Hash -ne (Get-FileHash target/release/zplayer.exe).Hash) { throw 'Upgrade mismatch' }
-        $info = New-Object System.Diagnostics.ProcessStartInfo
-        $info.FileName = $app
-        $info.WorkingDirectory = (Get-Location).Path
-        $info.UseShellExecute = $false
-        $info.RedirectStandardOutput = $true
-        $info.Arguments = '--probe --headless clips/avc-1920x1080.mp4'
-        $probe = [Diagnostics.Process]::Start($info)
-        try {
-            $read = $probe.StandardOutput.ReadToEndAsync()
-            if (!$probe.WaitForExit(45000)) {
-                $probe.Kill()
-                throw 'Playback after upgrade timed out'
+        foreach ($priorVersion in $baselines.Keys) {
+            if ([version]$priorVersion -ge [version]$ver) { continue }
+            $prior = Join-Path $work "$priorVersion.zip"
+            $previous = Join-Path $work $priorVersion
+            $url = "https://github.com/zaxchou/zPlayer/releases/download/v$priorVersion/zPlayer-$priorVersion-Windows-x64-portable.zip"
+            curl.exe -fsSL --retry 3 --max-time 90 -o $prior $url
+            if ($LASTEXITCODE -or (Get-FileHash $prior).Hash -ne $baselines[$priorVersion]) {
+                throw "Invalid $priorVersion baseline"
             }
-            $result = $read.Result
-            $code = $probe.ExitCode
-        } finally { $probe.Dispose() }
-        if ($code -ne 0 -or $result -notmatch 'video=1920x1080 ' -or $result -notmatch 'audio=aac') {
-            throw "Playback after upgrade failed: $result"
+            Expand-Archive -LiteralPath $prior -DestinationPath $previous
+            $dir = Join-Path $previous 'zPlayer'
+            $app = Join-Path $dir 'zPlayer.exe'
+            $oldVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($app).ProductVersion
+            $asset.browser_download_url = $item.Url
+            $upgrade = Select-Update $release $oldVersion
+            if ($oldVersion -ne $priorVersion -or $upgrade.Version -ne $ver) { throw 'Upgrade not offered' }
+            $sentinel = Join-Path $dir 'local.m3u8'
+            [IO.File]::WriteAllText($sentinel, '#EXTM3U')
+            Install-Archive $archive $upgrade.Hash $dir $ver
+            if ([IO.File]::ReadAllText($sentinel) -ne '#EXTM3U') { throw 'User playlist modified' }
+            if ((Get-FileHash $app).Hash -ne (Get-FileHash target/release/zplayer.exe).Hash) { throw 'Upgrade mismatch' }
+            $info = New-Object System.Diagnostics.ProcessStartInfo
+            $info.FileName = $app
+            $info.WorkingDirectory = (Get-Location).Path
+            $info.UseShellExecute = $false
+            $info.RedirectStandardOutput = $true
+            $info.Arguments = '--probe --headless clips/avc-1920x1080.mp4'
+            $probe = [Diagnostics.Process]::Start($info)
+            try {
+                $read = $probe.StandardOutput.ReadToEndAsync()
+                if (!$probe.WaitForExit(45000)) {
+                    $probe.Kill()
+                    throw 'Playback after upgrade timed out'
+                }
+                $result = $read.Result
+                $code = $probe.ExitCode
+            } finally { $probe.Dispose() }
+            if ($code -ne 0 -or $result -notmatch 'video=1920x1080 ' -or $result -notmatch 'audio=aac') {
+                throw "Playback after upgrade failed: $result"
+            }
+            Write-Host "Upgraded $oldVersion to $ver and verified playback and local playlist"
         }
-        Write-Host "Upgraded $oldVersion to $ver and verified playback and local playlist"
     }
     Write-Host 'Updater checks passed'
 } finally {

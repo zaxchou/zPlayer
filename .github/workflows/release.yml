@@ -36,6 +36,8 @@ jobs:
           if ($env:PREVIEW -eq 'false') {
             $latest = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            python .github/test-roadmap.py
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
             python .github/check-roadmap.py $env:VERSION $latest
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }

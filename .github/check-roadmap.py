@@ -12,9 +12,15 @@ def check(version, previous, roadmap):
     expected = "v" + ORDER[ORDER.index(version) - 1]
     if previous != expected:
         raise ValueError(f"Expected latest stable {expected}, found {previous}")
-    section = roadmap.partition(f"\n### {version}\n")[2].partition("\n##")[0]
-    if re.findall(r"^(\d+)\. \*\*[^*]+\*\*\s*\S.+$", section, re.M) != ["1", "2", "3"]:
-        raise ValueError(f"Missing or unordered review rounds for {version}")
+    required = ORDER[1:ORDER.index(version) + 1]
+    headings = re.findall(r"^### (\d+\.\d+\.\d+)$", roadmap, re.M)
+    if [v for v in headings if v in required] != required:
+        raise ValueError("Missing, repeated or reordered release records")
+    for item in required:
+        section = roadmap.partition(f"\n### {item}\n")[2].partition("\n##")[0]
+        rounds = re.findall(r"^(\d+)\. \*\*[^*\n]+\*\*[^\S\n]*\S.+$", section, re.M)
+        if rounds != ["1", "2", "3"]:
+            raise ValueError(f"Missing or unordered review rounds for {item}")
 
 
 if __name__ == "__main__":

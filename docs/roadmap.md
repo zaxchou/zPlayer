@@ -25,18 +25,18 @@
 
 每版按下表的顺序完成三轮改动和验证。发布工作流检查上一正式版、三轮记录和 Windows 升级，再构建各平台安装包。发布后核对下载、校验和、更新与多语言说明，完成后继续下一版。
 
-| 版本 | 第一轮 | 第二轮 | 第三轮 |
+| 正式版与下载 | 第一轮 | 第二轮 | 第三轮 |
 | --- | --- | --- | --- |
-| 1.0.1 | Fluent 页面边距与对齐 | 播放信息排版 | 跨主题交互与点击区域 |
-| 1.0.2 | 播放控制栏 | 时间轴与拖动 | 窄窗与键鼠交互 |
-| 1.0.3 | 列表操作 | 纯音乐播放 | 混合队列与恢复 |
-| 1.0.4 | Windows 硬解选择 | 显存与解码表面 | 回退和诊断 |
-| 1.0.5 | 首帧前工作 | 冷启动 I/O | 同机首帧复测 |
-| 1.0.6 | 4K 连续跳转 | 8K 长 GOP 定位 | 反向、落点与边界 |
-| 1.0.7 | CPU 唤醒 | 内存与缓存 | 体积与打包 |
-| 1.0.8 | 字幕 | 音轨 | 快捷键与反馈 |
-| 1.0.9 | 多屏切换 | 高 DPI 与布局 | 兼容性与稳定性 |
-| 1.1.0 | 全链路验收 | 同机性能横评 | 升级与发行审计 |
+| [1.0.1](https://github.com/zaxchou/zPlayer/releases/tag/v1.0.1) | Fluent 页面边距与对齐 | 播放信息排版 | 跨主题交互与点击区域 |
+| [1.0.2](https://github.com/zaxchou/zPlayer/releases/tag/v1.0.2) | 播放控制栏 | 时间轴与拖动 | 窄窗与键鼠交互 |
+| [1.0.3](https://github.com/zaxchou/zPlayer/releases/tag/v1.0.3) | 列表操作 | 纯音乐播放 | 混合队列与恢复 |
+| [1.0.4](https://github.com/zaxchou/zPlayer/releases/tag/v1.0.4) | Windows 硬解选择 | 显存与解码表面 | 回退和诊断 |
+| [1.0.5](https://github.com/zaxchou/zPlayer/releases/tag/v1.0.5) | 首帧前工作 | 冷启动 I/O | 同机首帧复测 |
+| [1.0.6](https://github.com/zaxchou/zPlayer/releases/tag/v1.0.6) | 4K 连续跳转 | 8K 长 GOP 定位 | 反向、落点与边界 |
+| [1.0.7](https://github.com/zaxchou/zPlayer/releases/tag/v1.0.7) | CPU 唤醒 | 内存与缓存 | 体积与打包 |
+| [1.0.8](https://github.com/zaxchou/zPlayer/releases/tag/v1.0.8) | 字幕 | 音轨 | 快捷键与反馈 |
+| [1.0.9](https://github.com/zaxchou/zPlayer/releases/tag/v1.0.9) | 多屏切换 | 高 DPI 与布局 | 兼容性与稳定性 |
+| [1.1.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.1.0) | 全链路验收 | 同机性能横评 | 升级与发行审计 |
 
 硬解、显存和多屏表现按实际设备注明验证范围。托管虚拟机软解、Wine 和模拟布局数据各自单列。已有测试背景见[性能记录](benchmark.md)。
 
@@ -102,17 +102,21 @@
 
 1. **全链路验收**　关闭或切换文件时先保存待定位的目标再清理状态。新增双进程测试，用不同目录同名文件建队列，连续跳转后退出，空启动确认不自动播放，再按空格续播。Linux 两次实测分别回到 10.100、10.067 秒，均与首次落点一致。纳入 Windows x64 成品检查。
 2. **同机性能横评**　Windows 两次发现缩放 CPU 时间增加，改为一次读取宽高后重跑。最终对比 1.0.0，缩放 CPU 时间降 23%，播放资源接近，4K/8K 单次精确定位增加约 5 至 23 毫秒，72 次落点误差均在 40 毫秒内。69 项单元测试通过。[三轮数据与方法](benchmark.md)。
+3. **升级与发行审计**　逐版复查前九版的三轮提交、稳定标签、工作流和 90 项 GitHub 文件摘要。发布检查验证历史各版的三轮顺序，漏版、重号、漏轮和错序反例测试通过。Windows 增加由 1.0.9 升级的检查，并保留 0.8.4 路径、播放、列表和回滚验证。
 
 ## 如何核验
 
 在仓库根目录运行以下命令。界面回归需要 Linux、libmpv、FFmpeg、Xvfb 和 xdotool。播放列表测试包含恢复后点击播放，并验证实际打开上次选中的文件。
 
 ```sh
+python3 .github/test-roadmap.py
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 cargo build --release --locked
 xvfb-run -a bash tests/smoke.sh
 xvfb-run -a bash tests/playlist.sh
 xvfb-run -a bash tests/panels.sh
+xvfb-run -a bash tests/music.sh
+xvfb-run -a bash tests/tracks.sh
 xvfb-run -a bash tests/resume.sh
 ```

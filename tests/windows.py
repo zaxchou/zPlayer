@@ -14,6 +14,11 @@ def check(exe, directory):
         result = subprocess.run([exe, '--probe', '--headless', video], check=True,
                                 capture_output=True, text=True, timeout=45)
         print(video.stem, result.stdout.strip(), flush=True)
+        stamps = dict(item.split('=', 1) for item in result.stdout.split() if '=' in item)
+        times = [float(stamps[key]) for key in ('library_ready_ms', 'engine_ready_ms',
+                 'preloaded_ms', 'file_loaded_ms', 'restart_ms')]
+        if any(not 0 <= x <= y for x, y in zip(times, times[1:])):
+            raise RuntimeError(f'Out of order startup milestones: {times}')
         if f'video={expected} ' not in result.stdout or 'audio=aac' not in result.stdout:
             raise RuntimeError(f'Unexpected streams in {video.name}')
     if os.environ.get('GITHUB_ACTIONS') != 'true':

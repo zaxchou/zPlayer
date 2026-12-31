@@ -113,8 +113,35 @@ impl Options {
     }
 }
 
-fn setup(o: &Options) -> Result<Mpv, String> {
-    let m = Mpv::new()?;
+// Capture milestones only for explicit diagnostics. Never print or perform
+// filesystem I/O before the first playback restart.
+#[derive(Default)]
+struct Startup {
+    library: Duration,
+    init: Duration,
+    demux: Duration,
+    loaded: Duration,
+}
+
+impl Startup {
+    fn report(&self) {
+        let ms = |t: Duration| t.as_secs_f64() * 1000.;
+        println!(
+            "library_ready_ms={:.2} engine_ready_ms={:.2} preloaded_ms={:.2} file_loaded_ms={:.2}",
+            ms(self.library),
+            ms(self.init),
+            ms(self.demux),
+            ms(self.loaded)
+        );
+    }
+}
+
+fn setup(o: &Options, start: Instant, trace: &mut Startup) -> Result<Mpv, String> {
+    let lib = mpv::library()?;
+    if o.probe {
+        trace.library = start.elapsed();
+    }
+    let m = Mpv::new(lib)?;
     playback::configure(&m, o)?;
     for (k, v) in [
         (c"config", c"no"),
@@ -185,6 +212,9 @@ fn setup(o: &Options) -> Result<Mpv, String> {
     let _ = m.option(c"window-dragging", c"no");
     let _ = m.option(c"drag-and-drop", c"replace");
     m.initialize()?;
+    if o.probe {
+        trace.init = start.elapsed();
+    }
     m.before_decode()?;
     if !o.probe && !o.measure {
         m.before_unload()?;
@@ -770,7 +800,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     }
     #[cfg(windows)]
     opts.resolve_windows(interactive && ui.prefs.zero_copy, platform::is_wine());
-    let mut m = setup(&opts)?;
+    let mut trace = Startup::default();
+    let mut m = setup(&opts, start, &mut trace)?;
     #[cfg(windows)]
     let inbox = if reuse {
         platform::instance::Inbox::open(&m)
@@ -1000,6 +1031,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 m.resume(id)?;
             }
             Event::Preloaded(id) => {
+                if opts.probe {
+                    trace.demux = start.elapsed();
+                }
                 if interactive && ui.prefs.resume {
                     let (id, position) = match initial_resume.take() {
                         Some((_, data, _)) if data.is_empty() => (None, None),
@@ -1036,6 +1070,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 append_tail(&m)?;
             }
             Event::Loaded => {
+                if opts.probe {
+                    trace.loaded = start.elapsed();
+                }
                 loaded = true;
                 if let Some(sub) = opts.sub.take() {
                     if let Err(e) = add_sub(&m, &sub) {
@@ -1054,6 +1091,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
             Event::Restart if opts.probe => {
                 let elapsed = start.elapsed().as_secs_f64() * 1000.;
+                trace.report();
                 if m.number("width") == 0. {
                     return Err("未检测到视频轨".into());
                 }

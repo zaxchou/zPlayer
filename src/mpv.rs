@@ -351,7 +351,7 @@ pub struct Mpv {
 }
 
 #[cfg(windows)]
-fn library() -> Result<Library, String> {
+pub fn library() -> Result<Library, String> {
     use windows_sys::Win32::System::LibraryLoader::{
         LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32,
     };
@@ -370,13 +370,12 @@ fn library() -> Result<Library, String> {
 }
 
 #[cfg(not(windows))]
-fn library() -> Result<Library, String> {
+pub fn library() -> Result<Library, String> {
     unsafe { Library::new("libmpv.so.2") }.map_err(|e| format!("请安装 libmpv2\n{e}"))
 }
 
 impl Mpv {
-    pub fn new() -> Result<Self, String> {
-        let lib = library()?;
+    pub fn new(lib: Library) -> Result<Self, String> {
         // SAFETY: typed symbols follow mpv/client.h. The library lives through destroy().
         unsafe {
             macro_rules! symbol {

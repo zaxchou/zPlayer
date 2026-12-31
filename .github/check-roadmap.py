@@ -1,9 +1,10 @@
-"""Protect the stable 1.0.1–1.1.0 series against missing rounds or releases."""
+"""Protect the stable 1.0.1–1.2.0 series against missing rounds or releases."""
 from pathlib import Path
 import re
 import sys
 
-ORDER = ["1.0.0", *(f"1.0.{i}" for i in range(1, 10)), "1.1.0"]
+ORDER = ["1.0.0", *(f"1.0.{i}" for i in range(1, 10)), "1.1.0",
+         *(f"1.1.{i}" for i in range(1, 10)), "1.2.0"]
 
 
 def check(version, previous, roadmap):

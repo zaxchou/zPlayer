@@ -22,11 +22,11 @@ roadmap = "\n" + "\n".join(records)
 previous = "v" + order[-2]
 for i, version in enumerate(order[1:]):
     check(version, "v" + order[i], roadmap)
-reject("v1.0.8", roadmap)
+reject("v" + order[-3], roadmap)
 reject(previous, roadmap.replace(records[2], records[2] * 2))
 reject(previous, roadmap.replace(records[5] + "\n" + records[6], records[6] + "\n" + records[5]))
 for record in records:
     reject(previous, roadmap.replace(record, ""))
     for i in range(1, 4):
         reject(previous, roadmap.replace(record, record.replace(f"{i}. **", "4. **")))
-print("Checked all ten versions, omissions, duplicates, round numbers and order")
+print("Checked release history, omissions, duplicates, round numbers and order")

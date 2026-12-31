@@ -4,8 +4,11 @@ use crate::playlist::display_name;
 
 pub struct Song {
     title: String,
+    title_size: i32,
     artist: String,
     format: String,
+    album: String,
+    duration: String,
     pub multiple: bool,
 }
 
@@ -16,23 +19,63 @@ impl Song {
             title = m.get("filename/no-ext");
         }
         let mut artist = m.get("metadata/by-key/artist");
+        let album = m.get("metadata/by-key/album");
         if artist.trim().is_empty() {
-            artist = m.get("metadata/by-key/album");
-        }
-        if artist.trim().is_empty() {
-            artist = clock(m.number("duration"));
+            artist = m.get("metadata/by-key/album_artist");
         }
         let mut song = Self::new(&title, &artist, &m.get("audio-codec-name"));
+        song.album = if album.trim().is_empty() || album.trim() == artist.trim() {
+            String::new()
+        } else {
+            display_name(album.trim())
+        };
+        song.duration = clock(m.number("duration"));
+        let hz = m.number("audio-params/samplerate");
+        if (8000. ..=768000.).contains(&hz) && (1..=5).contains(&song.format.len()) {
+            let _ = write!(song.format, "  ·  {} kHz", hz / 1000.);
+        }
         song.multiple = m.number("playlist-count") > 1.;
         song
     }
 
     fn new(title: &str, artist: &str, codec: &str) -> Self {
         let title = display_name(title.trim());
+        // The clock owns the last 90 units. Bound the title independently
+        // of the wider playlist rows, including unbroken wide glyphs.
+        let mut used = 0;
+        let mut end = title.len();
+        for (index, ch) in title.char_indices() {
+            used += if ch.is_ascii_lowercase() && !matches!(ch, 'm' | 'w') {
+                1
+            } else {
+                2
+            };
+            if used > 30 {
+                end = index;
+                break;
+            }
+        }
+        let title = if end < title.len() {
+            format!("{}…", &title[..end])
+        } else {
+            title
+        };
         let artist = display_name(artist.trim());
+        let width = title
+            .chars()
+            .map(|c| if c.is_ascii_lowercase() { 1 } else { 2 })
+            .sum::<usize>();
+        let title_size = if width > 30 {
+            19
+        } else if width > 28 {
+            22
+        } else {
+            26
+        };
         Self {
-            title: format!("{{\\b1}}{title}"),
-            artist: format!("{{\\b0}}{artist}"),
+            title: format!("{{\\b1}}{title}{{\\b0}}"),
+            artist,
+            title_size,
             format: codec
                 .chars()
                 .filter(char::is_ascii_alphanumeric)
@@ -40,6 +83,8 @@ impl Song {
                 .collect::<String>()
                 .to_ascii_uppercase(),
             multiple: false,
+            album: String::new(),
+            duration: String::new(),
         }
     }
 }
@@ -65,13 +110,24 @@ impl Ui {
         let disc = Rect(x + 22, y - 62, 124, 124);
         self.targets.push((disc, Action::Key("play")));
         let cx = x + 84;
-        self.circle(cx, y, 62, self.blend(Accent, Purple, 68));
-        self.circle(cx, y, 51, self.blend(Accent, Purple, 44));
-        self.circle(cx, y, 40, Accent);
+        // Static vector artwork. No audio callbacks, bitmap or waveform timer.
+        self.panel(disc, 16, self.blend(Canvas, Accent, 12), 0);
+        for (i, half) in [6, 14, 24, 20, 32, 43, 36, 26, 37, 19, 30, 16, 7]
+            .into_iter()
+            .enumerate()
+        {
+            let x = cx - 50 + i as i32 * 8;
+            self.panel(
+                Rect(x, y - half, 5, 2 * half),
+                2,
+                self.blend(Accent, Purple, i as u32 * 8),
+                0,
+            );
+        }
         self.circle(
             cx,
             y,
-            27,
+            26,
             if disc.has(self.mouse) {
                 Selected
             } else {
@@ -96,15 +152,28 @@ impl Ui {
         // Move strings out temporarily so the painter can reuse the cached
         // metadata without an allocation or libmpv call on pointer motion.
         if let Some(song) = self.song.take() {
-            let size = if song.title.chars().count() > 33 {
-                20
+            let both = !song.album.is_empty() && !song.artist.is_empty();
+            let details = if song.album.is_empty() {
+                &song.artist
             } else {
-                25
+                &song.album
             };
-            self.left(left, y - 2, size, Text, &song.title);
-            self.left(left, y + 39, 20, Muted, &song.artist);
+            let title_y = if both { y - 8 } else { y - 2 };
+            self.left(left, title_y, song.title_size, Text, &song.title);
+            if both {
+                self.left(left, y + 22, 20, Text, &song.artist);
+            }
+            self.left(
+                left,
+                y + if both { 49 } else { 37 },
+                if both { 18 } else { 20 },
+                Muted,
+                details,
+            );
+            self.label(x + 562, title_y, 18, Muted, &song.duration);
+
             if !song.format.is_empty() {
-                let width = (song.format.len() as i32 * 10 + 22).clamp(66, 160);
+                let width = (song.format.len() as i32 * 8 + 14).clamp(66, 160);
                 let badge = Rect(
                     x + if song.multiple { 464 } else { 552 } - width,
                     y - 60,
@@ -146,6 +215,30 @@ impl Ui {
 mod tests {
     use super::*;
 
+    #[test]
+    fn music_card_has_no_repaint_loop_and_uses_cached_details() {
+        assert!(
+            Song::new(&"樂".repeat(32), "Artist", "flac")
+                .title
+                .contains('…')
+        );
+        let mut song = Song::new("Title", "Artist", "flac");
+        song.album = "Album".into();
+        song.duration = "04:11".into();
+        let mut ui = Ui {
+            size: (1100, 680),
+            song: Some(song),
+            ..Default::default()
+        };
+        ui.music(false);
+        for text in ["Title", "Artist", "Album", "04:11", "FLAC"] {
+            assert!(ui.ass.contains(text));
+        }
+        let first = std::mem::take(&mut ui.ass);
+        ui.targets.clear();
+        ui.music(false);
+        assert_eq!(ui.ass, first);
+    }
     #[test]
     fn music_view_bounds_untrusted_tags_and_respects_overlays() {
         let mut ui = Ui {

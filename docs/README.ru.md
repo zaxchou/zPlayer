@@ -1,12 +1,12 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.2 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Первый кадр примерно через 0,2 с в виртуальной машине Windows (1080p, медиана шести запусков после прогрева)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **Быстрый, лёгкий, красивый.** Плеер для Windows на Rust. Тестовый ролик запустился за **0,2 с**. Установщик x64 занимает около **13 МБ**. На выбор светлая и тёмная темы. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Перематывайте одной рукой. Удерживайте ← или → для просмотра и отпустите для точного перехода. F3 включает автоскрытие панели, чтобы она не закрывала субтитры.
 
-[Стабильная версия 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[История версий](../CHANGELOG.md)　·　[Методика](benchmarks/1.4.3.md)　·　[Сообщить об ошибке](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Стабильная версия 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[История версий](../CHANGELOG.md)　·　[Управление воспроизведением](brand/earthrise.png)　·　[Методика](benchmarks/1.4.3.md)　·　[Сообщить об ошибке](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　**Русский**　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)

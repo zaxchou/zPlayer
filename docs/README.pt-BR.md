@@ -1,12 +1,12 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.2 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Primeiro quadro em cerca de 0,2 s em uma máquina virtual Windows (1080p, mediana de seis testes após aquecimento)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **Rápido, leve e bonito.** Um reprodutor para Windows feito em Rust. O vídeo de teste começou em **0,2 s**. Instalador x64 de cerca de **13 MB** e temas claro e escuro. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Avance ou volte com uma mão. Segure ← ou → para visualizar e solte para ir ao ponto exato. F3 oculta a barra automaticamente e deixa as legendas visíveis.
 
-[Baixar versão estável 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Histórico](../CHANGELOG.md)　·　[Metodologia](benchmarks/1.4.3.md)　·　[Relatar problema](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Baixar versão estável 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Histórico](../CHANGELOG.md)　·　[Controles de reprodução](brand/earthrise.png)　·　[Metodologia](benchmarks/1.4.3.md)　·　[Relatar problema](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　**Português (Brasil)**　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)

@@ -1,12 +1,12 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.2 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Erstes Bild nach etwa 0,2 s in einer Windows-VM (1080p, Median aus sechs Messungen nach dem Aufwärmen)](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **Schnell, schlank und schön.** Ein Windows-Videoplayer in Rust. Das Testvideo startete in **0,2 s**. Der x64-Installer ist rund **13 MB** klein. Helles und dunkles Design zur Wahl. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Mit einer Hand spulen. Für die Vorschau ← oder → gedrückt halten, zum genauen Springen loslassen. F3 blendet die Leiste automatisch aus und hält Untertitel frei.
 
-[Stabile Version 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Messverfahren](benchmarks/1.4.3.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Stabile Version 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Wiedergabesteuerung](brand/earthrise.png)　·　[Messverfahren](benchmarks/1.4.3.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　**Deutsch**　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)

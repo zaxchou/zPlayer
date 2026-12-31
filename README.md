@@ -1,20 +1,19 @@
 <div align="center">
 
-[![zPlayer · 快、小、美 · 测试视频约 0.2 秒看到画面 · Windows 安装包约 13 MB · 明暗双主题](docs/brand/cover-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · 从启动到看到画面约 0.2 秒（Windows 虚拟机，1080p，预热后 6 次测试的中位数）](docs/brand/cover-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer · 用 Rust 和 libmpv 打造的开源影音播放器**
+**zPlayer 是一款用 Rust 和 libmpv 打造的开源影音播放器，支持 Windows 和 Linux。**
 
 **[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 
-| 快 · 约 0.2 秒看到画面 | 小 · 安装包约 13 MB | 美 · 现代简约的双主题 |
-| :---: | :---: | :---: |
-| 打开同一段无音轨视频，zPlayer 用了 0.18 秒，VLC 用了 0.51 秒，PotPlayer 用了 1.23 秒。 | Windows 安装包约为 PotPlayer 的四分之一，已包含解码库。 | [浅色](docs/brand/prefs-light.png)与[深色](docs/brand/queue-dark.png)一键切换。 |
+**想再听一遍刚才那句台词？** 轻按 ← 回退，按住 ← 或 → 连续预览，松手就能精确定位。<br>
+单手快进快退时，工具栏默认收起，不挡字幕。移动鼠标就能唤回[播放控件](docs/brand/earthrise.png)。
 
-**单手快进快退，工具栏不挡字幕。** 点按 ← 或 → 跳一步，按住连续预览，松开精确定位。移动鼠标就能唤回工具栏。
+Windows x64 安装包只有 **13.1 MB**，自带解码库。支持[浅色](docs/brand/prefs-light.png)和[深色](docs/brand/queue-dark.png)主题、双字幕、倍速播放和断点续播。
 
-<sub>zPlayer 1.4.3 · Windows x64 虚拟机 · 1080p 视频。预热后各测 6 次取中位数，首次启动和不同电脑的结果会有差异。</sub>
+<sub>海报数据来自 zPlayer 1.4.3 的 Windows 虚拟机测试。1080p 视频预热后各测 6 次，无音轨和带音轨的中位数分别为 184 和 211 毫秒。首次打开可能更慢。</sub>
 
-[下载正式版 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/1.4.3.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[播放器横评](#windows-播放器横评)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/1.4.3.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 **简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
 [Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)

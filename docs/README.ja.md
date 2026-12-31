@@ -1,12 +1,12 @@
 <div align="center">
 
-[![zPlayer · Windows · 0.2 s · 13 MB · Light & dark](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
+[![zPlayer · Windows 仮想マシンで起動から最初の映像表示まで約 0.2 秒（1080p、ウォームアップ後 6 回の中央値）](brand/cover.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
 **速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.2 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 片手で ← または → を長押ししてプレビューし、離すと正確に移動します。F3 で操作バーを自動的に隠せば、字幕が見えます。
 
-[安定版をダウンロード 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[測定方法](benchmarks/1.4.3.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[安定版をダウンロード 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[再生コントロール](brand/earthrise.png)　·　[測定方法](benchmarks/1.4.3.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　**日本語**　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)

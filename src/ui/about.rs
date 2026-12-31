@@ -114,10 +114,8 @@ impl Ui {
             "notes" => self.show_about(Page::Notes),
             "dismiss-about" if page == Page::Notes => self.open_about(),
             "dismiss-about" => self.close_about(),
-            "project" | "issues" | "releases" => {
-                if !crate::platform::project_page(action) {
-                    crate::toast(m, self.prefs.lang.tr("无法打开浏览器"));
-                }
+            "project" | "issues" | "releases" if !crate::platform::project_page(action) => {
+                crate::toast(m, self.prefs.lang.tr("无法打开浏览器"));
             }
             #[cfg(windows)]
             "update" if key == "click" && self.pressed_before_ready && self.updater.ready() => (),

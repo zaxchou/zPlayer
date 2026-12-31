@@ -46,7 +46,7 @@ for (const name of files) {
   const style = ['play', 'pause', 'video_clip'].includes(name) ? 'filled' : 'regular';
   const file = '@fluentui/svg-icons/icons/' + name + '_24_' + style + '.svg';
   const path = drawing(fs.readFileSync(require.resolve(file), 'utf8'));
-  if (["desktop_checkmark", "link_off", "error_circle"].includes(name)) output.push("#[cfg(windows)]");
+  if (["desktop_checkmark", "link_off"].includes(name)) output.push("#[cfg(windows)]");
   output.push('pub(super) const ' + name.toUpperCase() + ': &str = "' + path + '";');
 }
 fs.writeFileSync(__dirname + '/../src/ui/icons.rs', output.join('\n') + '\n');

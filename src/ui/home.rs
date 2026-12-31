@@ -114,7 +114,13 @@ impl Ui {
                 }
                 self.left(68, cy, 23, color, name);
                 if !shortcut.is_empty() {
-                    self.label(RAIL - 32, cy, 17, Muted, shortcut);
+                    self.panel(
+                        Rect(RAIL - 50, cy - 12, 32, 24),
+                        6,
+                        self.blend(Canvas, Surface, 76),
+                        0,
+                    );
+                    self.label(RAIL - 34, cy, 17, Muted, shortcut);
                 }
             } else if r.has(self.mouse) {
                 status = name;
@@ -211,8 +217,8 @@ impl Ui {
             if cell.has(self.mouse) {
                 self.panel(cell.inset(2), 9, Hover, 0);
             }
-            let small = cell.2 < 254;
-            let pad = if small { 12 } else { 16 };
+            let small = cell.2 < 234;
+            let pad = if cell.2 < 254 { 12 } else { 16 };
             let left = cell.0 + pad;
             let right = cell.0 + cell.2 - pad;
             if !small {
@@ -286,6 +292,31 @@ impl Ui {
         self.icon(x + 1, y + 8, color, icons::PLAY);
     }
 
+    // Reuse the small vector paths of the window mark. Keep the symmetric
+    // audio channels inside a 304 x 96 box independently of display scale.
+    fn media_mark(&mut self, x: i32, y: i32, hovered: bool) {
+        for (i, height) in [8, 16, 30, 18, 42, 66, 40, 24, 52, 34, 16, 8]
+            .into_iter()
+            .enumerate()
+        {
+            let offset = 146 - i as i32 * 8;
+            for (dir, paint) in [(-1, Purple), (1, Folder)] {
+                self.panel(
+                    Rect(x + dir * offset - 2, y - height / 2, 4, height),
+                    2,
+                    self.blend(Surface, paint, if hovered { 46 } else { 23 }),
+                    0,
+                );
+            }
+        }
+        let (left, top) = (x - 48, y - 48);
+        for line in include_str!("../../assets/brand.ass").lines() {
+            if let Some((_, path)) = line.split_once(r"\pos(23,18)") {
+                let _ = writeln!(self.ass, r"{{\an7\pos({left},{top})\fscx300\fscy300{path}");
+            }
+        }
+    }
+
     pub(super) fn home(&mut self) {
         let (w, h) = self.size;
         let wide = self.wide_home();
@@ -340,15 +371,19 @@ impl Ui {
             let mid = panel.1 + panel.3 / 2;
             let spacious = panel.3 >= 336 && !self.failure;
             let icon_y = mid - if spacious { 78 } else { 59 };
-            let illustration = Rect(x - 64, icon_y - 48, 128, 96);
-            let open = Rect(x - 112, mid + if spacious { 66 } else { 49 }, 224, 46);
+            let illustration = Rect(x - 152, icon_y - 48, 304, 96);
+            let open = Rect(x - 118, mid + if spacious { 66 } else { 49 }, 236, 48);
             let hovered = open.has(self.mouse) || illustration.has(self.mouse);
             let fill = if hovered {
                 self.blend(Accent, Text, 12)
             } else {
                 Accent
             };
-            self.film_frame(x, icon_y, if hovered { fill } else { Folder });
+            if self.failure {
+                self.draw_icon(x, icon_y, Warning, icons::ERROR_CIRCLE, 2);
+            } else {
+                self.media_mark(x, icon_y, hovered);
+            }
             self.targets.push((illustration, Action::Key("open")));
             if self.failure {
                 self.label(
@@ -367,11 +402,17 @@ impl Ui {
             }
             self.targets.push((open, Action::Key("open")));
             let cy = open.1 + open.3 / 2;
-            self.panel(open, 9, fill, 0);
-            self.icon(x - 83, cy, OnAccent, icons::FOLDER_OPEN);
-            self.label(x - 18, cy, 23, OnAccent, "打开文件");
-            self.panel(Rect(x + 30, cy - 12, 68, 24), 5, OnAccent, 218);
-            self.label(x + 64, cy, 18, OnAccent, "Ctrl + O");
+            self.panel(
+                Rect(open.0, open.1 + 3, open.2, open.3),
+                11,
+                self.blend(Surface, Accent, 18),
+                0,
+            );
+            self.panel(open, 11, fill, 0);
+            self.icon(x - 88, cy, OnAccent, icons::FOLDER_OPEN);
+            self.label(x - 24, cy, 23, OnAccent, "打开文件");
+            self.panel(Rect(x + 31, cy - 13, 72, 26), 6, OnAccent, 218);
+            self.label(x + 67, cy, 18, OnAccent, "Ctrl + O");
             if settings_height > 0 {
                 self.quick_settings(Rect(left, bottom + 14, width, settings_height), stacked);
             }

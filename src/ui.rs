@@ -1978,7 +1978,7 @@ mod tests {
                         assert!(x + width <= a || a + c <= x || y + height <= b || b + d <= y);
                     }
                 }
-                assert_eq!(opens, 2);
+                assert_eq!(opens, 1); // The hero and button form one continuous target.
             }
         }
     }

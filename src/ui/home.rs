@@ -292,21 +292,28 @@ impl Ui {
         self.icon(x + 1, y + 8, color, icons::PLAY);
     }
 
+    // One continuous target covers the mark, instructions and button.
+    // Leave the surrounding whitespace free for window dragging.
+    fn open_zone(x: i32, icon_y: i32, open: Rect) -> Rect {
+        Rect(x - 174, icon_y - 48, 348, open.1 + open.3 - icon_y + 48)
+    }
+
     // Reuse the small vector paths of the window mark. Keep the symmetric
     // audio channels inside a 304 x 96 box independently of display scale.
     fn media_mark(&mut self, x: i32, y: i32) {
-        for (i, height) in [8, 16, 30, 18, 42, 66, 40, 24, 52, 34, 16, 8]
+        for (i, height) in [6, 10, 20, 14, 28, 48, 32, 68, 44, 24, 36, 14]
             .into_iter()
             .enumerate()
         {
             let offset = 146 - i as i32 * 8;
             let phase = i32::from(self.home_hover);
             let height = height + phase * [0, 1, 2, 1][i % 4] * 2;
+            let strength = 12 + 3 * i as u32 + u32::from(self.home_hover) * 6;
             for (dir, paint) in [(-1, Purple), (1, Folder)] {
                 self.panel(
                     Rect(x + dir * offset - 2, y - height / 2, 4, height),
                     2,
-                    self.blend(Surface, paint, 23 + u32::from(self.home_hover) * 6),
+                    self.blend(Surface, paint, strength),
                     0,
                 );
             }
@@ -393,9 +400,9 @@ impl Ui {
             let mid = panel.1 + panel.3 / 2;
             let spacious = panel.3 >= 336 && !self.failure;
             let icon_y = mid - if spacious { 78 } else { 59 };
-            let illustration = Rect(x - 152, icon_y - 48, 304, 96);
             let open = Rect(x - 118, mid + if spacious { 66 } else { 49 }, 236, 48);
-            let hovered = open.has(self.mouse) || illustration.has(self.mouse);
+            let zone = Self::open_zone(x, icon_y, open);
+            let hovered = zone.has(self.mouse);
             self.home_feedback(hovered, crate::platform::animations);
             let fill = self.blend(Accent, Text, 3 * u32::from(self.home_hover));
             if self.failure {
@@ -403,7 +410,7 @@ impl Ui {
             } else {
                 self.media_mark(x, icon_y);
             }
-            self.targets.push((illustration, Action::Key("open")));
+            self.targets.push((zone, Action::Key("open")));
             if self.failure {
                 self.label(
                     x,
@@ -419,19 +426,18 @@ impl Ui {
                     self.label(x, icon_y + 112, 21, Muted, "拖入多个文件可创建播放列表");
                 }
             }
-            self.targets.push((open, Action::Key("open")));
             let cy = open.1 + open.3 / 2;
             self.panel(
-                Rect(open.0, open.1 + 3, open.2, open.3),
+                Rect(open.0, open.1 + 2, open.2, open.3),
                 11,
-                self.blend(Surface, Accent, 18),
+                self.blend(Surface, Accent, 26),
                 0,
             );
             self.panel(open, 11, fill, 0);
             self.icon(x - 88, cy, OnAccent, icons::FOLDER_OPEN);
             self.label(x - 24, cy, 23, OnAccent, "打开文件");
-            self.panel(Rect(x + 31, cy - 13, 72, 26), 6, OnAccent, 218);
-            self.label(x + 67, cy, 18, OnAccent, "Ctrl + O");
+            self.panel(Rect(x + 33, cy - 14, 72, 28), 7, OnAccent, 210);
+            self.label(x + 69, cy, 18, OnAccent, "Ctrl + O");
             if settings_height > 0 {
                 self.quick_settings(Rect(left, bottom + 14, width, settings_height), stacked);
             }
@@ -458,6 +464,33 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn home_instructions_and_button_form_one_target() {
+        for size in [
+            (660, 464),
+            (660, 900),
+            (870, 520),
+            (1280, 720),
+            (2048, 1080),
+        ] {
+            let mut ui = Ui {
+                idle: true,
+                size,
+                ..Default::default()
+            };
+            ui.home();
+            let mut targets = ui
+                .targets
+                .iter()
+                .filter(|(_, key)| matches!(key, Action::Key("open")));
+            let &(r, _) = targets.next().unwrap();
+            assert!(targets.next().is_none());
+            let x = ui.page_center();
+            assert!(r.has((x, r.1 + 126)) && r.has((x + 117, r.1 + r.3 - 1)));
+            assert!(!r.has((x - 190, r.1 + 64)) && r.1 >= 76 && r.1 + r.3 < size.1 - 46);
+        }
+    }
 
     #[test]
     fn hover_finishes_without_a_background_timer() {

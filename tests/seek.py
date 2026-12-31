@@ -9,8 +9,6 @@ import sys
 import tempfile
 import time
 
-import psutil
-
 
 def x(*args):
     return sp.check_output(['xdotool', *args], text=True).strip()
@@ -32,6 +30,7 @@ def stamp(line):
 
 
 def measure(player, video, target, folder, out, delay_ms):
+    import psutil
     log = folder / 'mpv.log'
     log.write_text('')
     env = dict(os.environ, XDG_CONFIG_HOME=str(folder), ZPLAYER_LOG=str(log))

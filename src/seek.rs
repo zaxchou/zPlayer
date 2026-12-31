@@ -85,6 +85,8 @@ pub struct Seeks {
     // Last step in a burst, distinct from the last decoder submission.
     last_step: Option<Instant>,
     previous_gap: Duration,
+    // Learn only from recent multi-step taps, never from key auto-repeat.
+    burst_window: Duration,
     last: Option<Instant>,
     preview: Option<Instant>,
     pub due: Option<Instant>,
@@ -167,11 +169,23 @@ impl Seeks {
         if fresh {
             self.previous_gap = Duration::ZERO;
             self.awaiting = true;
+            let window = if self.software_uhd
+                && !self.burst_window.is_zero()
+                && cadence.is_some_and(|gap| gap < Duration::from_secs(8))
+            {
+                self.burst_window
+            } else if self.defer_first {
+                // Let a 75 ms tap pair coalesce before decoding a full 8K GOP.
+                Duration::from_millis(88)
+            } else {
+                Duration::ZERO
+            };
+            self.burst_window = Duration::ZERO;
             self.last = Some(now);
-            if self.defer_first {
+            if !window.is_zero() {
                 // Coalesce the initial key pair before starting a long GOP.
                 // Native decoding and small streams still seek immediately.
-                self.due = Some(now + Duration::from_millis(42));
+                self.due = Some(now + window);
                 return None;
             }
             return Some(Mode::Exact);
@@ -195,12 +209,12 @@ impl Seeks {
             // For a short software burst we have not submitted anything yet.
             // A preview would only block the definitive seek. Longer holds
             // still receive feedback, including when the first GOP is slow.
-            // Slow manual taps on software 8K often end just as a 230 ms
-            // preview would start decoding. Keep the shorter cadence for
-            // fast taps and held keys, but skip that competing first preview.
+            // For deliberate 8K taps one early keyframe is cheap compared
+            // to seconds of decoding without visual feedback. Start it on
+            // the second tap, never just before the end of a short burst.
             let slow_taps =
                 self.defer_first && !self.held && cadence.is_some_and(|gap| gap > QUIET);
-            let interval = if slow_taps { cooldown } else { UHD_PREVIEW };
+            let interval = if slow_taps { QUIET } else { UHD_PREVIEW };
             let sustained =
                 !self.defer_first || self.held || self.last.is_some_and(|at| now >= at + interval);
             ready
@@ -224,7 +238,12 @@ impl Seeks {
             } else {
                 gap
             };
-            (budget + Duration::from_millis(18)).clamp(QUIET, Duration::from_millis(110))
+            let quiet =
+                (budget + Duration::from_millis(18)).clamp(QUIET, Duration::from_millis(110));
+            if !self.held && gap <= Duration::from_millis(110) {
+                self.burst_window = self.burst_window.max(quiet);
+            }
+            quiet
         } else {
             QUIET
         };
@@ -546,9 +565,12 @@ mod tests {
         let mut s = Seeks::default();
         s.configure(7680. * 4320., || true);
         assert_eq!(s.push(t, 3, 90., || 1.), None);
-        assert!(s.finish(at(42)));
+        assert_eq!(s.due, Some(at(88)));
         for ms in [75, 150, 151, 225, 300] {
-            assert_eq!(s.push(at(ms), 3, 90., || panic!()), None);
+            assert_eq!(
+                s.push(at(ms), 3, 90., || panic!()),
+                (ms == 75).then_some(Mode::Preview)
+            );
             assert!(s.due.unwrap() >= at(ms + 90));
             assert!(s.due.unwrap() <= at(ms + 110));
         }
@@ -570,7 +592,7 @@ mod tests {
             s.clear();
             assert_eq!(s.drag_interval(), UHD_PREVIEW);
             assert_eq!(s.push(t, 3, 60., || 1.), None);
-            assert_eq!(s.due, Some(t + Duration::from_millis(42)));
+            assert_eq!(s.due, Some(t + Duration::from_millis(88)));
             assert_eq!(
                 s.push(t + Duration::from_millis(30), 3, 60., || panic!()),
                 None
@@ -581,6 +603,32 @@ mod tests {
         }
     }
 
+    #[test]
+    fn reverse_burst_learns_the_previous_cadence_only_for_software_uhd() {
+        for sw in [true, false] {
+            let t = Instant::now();
+            let at = |ms| t + Duration::from_millis(ms);
+            let mut s = Seeks::default();
+            s.configure(3840. * 2160., || sw);
+            assert_eq!(s.push(t, 3, 60., || 0.), Some(Mode::Exact));
+            s.push(at(75), 3, 60., || panic!());
+            assert!(s.finish(at(185)));
+            s.restarted(|| 6.);
+            let first = s.push(at(650), -3, 60., || 6.);
+            if sw {
+                assert_eq!(first, None);
+                assert_eq!(s.due, Some(at(743)));
+                // A keyframe on the second 4K tap avoids a long wait for feedback.
+                assert_eq!(s.push(at(725), -3, 60., || panic!()), Some(Mode::Preview));
+                assert!(s.finish(at(820)));
+                assert_eq!(s.target, 0.);
+                s.restarted(|| 0.);
+                assert_eq!(s.push(at(9000), 3, 60., || 0.), Some(Mode::Exact));
+            } else {
+                assert_eq!(first, Some(Mode::Exact));
+            }
+        }
+    }
     #[test]
     fn software_4k_taps_are_immediate_and_previews_leave_room_for_the_final_seek() {
         let mut s = Seeks::default();

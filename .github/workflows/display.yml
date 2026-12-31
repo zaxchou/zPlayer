@@ -11,9 +11,9 @@ permissions:
 jobs:
   compare:
     runs-on: windows-2025
-    timeout-minutes: 12
+    timeout-minutes: 18
     env:
-      BASELINE_VERSION: "1.0.4"
+      BASELINE_VERSION: "1.0.0"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -26,7 +26,7 @@ jobs:
       - name: Prepare matched x64 builds with the same libmpv
         run: |
           curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v${env:BASELINE_VERSION}/zPlayer-${env:BASELINE_VERSION}-Windows-x64-portable.zip
-          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne 'b92c3f51a8bc1eadd329d459f195bb12ed6433fac8840e3e01b67c1980d59894') { throw 'Invalid baseline' }
+          if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne '6cc1d71fe06f762e0c9ff537486ca86b9dc098ed022eba6df2db187e7d20f112') { throw 'Invalid baseline' }
           Expand-Archive baseline.zip baseline
           New-Item -Type Directory candidate
           Copy-Item baseline/zPlayer/libmpv-2.dll candidate

@@ -77,6 +77,8 @@ impl Ui {
         {
             return Ok(());
         }
+        let postpone =
+            action == "cancel" && matches!(self.dialog.as_ref().unwrap().prompt, Prompt::Install);
         self.dialog = None;
         self.targets.clear();
         use crate::platform::associations;
@@ -89,11 +91,12 @@ impl Ui {
             "unregister" => associations::unregister().map(|()| {
                 crate::toast(m, self.prefs.lang.tr("已移除关联"));
             }),
-            "install" => {
-                // The standalone installer may need to report a failure after
-                // this process has exited. Pass the current skin, not a file path.
-                let colors = [Surface, Text, Muted, Accent, OnAccent].map(|slot| self.rgb(slot));
-                self.updater.install(self.prefs.lang, colors)
+            "install" => self.start_install(),
+            "cancel" => {
+                if postpone {
+                    self.updater.defer();
+                }
+                return Ok(());
             }
             _ => return Ok(()),
         };
@@ -187,15 +190,16 @@ impl Ui {
             if hot { Text } else { Muted },
             icons::DISMISS,
         );
-        self.left(
+        self.fit_left(
             x + 26,
             y + if lines[1].is_empty() { 105 } else { 91 },
             21,
             Text,
             lines[0],
+            452,
         );
         if !lines[1].is_empty() {
-            self.left(x + 26, y + 121, 20, Muted, lines[1]);
+            self.fit_left(x + 26, y + 121, 20, Muted, lines[1], 452);
         }
         let footer = self.blend(Surface, Canvas, 70);
         self.panel(Rect(x + 1, y + 151, 502, 68), 15, footer, 0);
@@ -262,7 +266,7 @@ impl Ui {
             if action == "review" {
                 self.left(x + 26, y + 185, 21, fg, label);
             } else {
-                self.label(r.0 + width / 2, y + 185, 21, fg, label);
+                self.fit_label(r.0 + width / 2, y + 185, 21, fg, label, width - 14);
             }
         }
         self.dialog = Some(dialog);
@@ -303,7 +307,6 @@ fn wrap(reason: &str) -> [String; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::Language::*;
 
     #[test]
     fn confirm_requires_a_deliberate_choice() {
@@ -345,7 +348,7 @@ mod tests {
         let mut ui = Ui::default();
         for (w, h) in [(640., 360.), (1080., 1920.), (1280., 720.), (3840., 2160.)] {
             for scale in [1., 1.25, 1.5, 2., 2.5] {
-                for lang in [Hans, Hant, English] {
+                for lang in Language::ALL {
                     ui.prefs.lang = lang;
                     for light in [true, false] {
                         ui.prefs.light = light;

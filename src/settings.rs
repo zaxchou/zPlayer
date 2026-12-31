@@ -57,23 +57,38 @@ pub(crate) fn write(path: &Path, data: &str) -> io::Result<()> {
     Err(io::ErrorKind::AlreadyExists.into())
 }
 
+pub use crate::i18n::Language;
+
 #[derive(Default, Debug, Clone, Copy, PartialEq)]
-pub enum Language {
+pub enum FontSize {
+    Small,
     #[default]
-    Hans,
-    Hant,
-    English,
+    Normal,
+    Large,
+}
+
+impl FontSize {
+    pub fn adjust(self, size: i32) -> i32 {
+        match self {
+            Self::Small => size - 2,
+            Self::Normal => size,
+            Self::Large => size + 2,
+        }
+    }
 }
 
 #[derive(Debug, PartialEq)]
 pub struct Settings {
     pub lang: Language,
+    pub font_size: FontSize,
+    pub compact: bool,
     pub light: bool,
     pub keyboard_toolbar: bool,
     pub resume: bool,
     pub repeat: bool,
     pub clear_playlist: bool,
     pub auto_update: bool,
+    pub auto_restart: bool,
     pub gpu_queue: u8,
     pub zero_copy: bool,
     pub remember_volume: bool,
@@ -84,12 +99,15 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             lang: Language::Hans,
+            font_size: FontSize::Normal,
+            compact: false,
             light: false,
             keyboard_toolbar: false,
             resume: true,
             repeat: false,
             clear_playlist: true,
             auto_update: true,
+            auto_restart: false,
             gpu_queue: 0,
             zero_copy: false,
             remember_volume: true,
@@ -103,8 +121,10 @@ impl Settings {
         let mut s = Self::default();
         for (key, v) in data.lines().filter_map(|l| l.split_once('=')) {
             match (key, v) {
-                ("language", "en") => s.lang = Language::English,
-                ("language", "zh-TW") => s.lang = Language::Hant,
+                ("language", code) => s.lang = Language::parse(code).unwrap_or_default(),
+                ("font_size", "small") => s.font_size = FontSize::Small,
+                ("font_size", "large") => s.font_size = FontSize::Large,
+                ("density", "compact") => s.compact = true,
                 ("theme", "light") => s.light = true,
                 ("keyboard_toolbar", "true") => s.keyboard_toolbar = true,
                 ("resume", "false") => s.resume = false,
@@ -112,6 +132,7 @@ impl Settings {
                 ("gpu_queue", "2") => s.gpu_queue = 2,
                 ("zero_copy", "true") => s.zero_copy = true,
                 ("auto_update", "false") => s.auto_update = false,
+                ("auto_restart", "true") => s.auto_restart = true,
                 ("clear_playlist", "false") => s.clear_playlist = false,
                 ("repeat", "true") => s.repeat = true,
                 ("remember_volume", "false") => s.remember_volume = false,
@@ -142,14 +163,19 @@ impl Settings {
         }
     }
     fn encode(&self) -> String {
-        let lang = match self.lang {
-            Language::Hans => "zh-CN",
-            Language::Hant => "zh-TW",
-            Language::English => "en",
+        let font = match self.font_size {
+            FontSize::Small => "small",
+            FontSize::Normal => "normal",
+            FontSize::Large => "large",
+        };
+        let density = if self.compact {
+            "compact"
+        } else {
+            "comfortable"
         };
         format!(
-            "language={}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nclear_playlist={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\nzero_copy={}\ngpu_queue={}\n",
-            lang,
+            "language={}\nfont_size={font}\ndensity={density}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nclear_playlist={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\nauto_restart={}\nzero_copy={}\ngpu_queue={}\n",
+            self.lang.code(),
             if self.light { "light" } else { "dark" },
             self.keyboard_toolbar,
             self.resume,
@@ -159,6 +185,7 @@ impl Settings {
             self.volume,
             self.jump,
             self.auto_update,
+            self.auto_restart,
             self.zero_copy,
             self.gpu_queue
         )
@@ -335,9 +362,33 @@ mod tests {
     }
 
     #[test]
+    fn appearance_preserves_existing_defaults_and_all_choices() {
+        let old = Settings::parse("language=en\ntheme=light");
+        assert_eq!(old.lang, Language::English);
+        assert_eq!(old.font_size, FontSize::Normal);
+        assert!(!old.compact);
+        assert!(!old.auto_restart);
+        for lang in Language::ALL {
+            for font_size in [FontSize::Small, FontSize::Normal, FontSize::Large] {
+                for compact in [false, true] {
+                    let prefs = Settings {
+                        lang,
+                        font_size,
+                        compact,
+                        ..Settings::default()
+                    };
+                    assert_eq!(Settings::parse(&prefs.encode()), prefs);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn round_trip_and_invalid_input() {
         let s = Settings {
-            lang: Language::English,
+            lang: Language::Japanese,
+            font_size: FontSize::Large,
+            compact: true,
             light: true,
             resume: false,
             volume: 42,
@@ -345,6 +396,7 @@ mod tests {
             repeat: true,
             clear_playlist: false,
             auto_update: false,
+            auto_restart: true,
             gpu_queue: 2,
             zero_copy: true,
             keyboard_toolbar: true,
@@ -352,7 +404,7 @@ mod tests {
         };
         assert_eq!(Settings::parse(&s.encode()), s);
         assert_eq!(
-            Settings::parse("jump=0\nvolume=255\nlanguage=bad"),
+            Settings::parse("jump=0\nvolume=255\nlanguage=bad\nfont_size=999\ndensity=bad"),
             Settings::default()
         );
     }

@@ -1,6 +1,7 @@
 //! A single ASS overlay. Painting registers hit targets at the same coordinates.
 mod home;
 mod icons;
+mod language;
 mod music;
 pub use music::Song;
 #[cfg(windows)]
@@ -9,7 +10,10 @@ mod prompt;
 pub use prompt::Prompt;
 mod queue;
 mod skin;
+#[cfg(windows)]
+mod updates;
 use crate::mpv::Mpv;
+use crate::settings::Language;
 use skin::Paint::{self, *};
 use std::cell::OnceCell;
 use std::fmt::Write;
@@ -44,6 +48,7 @@ pub enum Menu {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action<'a> {
     Key(&'a str),
+    Language(crate::settings::Language),
     Seek(f64),
     Speed(f64),
     Item(usize, crate::playlist::Edit),
@@ -119,8 +124,12 @@ struct Layout {
     tools: [Rect; 6],
 }
 impl Layout {
-    fn new((w, h): (i32, i32)) -> Self {
-        let compact = w < 1000;
+    fn new(size: (i32, i32)) -> Self {
+        Self::with_density(size, false)
+    }
+
+    fn with_density((w, h): (i32, i32), dense: bool) -> Self {
+        let compact = dense || w < 1000;
         let row = h - 52;
         let widths = if compact {
             [44, 44, 44, 44, 76, 44]
@@ -223,11 +232,14 @@ pub struct Ui {
     skin: OnceCell<skin::Skin>,
     pub prefs: crate::settings::Settings,
     pub settings: bool,
+    pub language_focus: Option<crate::settings::Language>,
     pub setting_focus: Option<&'static str>,
     #[cfg(windows)]
     pub gpu_settings: bool,
     #[cfg(windows)]
     pub updater: crate::update::Updater,
+    #[cfg(windows)]
+    pub pressed_before_ready: bool,
     pub idle: bool,
     home_hover: u8,
     pub home_animating: bool,
@@ -506,11 +518,102 @@ impl Ui {
     fn left(&mut self, x: i32, y: i32, size: i32, color: Paint, text: &str) {
         self.left_content(x, y, size, color, self.prefs.lang.tr(text));
     }
+
+    // Reserve the neighbouring switch or shortcut even when translated
+    // text is long. Apply this only to fixed-width controls.
+    fn fit_left(&mut self, x: i32, y: i32, size: i32, color: Paint, key: &str, width: i32) {
+        let text = self.prefs.lang.tr(key);
+        self.left_content(x, y, self.fit_size(size, text, width), color, text);
+    }
+
+    fn fit_size(&self, size: i32, text: &str, width: i32) -> i32 {
+        let units: i32 = text
+            .chars()
+            .map(|c| match c {
+                'i' | 'l' | ' ' | '.' | 'I' => 3,
+                'm' | 'w' | 'M' | 'W' => 8,
+                '\u{0400}'..='\u{052F}' => 6,
+                '\u{2E80}'..='\u{FFFF}' => {
+                    if cfg!(windows) && !font().starts_with("Noto ") {
+                        9
+                    } else {
+                        7
+                    }
+                }
+                'a'..='z' => 4,
+                _ => 5,
+            })
+            .sum();
+        let limit = width * 10 / units.max(1);
+        size.min(limit.max(14) - self.prefs.font_size.adjust(0))
+    }
+
+    fn fit_label(&mut self, x: i32, y: i32, size: i32, color: Paint, key: &str, width: i32) {
+        let size = self.fit_size(size, self.prefs.lang.tr(key), width);
+        self.label(x, y, size, color, key);
+    }
+
+    // Status messages use mpv's OSD, separate from the ASS controls and subtitles.
+    pub(crate) fn sync_osd_text(&self, m: &Mpv) {
+        let _ = m.cmd(&["set", "osd-font", Self::text_font(self.prefs.lang)]);
+        let _ = m.cmd(&[
+            "set",
+            "osd-font-size",
+            &self.prefs.font_size.adjust(26).to_string(),
+        ]);
+    }
+
+    // Choose the script of each endonym independently of the active UI.
+    // Probe optional Windows language packs only once, never per frame.
+    fn text_font(lang: Language) -> &'static str {
+        use Language::*;
+        #[cfg(windows)]
+        {
+            use std::sync::OnceLock;
+            static FAMILIES: [OnceLock<&str>; Language::ALL.len()] =
+                [const { OnceLock::new() }; Language::ALL.len()];
+            if lang == Hans {
+                return font();
+            }
+            FAMILIES[lang as usize].get_or_init(|| {
+                let root = std::path::PathBuf::from(std::env::var_os("WINDIR").unwrap_or_default())
+                    .join("Fonts");
+                let (file, family) = match lang {
+                    Hant => ("msjh.ttc", "Microsoft JhengHei UI"),
+                    Japanese => ("YuGothM.ttc", "Yu Gothic UI"),
+                    Korean => ("malgun.ttf", "Malgun Gothic"),
+                    Arabic => ("arial.ttf", "Arial"),
+                    _ => ("segoeui.ttf", "Segoe UI"),
+                };
+                if root.join(file).is_file() {
+                    family
+                } else if !matches!(lang, Hant | Japanese | Korean)
+                    && root.join("DejaVuSans.ttf").is_file()
+                {
+                    "DejaVu Sans"
+                } else {
+                    font()
+                }
+            })
+        }
+        #[cfg(not(windows))]
+        match lang {
+            Hant => "Noto Sans CJK TC",
+            Japanese => "Noto Sans CJK JP",
+            Korean => "Noto Sans CJK KR",
+            Arabic | Ukrainian | Russian | Turkish => "DejaVu Sans",
+            _ => font(),
+        }
+    }
     // Sanitized filenames and tags are content, even when a title happens
     // to match the translation key of a button.
     fn left_content(&mut self, x: i32, y: i32, size: i32, color: Paint, text: &str) {
+        self.left_in(x, y, size, color, text, self.prefs.lang);
+    }
+    fn left_in(&mut self, x: i32, y: i32, size: i32, color: Paint, text: &str, lang: Language) {
         let color = self.color(color);
-        let family = font();
+        let size = self.prefs.font_size.adjust(size);
+        let family = Self::text_font(lang);
         let _ = writeln!(
             self.ass,
             r"{{\an4\pos({x},{y})\fn{family}\fs{size}\bord0\shad0\1c&H{color:06X}&\q2}}{text}"
@@ -519,7 +622,8 @@ impl Ui {
     fn label(&mut self, x: i32, y: i32, size: i32, color: Paint, text: &str) {
         let color = self.color(color);
         let text = self.prefs.lang.tr(text);
-        let family = font();
+        let size = self.prefs.font_size.adjust(size);
+        let family = Self::text_font(self.prefs.lang);
         let _ = writeln!(
             self.ass,
             r"{{\an5\pos({x},{y})\fn{family}\fs{size}\bord0\shad0\1c&H{color:06X}&\q2}}{text}"
@@ -530,12 +634,13 @@ impl Ui {
         if r.has(self.mouse) || selected {
             self.panel(r, 8, if selected { Selected } else { Hover }, 0)
         }
-        self.label(
+        self.fit_label(
             r.0 + r.2 / 2,
             r.1 + r.3 / 2,
             23,
             if selected { Accent } else { Text },
             text,
+            r.2 - 12,
         );
     }
     fn surface(&mut self, r: Rect, radius: i32) {
@@ -585,8 +690,16 @@ impl Ui {
         let x = self.page_center();
         let width = self.page_width();
         let half = width / 2;
-        let pitch = ((self.size.1 - if self.idle { 242 } else { 136 }) / 8)
-            .clamp(27, if self.idle { 54 } else { 43 });
+        let pitch = ((self.size.1 - if self.idle { 242 } else { 136 }) / 8).clamp(
+            27,
+            if self.prefs.compact {
+                35
+            } else if self.idle {
+                54
+            } else {
+                43
+            },
+        );
         let height = 120 + pitch * 8;
         let top = self.page_top(height);
         let panel = Rect(x - half, top, width, height);
@@ -650,7 +763,7 @@ impl Ui {
             let offset = half - 144;
             let y = top + 62 + pitch / 2 + (i as i32 % 8) * pitch;
             let key_height = (pitch - 5).min(27);
-            self.left(x, y, 21, Text, name);
+            self.fit_left(x, y, 21, Text, name, offset - 9);
             let mut cap = |offset, width, text: &str, size| {
                 self.panel(
                     Rect(x + offset, y - key_height / 2, width, key_height),
@@ -697,11 +810,14 @@ impl Ui {
             return &["zero-copy", "gpu-auto", "gpu-latency", "gpu-lean"];
         }
         &[
-            "hans",
-            "hant",
-            "en",
+            "language",
             "dark",
             "light",
+            "text-small",
+            "text-normal",
+            "text-large",
+            "compact",
+            "comfortable",
             "s3",
             "s5",
             "s10",
@@ -715,6 +831,8 @@ impl Ui {
             "clear-playlist",
             #[cfg(windows)]
             "auto-update",
+            #[cfg(windows)]
+            "auto-restart",
             #[cfg(windows)]
             "update",
             "edit-skin",
@@ -774,18 +892,19 @@ impl Ui {
             } else if cell.has(self.mouse) {
                 self.panel(cell.inset(2), 7, Hover, 0);
             }
-            self.label(
+            self.fit_label(
                 cell.0 + cell.2 / 2,
                 cell.1 + cell.3 / 2,
                 21,
                 if active { Accent } else { Muted },
                 name,
+                cell.2 - 10,
             );
         }
     }
 
     fn preferences(&mut self) {
-        use crate::settings::Language::*;
+        use crate::settings::FontSize;
         let x = self.page_center();
         let width = self.page_width();
         let left = x - width / 2 + 26;
@@ -805,12 +924,13 @@ impl Ui {
                 self.panel(hit, 9, Hover, 0);
             }
             self.left(left, y + 86, 22, Text, "D3D11 零拷贝");
-            self.left(
+            self.fit_left(
                 left,
                 y + 114,
                 18,
                 Muted,
                 "直接读取解码表面，画面异常时请关闭",
+                right - left - 54,
             );
             self.switch(right, y + 100, self.prefs.zero_copy);
             self.panel(Rect(left, y + 146, right - left, 1), 0, Edge, 0);
@@ -824,18 +944,27 @@ impl Ui {
                     ("省显存", "gpu-lean", q == 2),
                 ],
             );
-            self.left(
+            self.fit_left(
                 left,
                 y + 260,
                 18,
                 Muted,
                 "重启后生效，出现卡顿时请恢复默认队列",
+                right - left,
             );
             return;
         }
         let available = self.size.1 - if self.idle { 122 } else { 24 };
-        let rows = if cfg!(windows) { 7 } else { 6 };
-        let pitch = ((available - 68) / rows).clamp(38, if self.idle { 74 } else { 60 });
+        let rows = if cfg!(windows) { 9 } else { 8 };
+        let max_pitch = if self.prefs.compact {
+            44
+        } else if self.idle {
+            68
+        } else {
+            56
+        };
+        let pitch = ((available - 68) / rows).clamp(29, max_pitch);
+        let cell_h = (pitch - 2).min(if self.prefs.compact { 34 } else { 38 });
         let height = 68 + pitch * rows;
         let top = self.page_top(height);
         let panel = Rect(left - 26, top, width, height);
@@ -853,11 +982,7 @@ impl Ui {
         );
         let skin_button = Rect(right - 266, header - 18, 140, 36);
         let reload = Rect(right - 122, header - 18, 72, 36);
-        #[cfg(windows)]
-        let room = self.updater.ready() || self.updater.status.is_empty();
-        #[cfg(not(windows))]
-        let room = true;
-        if width >= 800 && room {
+        if width >= 800 {
             self.panel(Rect(skin_button.0 - 60, header - 13, 44, 26), 6, Canvas, 0);
             self.label(skin_button.0 - 38, header, 17, Muted, "Tab");
         }
@@ -870,11 +995,13 @@ impl Ui {
                 self.panel(r, 8, Hover, 0);
             }
             self.icon(r.0 + 18, header, Accent, icon);
-            self.left(r.0 + 36, header, 19, Muted, label);
+            self.fit_left(r.0 + 36, header, 19, Muted, label, r.2 - 40);
         }
         for (i, (label, icon, color)) in [
             ("界面语言", icons::TRANSLATE, Accent),
             ("主题", icons::DARK_THEME, Purple),
+            ("界面字号", icons::TEXT_FONT_SIZE, Accent),
+            ("布局密度", icons::TEXT_LINE_SPACING, Purple),
             ("跳转步长", icons::FAST_FORWARD, Green),
         ]
         .into_iter()
@@ -885,21 +1012,13 @@ impl Ui {
                 self.panel(Rect(left - 4, cy - 17, 34, 34), 9, color, 225);
             }
             self.icon(left + 13, cy, color, icon);
-            self.left(left + 44, cy, 21, Text, label);
+            self.fit_left(left + 44, cy, 21, Text, label, 136);
         }
         let control = |index| {
             let span = (width - 242).min(458);
-            Rect(right - span, row_y(index) - 19, span, 38)
+            Rect(right - span, row_y(index) - cell_h / 2, span, cell_h)
         };
-        let lang = self.prefs.lang;
-        self.preferences_row(
-            control(0),
-            &[
-                ("简体中文", "hans", lang == Hans),
-                ("繁體中文", "hant", lang == Hant),
-                ("English", "en", lang == English),
-            ],
-        );
+        self.language_button(control(0));
         self.preferences_row(
             control(1),
             &[
@@ -907,9 +1026,25 @@ impl Ui {
                 ("浅色", "light", self.prefs.light),
             ],
         );
-        let jump = self.prefs.jump;
+        let font = self.prefs.font_size;
         self.preferences_row(
             control(2),
+            &[
+                ("小号", "text-small", font == FontSize::Small),
+                ("标准", "text-normal", font == FontSize::Normal),
+                ("大号", "text-large", font == FontSize::Large),
+            ],
+        );
+        self.preferences_row(
+            control(3),
+            &[
+                ("紧凑", "compact", self.prefs.compact),
+                ("舒适", "comfortable", !self.prefs.compact),
+            ],
+        );
+        let jump = self.prefs.jump;
+        self.preferences_row(
+            control(4),
             &[
                 ("3 s", "s3", jump == 3),
                 ("5 s", "s5", jump == 5),
@@ -917,7 +1052,7 @@ impl Ui {
                 ("30 s", "s30", jump == 30),
             ],
         );
-        let split = row_y(3) - pitch / 2;
+        let split = row_y(5) - pitch / 2;
         self.panel(Rect(left, split, right - left, 1), 0, Edge, 0);
         self.panel(Rect(x, split + 14, 1, 3 * pitch - 28), 0, Edge, 0);
         let col = |index| {
@@ -960,8 +1095,8 @@ impl Ui {
         .enumerate()
         {
             let (left, right) = col(i % 2);
-            let row = row_y(3 + i as i32 / 2);
-            let r = Rect(left - 8, row - 19, right - left + 16, 38);
+            let row = row_y(5 + i as i32 / 2);
+            let r = Rect(left - 8, row - cell_h / 2, right - left + 16, cell_h);
             self.targets.push((r, Action::Key(k)));
             if r.has(self.mouse) {
                 self.panel(r, 8, Hover, 0);
@@ -972,7 +1107,7 @@ impl Ui {
             } else {
                 0
             };
-            self.left(left + pad, row, 21, Text, name);
+            self.fit_left(left + pad, row, 21, Text, name, right - left - pad - 52);
             #[cfg(windows)]
             if k == "gpu-settings" {
                 self.icon(right - 12, row, Muted, icons::CHEVRON_RIGHT);
@@ -982,27 +1117,16 @@ impl Ui {
         }
         #[cfg(windows)]
         {
-            let row = row_y(6);
-            let r = Rect(left - 8, row - 19, x - left - 6, 38);
-            self.targets.push((r, Action::Key("auto-update")));
-            if r.has(self.mouse) {
-                self.panel(r, 8, Hover, 0);
-            }
-            self.left(left, row, 21, Text, "自动下载更新");
-            self.switch(x - 22, row, self.prefs.auto_update);
+            let row = row_y(8);
             self.panel(
-                Rect(left, row_y(6) - pitch / 2, right - left, 1),
+                Rect(left, row_y(8) - pitch / 2, right - left, 1),
                 0,
                 Edge,
                 0,
             );
-            let b = Rect(x + 22, row_y(6) - 19, right - x - 22, 38);
-            self.surface(b, 8);
-            self.button(b, self.updater.button(), Action::Key("update"), false);
-            if !self.updater.ready() && !self.updater.status.is_empty() {
-                self.label(right - 356, header, 17, Accent, self.updater.status);
-            }
+            self.update_settings(Rect(left, row - cell_h / 2, right - left, cell_h));
         }
+        self.language_dropdown(control(0));
     }
 
     // The sampling deadline and the diagnostic paint must agree, even
@@ -1148,7 +1272,7 @@ impl Ui {
         } else {
             let muted = self.color(Muted);
             format!(
-                "{}  {{\\1c&H{muted:06X}&}}/  {}",
+                "{} {{\\1c&H{muted:06X}&}}/ {}",
                 clock(time),
                 clock(duration)
             )
@@ -1171,7 +1295,24 @@ impl Ui {
         if preview || (known && r.has(self.mouse)) {
             self.panel(r, 8, if preview { Selected } else { Hover }, 0);
         }
-        let font_size = if compact { 20 } else { 22 };
+        // Bound the clock independently of its inline ASS colour tag.
+        // Wide numeral faces can otherwise paint over the first jump button.
+        let mut font_size = if compact { 20 } else { 22 };
+        if !Self::text_font(self.prefs.lang).starts_with("Noto Sans CJK") {
+            let mut units = 0;
+            let mut in_tag = false;
+            for byte in stamp.bytes() {
+                match byte {
+                    b'{' => in_tag = true,
+                    b'}' => in_tag = false,
+                    _ if in_tag => (),
+                    b'0'..=b'9' => units += 56,
+                    _ => units += 32,
+                }
+            }
+            let limit = (width - if preview { 4 } else { 12 }) * 100 / units.max(1);
+            font_size = font_size.min(limit.max(14) - self.prefs.font_size.adjust(0));
+        }
         if preview {
             self.label(r.0 + width / 2, layout.row, font_size, Accent, &stamp);
         } else {
@@ -1186,7 +1327,7 @@ impl Ui {
     }
 
     fn controls(&mut self, m: &Mpv) -> Duration {
-        let layout = Layout::new(self.size);
+        let layout = Layout::with_density(self.size, self.prefs.compact);
         let Layout {
             bar,
             row,
@@ -1378,7 +1519,7 @@ impl Ui {
                 }
             } else {
                 self.icon(middle - 24, row, color, icon);
-                self.label(middle + 16, row, 21, color, title);
+                self.fit_label(middle + 16, row, 21, color, title, rect.2 - 40);
             }
         }
         // Keep hover hints inside the toolbar, out of the subtitle area.
@@ -1394,12 +1535,13 @@ impl Ui {
                 let hint_left = layout.settings.0 - 116;
                 let end = jumps.map_or(if compact { 220 } else { 290 }, |pair| pair[1].0 + 52);
                 show_time = hint_left >= end;
-                self.left(
+                self.fit_left(
                     if show_time { hint_left } else { cx + 44 },
                     row,
                     20,
                     Accent,
                     hint,
+                    106,
                 );
             }
         }
@@ -1738,11 +1880,7 @@ mod tests {
     fn shortcut_tabs_fit_compact_playback_and_home() {
         for idle in [false, true] {
             for w in [660, 870, 1100, 1920] {
-                for lang in [
-                    crate::settings::Language::English,
-                    crate::settings::Language::Hans,
-                    crate::settings::Language::Hant,
-                ] {
+                for lang in Language::ALL {
                     let mut ui = Ui {
                         idle,
                         help: true,

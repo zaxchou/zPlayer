@@ -33,12 +33,17 @@ expect() {
     cat "$prefs"
     exit 1
 }
-# Queue an immediate keyboard change, then reverse through the same row.
-xdotool key F4 Tab Tab Tab Return
+# Open the picker before first paint, preview without persisting, commit,
+# and cancel without leaking arrows or wheel events to playback.
+xdotool key F4 Tab Return Down Down Down Return
+expect language=ja
+xdotool key Return Up Escape
+expect language=ja
+xdotool key Return shift+Tab space
 expect language=en
-xdotool key shift+Tab space
+xdotool key Return Up Return
 expect language=zh-TW
-xdotool key shift+Tab Return Escape
+xdotool key Return Up Return Escape
 expect language=zh-CN
 sleep .2
 click 1025 34
@@ -46,9 +51,23 @@ expect theme=dark
 click 757 593
 expect resume=true
 click 94 598
-click 970 169
+click 970 163
+# Dismiss on an outside click without toggling the theme underneath.
+click 1025 34
+expect theme=dark
+click 970 163
+click 655 294
 expect language=en
-click 867 316
+click 990 284
+expect font_size=large
+click 671 345
+expect density=compact
+# Switching density moves the controls immediately.
+click 927 286
+expect density=comfortable
+click 805 284
+expect font_size=normal
+click 867 406
 expect jump=10
 # Active navigation items dismiss the current page. Verify the home row
 # can now be used, including after closing a different page.

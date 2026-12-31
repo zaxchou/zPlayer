@@ -55,6 +55,25 @@ function Assert-Blocked([scriptblock] $action) {
     try { & $action } catch { Write-Host ('Blocked: ' + $_.Exception.Message); return }
     throw 'Unexpected success'
 }
+# Exercise progress and truncated responses without relying on GitHub.
+$streamData = [byte[]]::new(500000)
+$copy = [IO.MemoryStream]::new()
+$received = [IO.MemoryStream]::new($streamData)
+$lines = [IO.StringWriter]::new()
+$oldOut = [Console]::Out
+try {
+    $env:ZP_PROGRESS = '1'
+    [Console]::SetOut($lines)
+    Copy-UpdateStream $received $copy $streamData.Length
+} finally {
+    [Console]::SetOut($oldOut)
+    $env:ZP_PROGRESS = $null
+}
+if ($copy.Length -ne $streamData.Length -or $lines.ToString().Trim() -notmatch 'D99$') { throw 'Bad progress' }
+Assert-Blocked { Copy-UpdateStream $received $copy 5 }
+$received.Dispose()
+$copy.Dispose()
+$lines.Dispose()
 $arch = 'arm64'
 Assert-Blocked { Select-Update $release '0.1.0' }
 Assert-Blocked { Assert-Machine 'target/release/zplayer.exe' }
@@ -106,6 +125,7 @@ try {
     # as data only and run the candidate after verifying the installed binary.
     if ($env:GITHUB_ACTIONS -eq 'true') {
         $baselines = [ordered]@{
+            '1.4.0' = '3b48f97f3b1f0199b016fc82fb60a3b5c2004ddd22644c4d8701ca5f910a4c43'
             '0.8.4' = '88f18d1e1a438c4c357782c3fbc5f1296d9f82bfa45a70788f6633bfcb761aa3'
             '1.0.9' = 'cc26bd3314fafd186e9ebfdeca9e9cf254eb341bb4b7ee70508dcda47c727866'
             '1.1.9' = '41f138a78b5c171bf5d233acdd225e4cbb40b5587ecb5d449cc5f75401daec1e'

@@ -1,0 +1,197 @@
+//! Windows update controls. The home chip and settings share a single state.
+use super::*;
+use crate::update::Phase;
+
+impl Ui {
+    pub(crate) fn update_ready(&mut self) {
+        // Never reinterpret an old check button as a restart.
+        self.targets.retain(|(_, a)| *a != Action::Key("update"));
+        if self.setting_focus == Some("update") {
+            self.setting_focus = None;
+        }
+    }
+
+    pub(crate) fn start_install(&mut self) -> Result<(), String> {
+        let colors = [Surface, Text, Muted, Accent, OnAccent].map(|slot| self.rgb(slot));
+        self.updater.install(self.prefs.lang, colors)
+    }
+
+    pub(crate) fn restart_home(&self) -> bool {
+        self.idle
+            && !self.settings
+            && !self.help
+            && !self.list.open
+            && !self.modal_open()
+            && !self.failure
+            && self.siblings.is_none()
+            && !self.dragging
+            && !self.dragged_window
+            && !(self.prefs.clear_playlist && self.list.pending.is_some())
+            && self.mini.is_none()
+    }
+
+    pub(super) fn update_width(&self) -> i32 {
+        match self.prefs.lang {
+            Language::Hans | Language::Hant => 182,
+            _ => 232,
+        }
+    }
+
+    pub(super) fn update_settings(&mut self, row: Rect) {
+        let width = (row.2 / 3 - 10).min(self.update_width());
+        let toggles = Rect(row.0, row.1, row.2 - width - 10, row.3);
+        for (i, (label, action, checked)) in [
+            ("自动下载更新", "auto-update", self.prefs.auto_update),
+            ("空闲时自动重启", "auto-restart", self.prefs.auto_restart),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let cell = toggles.column(i, 2);
+            let y = cell.1 + cell.3 / 2;
+            self.targets.push((cell, Action::Key(action)));
+            if cell.has(self.mouse) {
+                self.panel(cell, 8, Hover, 0);
+            }
+            let left = cell.0 + if i == 0 { 0 } else { 10 };
+            let right = cell.0 + cell.2 - 12;
+            self.fit_left(left, y, 20, Text, label, right - left - 48);
+            self.switch(right, y, checked);
+        }
+        self.update_chip(Rect(row.0 + row.2 - width, row.1, width, row.3));
+    }
+
+    pub(super) fn update_chip(&mut self, r: Rect) {
+        let phase = self.updater.phase;
+        let tr = |s: &'static str| self.prefs.lang.tr(s);
+        let (x, y) = (r.0 + r.2 / 2, r.1 + r.3 / 2);
+        let (title, icon) = match phase {
+            Phase::Idle => (tr("检查更新  F5").into(), icons::ARROW_SYNC),
+            Phase::Checking => (tr("检查中").into(), icons::ARROW_SYNC),
+            Phase::Verifying => (tr("校验中").into(), icons::ARROW_SYNC),
+            Phase::Download(0) => (tr("下载中").into(), icons::CHEVRON_DOWN),
+            Phase::Download(n) => (format!("{}  {n}%", tr("下载中")), icons::CHEVRON_DOWN),
+            Phase::Failed => (tr("更新失败，重试").into(), icons::ARROW_SYNC),
+            Phase::Current => (tr("已是最新版").into(), icons::CHECKMARK),
+            Phase::Ready => {
+                if let Some(sec) = self.updater.seconds {
+                    (
+                        format!(
+                            "{}  ·  {}",
+                            tr("%s 秒后重启").replace("%s", &sec.to_string()),
+                            tr("稍后")
+                        ),
+                        icons::DISMISS,
+                    )
+                } else {
+                    (
+                        format!(
+                            "{}  v{}",
+                            tr("重启更新"),
+                            self.updater.version().unwrap_or_default()
+                        ),
+                        icons::ARROW_SYNC,
+                    )
+                }
+            }
+        };
+        let action = if self.updater.seconds.is_some() {
+            "update-later"
+        } else {
+            "update"
+        };
+        self.targets.push((r, Action::Key(action)));
+        let radius = r.3 / 2;
+        let hot = r.has(self.mouse);
+        let color = match phase {
+            Phase::Failed => Warning,
+            Phase::Current => Green,
+            _ => Accent,
+        };
+        self.panel(
+            r,
+            radius,
+            color,
+            if hot || phase == Phase::Ready {
+                122
+            } else {
+                195
+            },
+        );
+        self.panel(
+            r.inset(1),
+            radius - 1,
+            self.blend(Surface, color, if hot { 22 } else { 9 }),
+            0,
+        );
+        if let Phase::Download(percent) = phase {
+            let w = (r.2 - 32) * i32::from(percent) / 100;
+            if w > 1 {
+                self.panel(Rect(r.0 + 16, r.1 + r.3 - 4, w, 2), 1, color, 0);
+            }
+        }
+        self.icon(r.0 + 21, y, color, icon);
+        let size = self.fit_size(19, &title, r.2 - 52);
+        self.label(x + 12, y, size, color, &title);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn update_row_and_countdown_use_separate_targets() {
+        for (w, h) in [(660, 464), (870, 520), (1100, 680), (1920, 1080)] {
+            for lang in Language::ALL {
+                let mut ui = Ui {
+                    idle: true,
+                    size: (w, h),
+                    ..Default::default()
+                };
+                ui.prefs.lang = lang;
+                ui.prefs.font_size = crate::settings::FontSize::Large;
+                ui.prefs.compact = true;
+                ui.settings = true;
+                ui.updater.phase = Phase::Download(72);
+                ui.preferences();
+                assert!(ui.ass.contains("72%"));
+                for key in ["auto-update", "auto-restart", "update"] {
+                    let action = Action::Key(key);
+                    let (Rect(x, y, width, height), _) =
+                        *ui.targets.iter().find(|(_, a)| *a == action).unwrap();
+                    assert!(x >= 0 && y >= 0 && x + width <= w && y + height <= h);
+                    ui.mouse = (x + width / 2, y + height / 2);
+                    assert_eq!(ui.hit(), Some(action));
+                }
+                ui.setting_focus = Some("update");
+                ui.update_ready();
+                assert_eq!(ui.setting_focus, None);
+                assert_eq!(ui.hit(), Some(Action::Key("close"))); // inert sheet background
+                ui.settings = false;
+                ui.targets.clear();
+                ui.updater.phase = Phase::Ready;
+                ui.updater.seconds = Some(9);
+                ui.update_chip(Rect(200, 20, 244, 40));
+                ui.mouse = (315, 40);
+                assert_eq!(ui.hit(), Some(Action::Key("update-later")));
+            }
+        }
+    }
+
+    #[test]
+    fn active_playback_and_open_panels_block_automatic_restart() {
+        let mut ui = Ui::default();
+        assert!(!ui.restart_home());
+        ui.idle = true;
+        assert!(ui.restart_home());
+        ui.settings = true;
+        assert!(!ui.restart_home());
+        ui.settings = false;
+        ui.list.open = true;
+        assert!(!ui.restart_home());
+        ui.list.open = false;
+        ui.ask(Prompt::Types);
+        assert!(!ui.restart_home());
+    }
+}

@@ -54,7 +54,7 @@ impl Ui {
             self.panel(Rect(INSET, h - 176, RAIL - 2 * INSET, 1), 0, Edge, 0);
         }
         self.ass.push_str(include_str!("../../assets/brand.ass"));
-        self.left(68, 34, 30, Text, r"{\b1}zPlayer");
+        self.left(68, 34, if wide { 30 } else { 26 }, Text, r"{\b1}zPlayer");
         let mut status = "就绪";
         for (i, (name, key, active, icon, shortcut)) in [
             (
@@ -112,7 +112,7 @@ impl Ui {
                     let title = self.prefs.lang.tr(name);
                     self.left(left, 34, 31, Text, &format!("{{\\b1}}{title}"));
                 }
-                self.left(68, cy, 23, color, name);
+                self.fit_left(68, cy, 23, color, name, RAIL - 122);
                 if !shortcut.is_empty() {
                     self.panel(
                         Rect(RAIL - 50, cy - 12, 32, 24),
@@ -152,12 +152,13 @@ impl Ui {
             },
         );
         if wide {
-            self.label(
-                theme.0 + 66,
+            self.fit_label(
+                theme.0 + 68,
                 34,
                 21,
                 Text,
                 if light { "深色" } else { "浅色" },
+                56,
             );
         }
         self.targets
@@ -168,7 +169,7 @@ impl Ui {
             self.surface(r, 9);
             let c = if r.has(self.mouse) { Accent } else { Text };
             self.icon(r.0 + 25, 34, c, icons::DESKTOP_CHECKMARK);
-            self.label(r.0 + 87, 34, 21, c, "关联格式");
+            self.fit_label(r.0 + 87, 34, 21, c, "关联格式", 88);
             self.panel(Rect(r.0 + 139, 22, 32, 24), 6, Canvas, 0);
             self.label(r.0 + 155, 34, 17, Muted, "F2");
             self.targets.push((r, Action::Key("defaults")));
@@ -225,7 +226,15 @@ impl Ui {
                 self.panel(Rect(left, y - 19, 38, 38), 10, color, 224);
                 self.icon(left + 19, y, color, icon);
             }
-            self.left(left + if small { 0 } else { 50 }, y, 21, Text, title);
+            let start = left + if small { 0 } else { 50 };
+            self.fit_left(
+                start,
+                y,
+                21,
+                Text,
+                title,
+                right - start - if on.is_some() { 50 } else { 76 },
+            );
             if let Some(on) = on {
                 self.switch(right, y, on);
             } else {
@@ -349,9 +358,9 @@ impl Ui {
         // without squeezing three translated labels into a single row.
         let stacked = !wide && h >= 720 && h > w;
         let settings_height = if stacked {
-            192
+            if self.prefs.compact { 162 } else { 192 }
         } else if wide && h >= 520 {
-            82
+            if self.prefs.compact { 66 } else { 82 }
         } else {
             0
         };
@@ -435,7 +444,7 @@ impl Ui {
             );
             self.panel(open, 11, fill, 0);
             self.icon(x - 88, cy, OnAccent, icons::FOLDER_OPEN);
-            self.label(x - 24, cy, 23, OnAccent, "打开文件");
+            self.fit_label(x - 24, cy, 23, OnAccent, "打开文件", 92);
             self.panel(Rect(x + 33, cy - 14, 72, 28), 7, OnAccent, 210);
             self.label(x + 69, cy, 18, OnAccent, "Ctrl + O");
             if settings_height > 0 {
@@ -443,13 +452,15 @@ impl Ui {
             }
         }
         #[cfg(windows)]
-        if self.updater.ready() && !self.settings {
-            self.button(
-                Rect(w - 330, h - 41, 210, 36),
-                self.updater.button(),
-                Action::Key("update"),
-                true,
-            );
+        if show_open && self.updater.show_on_home() {
+            // Short windows use the footer, clear of navigation and file types.
+            let chip = self.update_width();
+            let r = if wide && width >= 760 {
+                Rect(w - INSET - 310 - chip, 14, chip, 40)
+            } else {
+                Rect(w - 116 - chip, h - 40, chip, 34)
+            };
+            self.update_chip(r);
         }
         self.label(
             w - 51,

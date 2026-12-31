@@ -8,7 +8,7 @@ const files = [
   'weather_sunny', 'desktop_checkmark', 'link_off', 'error_circle', 'folder_open', 'rewind', 'fast_forward', 'history',
   'keyboard_off', 'chevron_right', 'chevron_up', 'chevron_down', 'dismiss',
   'add', 'speaker_2', 'speaker_mute', 'headphones', 'closed_caption',
-  'full_screen_maximize', 'play', 'pause', 'checkmark', 'color', 'translate', 'dark_theme', 'arrow_sync', 'video_clip_multiple',
+  'full_screen_maximize', 'play', 'pause', 'checkmark', 'color', 'translate', 'dark_theme', 'arrow_sync', 'video_clip_multiple', 'text_font_size', 'text_line_spacing',
 ];
 
 // Keep the transparent viewBox padding with a degenerate origin. ASS p4 uses

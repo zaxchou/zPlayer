@@ -53,22 +53,63 @@ function Select-Update($release, [version]$current) {
     return [pscustomobject]@{ Version=$version; Name=$name; Hash=$hash; Url=$url }
 }
 
+# Bounded, ASCII-only progress on the existing receipt pipe. The GUI peeks
+# at complete lines without blocking. Only the final verified receipt counts.
+function Write-UpdateProgress([string]$state) {
+    if ($env:ZP_PROGRESS -eq '1') { [Console]::WriteLine($state) }
+}
+
+function Copy-UpdateStream($source, $output, [long]$length) {
+    $buffer = [byte[]]::new(131072)
+    $done = 0L
+    $last = 0
+    while (($count = $source.Read($buffer,0,$buffer.Length)) -gt 0) {
+        $done += $count
+        if ($done -gt 128MB) { throw 'Update too large' }
+        $output.Write($buffer,0,$count)
+        if ($length -gt 0) {
+            $percent = [Math]::Min(99, [int][Math]::Floor(100.0 * $done / $length))
+            if ($percent -gt $last) {
+                Write-UpdateProgress ('D' + $percent)
+                $last = $percent
+            }
+        }
+    }
+    if ($length -gt 0 -and $done -ne $length) { throw 'Incomplete update' }
+}
+
 function Receive-Update($item, $destination) {
+    Write-UpdateProgress 'D0'
+
     if ($script:privateRepo) {
         & $gh release download ('v' + $item.Version) --repo ('github.com/' + $repo) --pattern $item.Name --output $destination
         if ($LASTEXITCODE) { throw 'GitHub download failed' }
     } else {
-        Invoke-WebRequest -UseBasicParsing -Uri $item.Url -OutFile $destination -TimeoutSec 300
+        $request = [Net.HttpWebRequest]::Create($item.Url)
+        $request.UserAgent = 'zPlayer-Updater'
+        $request.Timeout = 30000
+        $request.ReadWriteTimeout = 30000
+        $response = $request.GetResponse()
+        try {
+            if ($response.ResponseUri.Scheme -ne 'https') { throw 'Unexpected redirect' }
+            $output = [IO.File]::Open($destination,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+            try { Copy-UpdateStream $response.GetResponseStream() $output $response.ContentLength }
+            finally { $output.Dispose() }
+        } finally { $response.Dispose() }
     }
 }
 
 function Save-Update($item, $cache) {
     [void][IO.Directory]::CreateDirectory($cache)
     $dest = Join-Path $cache ($item.Hash + '.zip')
-    if ((Test-Path -LiteralPath $dest) -and (Get-ArchiveDigest $dest) -eq $item.Hash) { return }
+    if (Test-Path -LiteralPath $dest) {
+        Write-UpdateProgress 'V'
+        if ((Get-ArchiveDigest $dest) -eq $item.Hash) { return }
+    }
     $tmp = Join-Path $cache ([IO.Path]::GetRandomFileName())
     try {
         Receive-Update $item $tmp
+        Write-UpdateProgress 'V'
         if ((Get-ArchiveDigest $tmp) -ne $item.Hash) { throw 'Incorrect SHA-256' }
         Move-Item -LiteralPath $tmp -Destination $dest -Force
     } finally {

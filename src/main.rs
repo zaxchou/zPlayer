@@ -361,12 +361,19 @@ impl Ui {
         if self.list.open
             && matches!(
                 action,
-                Action::Key("home" | "settings" | "help" | "update" | "open" | "speed" | "info")
+                Action::Key("home" | "settings" | "help" | "open" | "speed" | "info")
             )
         {
             self.list.show(m, false);
         }
         match action {
+            Action::Language(lang) => {
+                self.language_focus = None;
+                self.setting_focus = Some("language");
+                self.prefs.lang = lang;
+                self.sync_osd_text(m);
+                self.save(m);
+            }
             Action::Item(index, op) => self.list.edit(m, index, op)?,
             Action::Speed(speed) => {
                 m.cmd(&["set", "speed", &speed.to_string()])?;
@@ -407,6 +414,8 @@ impl Ui {
                     if sub && self.idle {
                         return Ok(());
                     }
+                    #[cfg(windows)]
+                    self.updater.countdown(Instant::now(), false);
                     let files = platform::pick(
                         if sub {
                             platform::Dialog::Subtitle
@@ -549,14 +558,40 @@ impl Ui {
                     self.save(m);
                 }
                 #[cfg(windows)]
+                "auto-restart" => {
+                    self.prefs.auto_restart = !self.prefs.auto_restart;
+                    if self.prefs.auto_restart {
+                        self.updater.allow_restart();
+                    }
+                    self.save(m);
+                }
+                #[cfg(windows)]
+                "update-later" => self.updater.defer(),
+                #[cfg(windows)]
+                "escape" if self.updater.seconds.is_some() => self.updater.defer(),
+                #[cfg(windows)]
                 "update" => {
                     if self.updater.ready() {
-                        self.ask(ui::Prompt::Install);
+                        // An explicit restart on the home screen needs no second
+                        // confirmation. Preserve the warning for active playback.
+                        if self.idle && m.yes(c"idle-active") {
+                            if let Err(reason) = self.start_install() {
+                                self.ask(ui::Prompt::Error(reason));
+                            }
+                        } else {
+                            self.ask(ui::Prompt::Install);
+                        }
                     } else {
                         self.updater.check();
-                        self.settings = true;
-                        self.help = false;
-                        self.visible = false;
+                        if !self.settings && !self.idle {
+                            let note = match self.updater.phase {
+                                update::Phase::Failed => "更新失败",
+                                update::Phase::Download(_) => "下载中",
+                                update::Phase::Verifying => "校验中",
+                                _ => "检查中",
+                            };
+                            toast(m, self.prefs.lang.tr(note));
+                        }
                     }
                 }
                 "edit-skin" => {
@@ -606,13 +641,18 @@ impl Ui {
                         );
                     }
                 }
-                "hans" | "hant" | "en" | "light" | "dark" | "s3" | "s5" | "s10" | "s30"
-                | "repeat" | "resume" | "remember-volume" => {
-                    use settings::Language::*;
+                "language" => {
+                    self.language_focus = Some(self.prefs.lang);
+                    self.setting_focus = None;
+                }
+                "text-small" | "text-normal" | "text-large" | "compact" | "comfortable"
+                | "light" | "dark" | "s3" | "s5" | "s10" | "s30" | "repeat" | "resume"
+                | "remember-volume" => {
                     match key {
-                        "hans" => self.prefs.lang = Hans,
-                        "hant" => self.prefs.lang = Hant,
-                        "en" => self.prefs.lang = English,
+                        "text-small" => self.prefs.font_size = settings::FontSize::Small,
+                        "text-normal" => self.prefs.font_size = settings::FontSize::Normal,
+                        "text-large" => self.prefs.font_size = settings::FontSize::Large,
+                        "compact" | "comfortable" => self.prefs.compact = key == "compact",
                         "light" | "dark" => {
                             self.prefs.light = key == "light";
                             #[cfg(windows)]
@@ -637,6 +677,9 @@ impl Ui {
                             };
                         }
                         _ => self.prefs.jump = key[1..].parse().unwrap_or(5),
+                    }
+                    if matches!(key, "text-small" | "text-normal" | "text-large") {
+                        self.sync_osd_text(m);
                     }
                     self.save(m);
                 }
@@ -903,6 +946,9 @@ impl Ui {
         if self.modal_open() {
             return self.prompt_input(m, key);
         }
+        if self.settings && self.language_focus.is_some() {
+            return self.language_input(m, key);
+        }
         if matches!(key, "tab" | "prev-tab") {
             if self.help {
                 self.more_keys = !self.more_keys;
@@ -963,6 +1009,10 @@ impl Ui {
             "wheel-down" => self.action(m, Action::Key("quieter"))?,
             "press" => {
                 self.dragged_window = false;
+                #[cfg(windows)]
+                {
+                    self.pressed_before_ready = !self.updater.ready();
+                }
                 self.pointer(m);
                 if self.title_drag() && !m.yes(c"fullscreen") {
                     // Supported by the packaged Windows backend. A legacy
@@ -988,6 +1038,13 @@ impl Ui {
             "click" | "double" => {
                 self.pointer(m);
                 let hit = self.hit();
+                #[cfg(windows)]
+                if self.pressed_before_ready
+                    && self.updater.ready()
+                    && hit == Some(Action::Key("update"))
+                {
+                    return Ok(());
+                }
                 if key == "double" {
                     if hit.is_none() {
                         self.action(m, Action::Key("full"))?
@@ -1175,6 +1232,14 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 m.enable_direct_sampling();
             }
         }
+        if ui.prefs.font_size != settings::FontSize::Normal
+            || !matches!(
+                ui.prefs.lang,
+                settings::Language::Hans | settings::Language::English
+            )
+        {
+            ui.sync_osd_text(&m);
+        }
         #[cfg(windows)]
         ui.updater.arm(ui.prefs.auto_update);
         if ui.idle && !ui.prefs.clear_playlist && ui.list.restore_session(&m)? {
@@ -1231,11 +1296,30 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         let now = Instant::now();
         #[cfg(windows)]
         if interactive {
+            let was_ready = ui.updater.ready();
             if let Some(notice) = ui.updater.tick(now) {
+                if !was_ready && ui.updater.ready() {
+                    ui.update_ready();
+                }
                 dirty = true;
-                if !notice.is_empty() && !ui.modal_open() {
+                if !notice.is_empty() && !ui.modal_open() && !ui.settings && !ui.idle {
                     toast(&m, ui.prefs.lang.tr(notice));
                 }
+            }
+            let eligible = ui.prefs.auto_restart
+                && ui.updater.ready()
+                && !m.controls.minimized
+                && !loaded
+                && !entering
+                && !starting_file
+                && ui.restart_home();
+            dirty |= ui.updater.countdown(now, eligible);
+            if ui.updater.installing {
+                save_session(&m, &ui);
+                remember(&m, &mut ui, &mut current_video, loaded);
+                loaded = false;
+                m.cmd(&["quit"])?;
+                ui.updater.installing = false;
             }
         }
         if (opts.probe || opts.measure_seek) && now >= deadline {
@@ -1328,7 +1412,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             ui.resources = None;
         }
         #[cfg(windows)]
-        if let Some(at) = ui.updater.deadline(now) {
+        if let Some(at) = ui.updater.deadline() {
             wake = Some(wake.unwrap_or(at).min(at));
         }
         if let Some(scan) = ui.siblings.take() {
@@ -1416,6 +1500,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 ui.menu = Menu::Closed;
                 ui.failure = false;
                 ui.help = false;
+                ui.language_focus = None;
                 ui.settings = false;
                 dirty = true
             }
@@ -1676,14 +1761,6 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 if let Err(e) = ui.input(&m, &key) {
                     toast(&m, &e)
                 }
-                #[cfg(windows)]
-                if ui.updater.installing {
-                    save_session(&m, &ui);
-                    remember(&m, &mut ui, &mut current_video, loaded);
-                    loaded = false;
-                    m.cmd(&["quit"])?;
-                    ui.updater.installing = false;
-                }
                 if was_visible && !ui.visible && !ui.list.open {
                     // Clear the old overlay before the next seek restart, even when
                     // the UI was just painted and would otherwise be rate-limited.
@@ -1698,6 +1775,19 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 if let Err(e) = ui.seeks.flush(&m) {
                     toast(&m, &e);
                 }
+            }
+            // Drain queued input (especially a dropped file or Esc) before
+            // committing. Ask mpv again in case a file has just begun loading.
+            #[cfg(windows)]
+            Event::Idle if ui.updater.due(Instant::now()) => {
+                if !m.yes(c"idle-active")
+                    || (ui.prefs.clear_playlist && m.read_number(c"playlist-count") > 0.)
+                {
+                    ui.updater.defer();
+                } else if let Err(reason) = ui.start_install() {
+                    ui.ask(ui::Prompt::Error(reason));
+                }
+                dirty = true;
             }
             Event::Idle | Event::Other => (),
         }

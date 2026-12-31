@@ -28,10 +28,14 @@ fn row_title(title: &str, budget: usize) -> std::borrow::Cow<'_, str> {
 }
 
 impl Ui {
+    fn row_pitch(&self) -> i32 {
+        if self.prefs.compact { 39 } else { 47 }
+    }
+
     pub(super) fn queue(&mut self, m: &Mpv) {
         // Reserve room below the floating list for subtitles when possible.
         let available = self.size.1 - if self.idle { 128 } else { 118 };
-        let page = ((available - 126) / 47).clamp(4, 12);
+        let page = ((available - 126) / self.row_pitch()).clamp(4, 12);
         self.list.refresh(m, page as usize);
         self.queue_sheet(page, m.controls.paused || m.controls.ended);
     }
@@ -45,7 +49,8 @@ impl Ui {
         } else {
             n.min(page as usize) as i32
         };
-        let height = 126 + rows * 47;
+        let pitch = self.row_pitch();
+        let height = 126 + rows * pitch;
         let width = self.page_width();
         let x = if self.idle {
             self.page_center() - width / 2
@@ -107,7 +112,7 @@ impl Ui {
             0,
         );
         self.icon(right - 151, y + 28, OnAccent, icons::ADD);
-        self.label(right - 113, y + 28, 22, OnAccent, "添加");
+        self.fit_label(right - 113, y + 28, 22, OnAccent, "添加", 62);
         if n == 0 {
             let mid = y + height / 2;
             self.film_frame(mid_x, mid - 36, Folder);
@@ -121,8 +126,9 @@ impl Ui {
             let i = self.list.first + row;
             let selected = current == Some(i);
             let playing = selected && !self.idle;
-            let top = y + 66 + row as i32 * 47;
-            let rect = Rect(x + 12, top, width - 30, 43);
+            let top = y + 66 + row as i32 * pitch;
+            let cy = top + (pitch - 4) / 2;
+            let rect = Rect(x + 12, top, width - 30, pitch - 4);
             // Register the whole row, including gaps between edit buttons,
             // so hover only invalidates when crossing an actual boundary.
             self.targets.push((rect, Action::Key("close")));
@@ -130,16 +136,16 @@ impl Ui {
                 self.panel(rect, 8, if selected { Selected } else { Hover }, 0);
             }
             if selected {
-                self.panel(Rect(rect.0, top + 10, 4, 23), 2, Accent, 0);
+                self.panel(Rect(rect.0, cy - 11, 4, 23), 2, Accent, 0);
                 if playing && paused {
-                    self.icon(x + 38, top + 21, Accent, icons::PAUSE);
+                    self.icon(x + 38, cy, Accent, icons::PAUSE);
                 } else if playing {
-                    self.path(x + 31, top + 12, Accent, 0, PLAYING);
+                    self.path(x + 31, cy - 9, Accent, 0, PLAYING);
                 } else {
-                    self.icon(x + 38, top + 21, Accent, icons::PLAY);
+                    self.icon(x + 38, cy, Accent, icons::PLAY);
                 }
             } else {
-                self.label(x + 38, top + 21, 18, Muted, &format!("{:02}", i + 1));
+                self.label(x + 38, cy, 18, Muted, &format!("{:02}", i + 1));
             }
 
             // Use the cached name. The format column gives way to the row
@@ -152,14 +158,14 @@ impl Ui {
             let title = if let Some((stem, ext)) = format {
                 if !rect.has(self.mouse) {
                     self.panel(
-                        Rect(right - 99, top + 9, 66, 25),
+                        Rect(right - 99, cy - 12, 66, 25),
                         7,
                         if selected { Surface } else { Canvas },
                         0,
                     );
                     self.label(
                         right - 66,
-                        top + 21,
+                        cy,
                         17,
                         if selected { Accent } else { Muted },
                         &ext.to_ascii_uppercase(),
@@ -173,27 +179,29 @@ impl Ui {
             // Reserve the same width before hover so the episode suffix
             // stays put when the badge gives way to row controls.
             let available = width - 66 - if can_queue { 250 } else { 147 };
-            let title = row_title(title, (available / 11).max(14) as usize);
-            self.left_content(
-                x + 66,
-                top + 21,
-                21,
-                if selected { Accent } else { Text },
-                &title,
+            let title = row_title(
+                title,
+                (available / (self.prefs.font_size.adjust(21) / 2 + 1)).max(14) as usize,
             );
+            self.left_content(x + 66, cy, 21, if selected { Accent } else { Text }, &title);
             self.targets.push((
-                Rect(x + 12, top, width - if can_queue { 254 } else { 150 }, 43),
+                Rect(
+                    x + 12,
+                    top,
+                    width - if can_queue { 254 } else { 150 },
+                    pitch - 4,
+                ),
                 Action::Item(i, Edit::Play),
             ));
             if can_queue {
-                let r = Rect(right - 238, top + 4, 100, 35);
+                let r = Rect(right - 238, cy - 17, 100, 35);
                 self.targets.push((r, Action::Item(i, Edit::PlayNext)));
                 if rect.has(self.mouse) {
                     let hot = r.has(self.mouse);
                     self.panel(r, 8, if hot { Accent } else { Surface }, 0);
                     self.label(
                         r.0 + 50,
-                        top + 21,
+                        cy,
                         18,
                         if hot { OnAccent } else { Accent },
                         "接着播放",
@@ -211,7 +219,7 @@ impl Ui {
                 if !visible {
                     continue;
                 }
-                let r = Rect(right - 135 + j as i32 * 39, top + 4, 36, 35);
+                let r = Rect(right - 135 + j as i32 * 39, cy - 17, 36, 35);
                 self.targets.push((r, Action::Item(i, op)));
                 if !rect.has(self.mouse) {
                     continue;
@@ -220,12 +228,12 @@ impl Ui {
                 if over {
                     self.panel(r, 7, Surface, 0);
                 }
-                self.icon(r.0 + 18, top + 21, if over { Accent } else { Muted }, icon);
+                self.icon(r.0 + 18, cy, if over { Accent } else { Muted }, icon);
             }
         }
         self.list.names = names;
         if n > page as usize {
-            let track = page * 47 - 4;
+            let track = page * pitch - 4;
             let thumb = (track * page / (n as i32)).max(16);
             let offset = (track - thumb) * self.list.first as i32 / (n as i32 - page);
             self.panel(Rect(right - 12, y + 66, 4, track), 2, Edge, 0);
@@ -312,26 +320,29 @@ mod tests {
 
     #[test]
     fn short_video_queues_fit_the_visible_rows_and_reflect_pause() {
-        for n in 1..=4 {
-            let mut ui = Ui {
-                size: (660, 360),
-                ..Default::default()
-            };
-            ui.list.count = n;
-            ui.list.current = Some(0);
-            ui.list.names = vec!["Track.flac".into(); n];
-            ui.queue_sheet(4, true);
-            assert!(ui.ass.contains(icons::PAUSE));
-            let bottom = 20 + 126 + 47 * n as i32;
-            let toggle = ui
-                .targets
-                .iter()
-                .find(|(_, a)| *a == Action::Key("loop-all"))
-                .unwrap()
-                .0;
-            assert_eq!(toggle.1 + 52, bottom);
-            assert!(toggle.1 > 20 + 66 + 47 * (n as i32 - 1) + 43);
-            assert!(ui.targets.iter().all(|(r, _)| r.1 + r.3 <= bottom));
+        for (compact, pitch) in [(false, 47), (true, 39)] {
+            for n in 1..=4 {
+                let mut ui = Ui {
+                    size: (660, 360),
+                    ..Default::default()
+                };
+                ui.prefs.compact = compact;
+                ui.list.count = n;
+                ui.list.current = Some(0);
+                ui.list.names = vec!["Track.flac".into(); n];
+                ui.queue_sheet(4, true);
+                assert!(ui.ass.contains(icons::PAUSE));
+                let bottom = 20 + 126 + pitch * n as i32;
+                let toggle = ui
+                    .targets
+                    .iter()
+                    .find(|(_, a)| *a == Action::Key("loop-all"))
+                    .unwrap()
+                    .0;
+                assert_eq!(toggle.1 + 52, bottom);
+                assert!(toggle.1 > 20 + 66 + pitch * n as i32 - 4);
+                assert!(ui.targets.iter().all(|(r, _)| r.1 + r.3 <= bottom));
+            }
         }
     }
 

@@ -172,7 +172,21 @@ impl Ui {
         );
         self.icon(x + 44, y + 42, accent, icon);
         self.heading(x + 78, y + 42, title);
-        self.dismiss(x + 466, y + 42, "cancel");
+        // Keep the escape hint and the close glyph one predictable target.
+        let close = Rect(x + 392, y + 23, 93, 38);
+        self.targets.push((close, Action::Key("cancel")));
+        let hot = close.has(self.mouse);
+        if hot {
+            self.panel(close, 9, Hover, 0);
+        }
+        self.panel(Rect(x + 399, y + 29, 42, 26), 6, Canvas, 0);
+        self.label(x + 420, y + 42, 17, Muted, "Esc");
+        self.icon(
+            x + 466,
+            y + 42,
+            if hot { Text } else { Muted },
+            icons::DISMISS,
+        );
         self.left(
             x + 26,
             y + if lines[1].is_empty() { 105 } else { 91 },
@@ -207,7 +221,12 @@ impl Ui {
             self.targets.push((r, Action::Key(action)));
             let hot = r.has(self.mouse);
             if dialog.focus == Some(i) {
-                self.panel(r.inset(-4), 11, Text, 0);
+                let outline = if action == "review" || action == "unregister" {
+                    Warning
+                } else {
+                    Accent
+                };
+                self.panel(r.inset(-4), 11, outline, 0);
                 self.panel(r.inset(-2), 9, footer, 0);
             }
             let fg = match action {
@@ -347,6 +366,12 @@ mod tests {
                             ui.mouse = (1, 1);
                             assert_eq!(ui.hit(), None);
                             assert_eq!(ui.targets.len(), actions.len() + 1);
+                            assert!(ui.ass.contains("Esc"));
+                            let close = ui.targets[0].0;
+                            for offset in [28, 74] {
+                                ui.mouse = (close.0 + offset, close.1 + 19);
+                                assert_eq!(ui.hit(), Some(Action::Key("cancel")));
+                            }
                             for i in 0..ui.targets.len() {
                                 let (Rect(x, y, width, height), a) = ui.targets[i];
                                 assert!(

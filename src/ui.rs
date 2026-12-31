@@ -849,6 +849,14 @@ impl Ui {
         );
         let skin_button = Rect(right - 266, header - 18, 140, 36);
         let reload = Rect(right - 122, header - 18, 72, 36);
+        #[cfg(windows)]
+        let room = self.updater.ready() || self.updater.status.is_empty();
+        #[cfg(not(windows))]
+        let room = true;
+        if width >= 800 && room {
+            self.panel(Rect(skin_button.0 - 60, header - 13, 44, 26), 6, Canvas, 0);
+            self.label(skin_button.0 - 38, header, 17, Muted, "Tab");
+        }
         for (r, action, icon, label) in [
             (skin_button, "edit-skin", icons::COLOR, "配色文件"),
             (reload, "reload-skin", icons::ARROW_SYNC, "F6"),

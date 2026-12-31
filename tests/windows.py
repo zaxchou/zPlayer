@@ -63,7 +63,13 @@ def measure(exe, video, flags, seek=False):
                 raise RuntimeError('Inconsistent CPU units')
         for line in result.stdout.splitlines():
             fields = dict(kv.split('=', 1) for kv in line.split() if '=' in kv)
-            for decoder, surface in [('decoder', 'seek_surface'), ('hwdec_end', 'surface_end')]:
+            for decoder, surface, texture in [('hwdec', 'surface', 'texture'),
+                                              ('decoder', 'seek_surface', 'seek_texture'),
+                                              ('hwdec_end', 'surface_end', 'texture_end')]:
+                if decoder in fields and (not fields.get(texture) or
+                        fields.get(surface) == 'other' and fields[texture] != 'unknown' or
+                        fields.get(surface) == 'd3d11' and fields.get('pixel_format', 'd3d11') != 'd3d11'):
+                    raise RuntimeError(f'Incorrect texture for {decoder}')
                 if decoder in fields and (fields.get(surface) not in ('other', 'd3d11') or
                                           fields[surface] == 'd3d11' and fields[decoder] != 'd3d11va'):
                     raise RuntimeError(f'Incorrect surface for {decoder}')

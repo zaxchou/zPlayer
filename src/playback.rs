@@ -85,18 +85,43 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
     m.option(c"hwdec", if o.software { c"no" } else { c"auto-safe" })
 }
 
-// A configured option alone proves neither hardware decoding nor a direct
-// path to the VO. Report the observed hardware surface, not a GPU copy count.
+// Do not infer zero-copy from the requested option. A software fallback,
+// a copy-back decoder or a filter can leave the hardware path at either end.
+#[cfg(any(windows, test))]
+fn native_surface(decoder: &str, vo: &str, decoded: &str, output: &str) -> bool {
+    (decoder, vo, decoded, output) == ("d3d11va", "gpu", "d3d11", "d3d11")
+}
+
 #[cfg(windows)]
 pub fn surface(m: &Mpv, decoder: &str) -> &'static str {
     if decoder == "d3d11va"
-        && m.get("current-vo") == "gpu"
-        && m.get("video-out-params/pixelformat") == "d3d11"
+        && native_surface(
+            decoder,
+            &m.get("current-vo"),
+            &m.get("video-dec-params/pixelformat"),
+            &m.get("video-out-params/pixelformat"),
+        )
     {
         "d3d11"
     } else {
         "other"
     }
+}
+
+// Diagnostics only. Plane format is the backing texture, e.g. nv12 or p010.
+// The GPU driver may still copy between resources internally.
+#[cfg(windows)]
+pub fn sample_path(m: &Mpv, decoder: &str, surface_key: &str, format_key: &str) {
+    let observed = surface(m, decoder);
+    let plane = if observed == "d3d11" {
+        m.get("video-out-params/hw-pixelformat")
+    } else {
+        String::new()
+    };
+    print!(
+        "{surface_key}={observed} {format_key}={} ",
+        if plane.is_empty() { "unknown" } else { &plane }
+    );
 }
 
 // With frame threading, each extra in-flight frame can retain tens of
@@ -206,7 +231,10 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
                         "target_s={target:.6} landed_s={landed:.6} error_ms={error:.2} seek_ms={elapsed:.2} decoder={decoder}"
                     );
                     #[cfg(windows)]
-                    print!(" seek_surface={}", surface(m, &decoder));
+                    {
+                        print!(" ");
+                        sample_path(m, &decoder, "seek_surface", "seek_texture");
+                    }
                     println!();
                     break;
                 }
@@ -227,6 +255,20 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn native_requires_both_ends_of_the_video_chain() {
+        assert!(native_surface("d3d11va", "gpu", "d3d11", "d3d11"));
+        for (d, v, a, b) in [
+            ("no", "gpu", "d3d11", "d3d11"),
+            ("d3d11va-copy", "gpu", "nv12", "d3d11"),
+            ("d3d11va", "direct3d", "d3d11", "d3d11"),
+            ("d3d11va", "gpu", "", "d3d11"),
+            ("d3d11va", "gpu", "d3d11", "yuv420p"),
+        ] {
+            assert!(!native_surface(d, v, a, b));
+        }
+    }
+
     #[test]
     fn native_and_software_pools_have_independent_limits() {
         let uhd = 3840. * 2160.;

@@ -1136,7 +1136,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     }
                     let decoder = m.get("hwdec-current");
                     #[cfg(windows)]
-                    print!("surface_end={} ", playback::surface(&m, &decoder));
+                    playback::sample_path(&m, &decoder, "surface_end", "texture_end");
                     println!(
                         "play_s={played:.3} duration={} vo_drop={} decoder_drop={} frames={} hwdec_end={}",
                         m.get("duration"),
@@ -1161,13 +1161,18 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         let ms = start.elapsed().as_secs_f64() * 1000.;
                         let decoder = m.get("hwdec-current");
                         #[cfg(windows)]
-                        print!(
-                            "zero_copy_requested={} surface={} hwdec_threads={} extra_frames={} ",
-                            m.yes("options/d3d11va-zero-copy"),
-                            playback::surface(&m, &decoder),
-                            m.get("options/hwdec-threads"),
-                            m.get("options/hwdec-extra-frames")
-                        );
+                        {
+                            print!(
+                                "zero_copy_requested={} ",
+                                m.yes("options/d3d11va-zero-copy")
+                            );
+                            playback::sample_path(&m, &decoder, "surface", "texture");
+                            print!(
+                                "hwdec_threads={} extra_frames={} ",
+                                m.get("options/hwdec-threads"),
+                                m.get("options/hwdec-extra-frames")
+                            );
+                        }
                         println!(
                             "restart_ms={ms:.2} width={} height={} vo={} hwdec={} swapchain_depth={} pixel_format={}",
                             m.get("width"),

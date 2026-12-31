@@ -238,14 +238,15 @@ impl Ui {
                 toast(m, &format!("{speed}×"));
             }
             Action::Track(prop, id) => {
-                if prop == "sid" {
-                    m.cmd(&["set", "sub-visibility", "yes"])?
+                if prop == "sid" && id == 0 {
+                    // Hide the selected language, so V can restore that very track.
+                    m.cmd(&["set", "sub-visibility", "no"])?;
+                } else {
+                    m.cmd(&["set", prop, &id.to_string()])?;
+                    if prop == "sid" {
+                        m.cmd(&["set", "sub-visibility", "yes"])?;
+                    }
                 }
-                m.cmd(&[
-                    "set",
-                    prop,
-                    &if id == 0 { "no".into() } else { id.to_string() },
-                ])?;
             }
             Action::Seek(percent) => {
                 let replay = m.controls.ended;
@@ -519,7 +520,20 @@ impl Ui {
                         m.cmd(&["frame-back-step"])?;
                     }
                 }
-                "toggle-sub" => m.cmd(&["cycle", "sub-visibility"])?,
+                "toggle-sub" => {
+                    // Cycling can leave sid=no. Merely toggling visibility
+                    // then has no effect on the picture.
+                    if m.number("sid") > 0. {
+                        m.cmd(&["cycle", "sub-visibility"])?;
+                    } else {
+                        m.cmd(&["cycle", "sid"])?;
+                        if m.number("sid") > 0. {
+                            m.cmd(&["set", "sub-visibility", "yes"])?;
+                        } else {
+                            toast(m, self.prefs.lang.tr("没有字幕"));
+                        }
+                    }
+                }
                 "nextsub" | "nextaudio" => {
                     let sub = key == "nextsub";
                     if sub {

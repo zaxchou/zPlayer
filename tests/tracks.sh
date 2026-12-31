@@ -1,0 +1,35 @@
+#!/bin/bash
+# Exercise the real mpv cycle, including the disabled subtitle position.
+set -euo pipefail
+tmp=$(mktemp -d)
+pid=
+finish() {
+  if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; fi
+  rm -rf "$tmp"
+}
+trap finish EXIT
+export XDG_CONFIG_HOME="$tmp/conf" ALSA_CONFIG_PATH="$tmp/alsa.conf" ZPLAYER_LOG="$tmp/mpv.log"
+mkdir -p "$XDG_CONFIG_HOME/zPlayer"
+printf 'pcm.!default { type null }\n' > "$ALSA_CONFIG_PATH"
+printf 'language=en\nresume=false\nauto_update=false\n' > "$XDG_CONFIG_HOME/zPlayer/settings.ini"
+printf '1\n00:00:00,000 --> 00:00:29,000\nTest\n' > "$tmp/in.srt"
+ffmpeg -loglevel error -f lavfi -i color=s=640x360:r=24 -f lavfi -i anullsrc=r=48000 \
+  -i "$tmp/in.srt" -map 0:v -map 1:a -map 1:a -map 2:s -map 2:s -t 30 \
+  -c:v libx264 -preset ultrafast -c:a aac -c:s srt \
+  -metadata:s:s:0 language=chi -metadata:s:s:1 language=eng \
+  -metadata:s:a:0 language=eng -metadata:s:a:1 language=fra "$tmp/multi.mkv"
+"${1:-target/release/zplayer}" "$tmp/multi.mkv" &
+pid=$!
+win=$(timeout 10s xdotool search --sync --onlyvisible --pid "$pid" |head -1)
+xdotool windowfocus "$win"
+sleep .5
+xdotool key --delay 230 space v v j j v
+sleep .4
+xdotool key q
+wait "$pid"
+pid=
+# V twice must hide and restore. J twice reaches sid=no, V reselects a track.
+test "$(grep -c 'command: cycle,.*name="sub-visibility"' "$ZPLAYER_LOG")" = 2
+test "$(grep -c 'command: cycle,.*name="sid"' "$ZPLAYER_LOG")" = 3
+grep -q 'Set property: sub-visibility=yes -> 1' "$ZPLAYER_LOG"
+echo 'Subtitle visibility, cycle to off and restore passed'

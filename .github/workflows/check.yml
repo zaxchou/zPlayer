@@ -37,6 +37,8 @@ jobs:
         run: timeout -k 5s 45s xvfb-run -a tests/panels.sh
       - name: Verify music controls and audio-video transitions
         run: timeout -k 5s 60s xvfb-run -a tests/music.sh
+      - name: Verify subtitle and audio track switching
+        run: timeout -k 5s 45s xvfb-run -a tests/tracks.sh
       - name: Verify playlist navigation, auto-advance and M3U8 round trip
         run: timeout -k 5s 60s xvfb-run -a tests/playlist.sh
       - name: Hold and release arrow keys across 10-second GOPs

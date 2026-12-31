@@ -18,6 +18,22 @@ pub fn directory() -> io::Result<PathBuf> {
         .ok_or_else(|| io::Error::other("missing config directory"))
 }
 
+// Normal settings fit in 512 bytes, and 128 saved positions in 4 KiB.
+// Avoid sizing allocations from file metadata, especially for redirected
+// AppData. Detect overflow instead of accepting a partial final record.
+fn read_small(path: &Path, limit: usize) -> io::Result<String> {
+    use io::Read;
+    let file = fs::File::open(path)?;
+    let mut data = String::with_capacity(limit.min(512));
+    file.take(limit as u64 + 1).read_to_string(&mut data)?;
+    if data.len() > limit {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    Ok(data)
+}
+
+const HISTORY_LIMIT: usize = 64 * 1024;
+
 pub(crate) fn write(path: &Path, data: &str) -> io::Result<()> {
     use std::io::Write;
     // Work beside the destination so the final rename stays on one volume.
@@ -106,7 +122,7 @@ impl Settings {
         let Ok(root) = directory() else {
             return Self::default();
         };
-        if let Ok(data) = fs::read_to_string(root.join("settings.ini")) {
+        if let Ok(data) = read_small(&root.join("settings.ini"), 16 * 1024) {
             return Self::parse(&data);
         }
         Self {
@@ -117,7 +133,7 @@ impl Settings {
                 "Microsoft YaHei UI" | "Noto Sans CJK SC" => Language::Hans,
                 _ => Language::English,
             },
-            keyboard_toolbar: fs::read(root.join("keyboard-toolbar")).is_ok_and(|v| v == b"1"),
+            keyboard_toolbar: read_small(&root.join("keyboard-toolbar"), 1).is_ok_and(|v| v == "1"),
             ..Self::default()
         }
     }
@@ -194,18 +210,19 @@ fn records(data: &str) -> impl Iterator<Item = (u64, f64)> + '_ {
 }
 pub fn history() -> String {
     directory()
-        .and_then(|dir| fs::read_to_string(dir.join("positions")))
+        .and_then(|dir| read_small(&dir.join("positions"), HISTORY_LIMIT))
         .unwrap_or_default()
 }
 
 pub fn resume_point(path: &str, data: &str) -> (Option<u64>, Option<f64>) {
     // When history is empty, defer file identity until unload. This avoids a
     // second file open during startup, particularly on a sleeping network drive.
-    if data.is_empty() {
+    let mut entries = records(data).peekable();
+    if entries.peek().is_none() {
         return (None, None);
     }
     let id = video_id(path);
-    let pos = id.and_then(|key| records(data).find(|r| r.0 == key).map(|r| r.1));
+    let pos = id.and_then(|key| entries.find(|r| r.0 == key).map(|r| r.1));
     (id, pos)
 }
 fn resumable(pos: f64, duration: f64) -> bool {
@@ -216,7 +233,11 @@ fn resumable(pos: f64, duration: f64) -> bool {
 }
 pub fn remember(id: u64, pos: f64, duration: f64) -> io::Result<()> {
     let path = directory()?.join("positions");
-    let data = fs::read_to_string(&path).unwrap_or_default();
+    let data = match read_small(&path, HISTORY_LIMIT) {
+        Ok(data) => data,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
     let mut entries: Vec<_> = records(&data).collect();
     let before = entries.len();
     entries.retain(|r| r.0 != id);
@@ -239,6 +260,32 @@ pub fn remember(id: u64, pos: f64, duration: f64) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn startup_read_rejects_partial_records_and_corrupt_history() {
+        let path = std::env::temp_dir().join(format!("zplayer-bound-{}", std::process::id()));
+        fs::File::create_new(&path)
+            .unwrap()
+            .set_len(8 << 20)
+            .unwrap();
+        assert_eq!(
+            read_small(&path, HISTORY_LIMIT).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+        let full = "0123456789abcdef 102345.125\n".repeat(128);
+        fs::write(&path, &full).unwrap();
+        assert_eq!(read_small(&path, full.len()).unwrap(), full);
+        assert_eq!(
+            records(&read_small(&path, HISTORY_LIMIT).unwrap()).count(),
+            128
+        );
+        assert!(read_small(&path, full.len() - 1).is_err());
+        assert_eq!(
+            resume_point(path.to_str().unwrap(), "invalid"),
+            (None, None)
+        );
+        fs::remove_file(path).unwrap();
+    }
+
     #[test]
     fn replace_without_overwriting_stale_temp_files() {
         let pid = std::process::id();

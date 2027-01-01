@@ -672,6 +672,8 @@ impl Ui {
 
     // Status messages use mpv's OSD, separate from the ASS controls and subtitles.
     pub(crate) fn sync_osd_text(&self, m: &Mpv) {
+        #[cfg(target_os = "macos")]
+        crate::macos::localize(self.prefs.lang);
         let _ = m.cmd(&["set", "osd-font", Self::text_font(self.prefs.lang)]);
         let _ = m.cmd(&[
             "set",

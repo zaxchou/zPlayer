@@ -12,6 +12,12 @@ for flags in (['--headless'],[]):
         if Path('player.log').exists():print(Path('player.log').read_text()[-5000:])
         raise
 
+# Accurate seeks exercise the window renderer beyond the initial restart.
+result=subprocess.run([sys.argv[1],'--measure-seek',str(Path('sample.mp4').resolve())],
+    timeout=55,text=True,stdout=subprocess.PIPE,check=True)
+print(result.stdout,flush=True)
+assert result.stdout.count('target_s=')==3
+
 # Exercise a real window and a Launch Services Open Documents event. The
 # command-line probe skips the idle UI, bindings, and playlist restore.
 import time

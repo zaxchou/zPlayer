@@ -5,26 +5,12 @@ on:
 permissions:
   contents: read
 jobs:
-  fixture:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg
-          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i anullsrc=r=48000 -t 4 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac sample.mp4
-          printf '1\n00:00:00,000 --> 00:00:03,900\n中文字幕\n' > sample.zh.srt
-      - uses: actions/upload-artifact@v6
-        with:
-          name: fixture
-          path: sample.*
-          retention-days: 1
   mac:
     strategy:
       fail-fast: false
       matrix:
         os: [macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    needs: fixture
     timeout-minutes: 15
     env:
       MPV_PREFIX: ${{ github.workspace }}/mpv
@@ -33,9 +19,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v7
-        with:
-          name: fixture
+      - run: cp tests/mac/sample.* .
       - name: Check runtime provenance and extract the native slice
         run: |
           mkdir -p "$MPV_PREFIX"

@@ -198,6 +198,13 @@ void zp_run(void (*start)(void)) {
             item.target=delegate;item.representedObject=row[2];
         }
         [files addItemWithTitle:@"Close Window" action:@selector(performClose:) keyEquivalent:@"w"];
+        for (NSArray *row in @[@[@"About & Updates",@"",@"about"],@[@"Shortcuts",@"?",@"help"],
+                               @[@"Fullscreen",@"f",@"full"]]) {
+            NSMenuItem *item=[files addItemWithTitle:row[0] action:@selector(menuAction:) keyEquivalent:row[1]];
+            item.target=delegate;
+            item.representedObject=row[2];
+            if ([row[2] isEqual:@"full"]) item.keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagControl;
+        }
         NSApp.mainMenu=bar;
         [NSApp run];
     }
@@ -240,6 +247,16 @@ int zp_attach(mpv_handle *ctx) {
         [NSApp activateIgnoringOtherApps:YES];
     });
     return rc;
+}
+void zp_menu(const char *const *labels) {
+    dispatch_sync(dispatch_get_main_queue(), ^{
+        NSMenu *app=[NSApp.mainMenu itemAtIndex:0].submenu;
+        NSMenu *files=[NSApp.mainMenu itemAtIndex:1].submenu;
+        [app itemAtIndex:0].title=@(labels[0]);
+        files.title=@(labels[1]);
+        [NSApp.mainMenu itemAtIndex:1].title=files.title;
+        for (int i=0;i<8;i++) [files itemAtIndex:i].title=@(labels[i+2]);
+    });
 }
 void zp_ready(void) {
     dispatch_async(dispatch_get_main_queue(), ^{

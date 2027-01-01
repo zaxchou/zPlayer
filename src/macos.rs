@@ -4,6 +4,7 @@ use std::ffi::{CStr, CString, c_char, c_void};
 type Push = extern "C" fn(*mut c_void, *const c_char);
 unsafe extern "C" {
     fn zp_ready();
+    fn zp_menu(labels: *const *const c_char);
     fn zp_pointer(x: *mut f64, y: *mut f64);
     fn zp_run(worker: extern "C" fn());
     fn zp_attach(handle: *mut c_void) -> i32;
@@ -14,6 +15,24 @@ unsafe extern "C" {
     fn zp_window(key: *const c_char, value: *const c_char);
     fn zp_scale() -> f64;
     fn zp_fullscreen() -> bool;
+}
+pub fn localize(lang: Language) {
+    let names = [
+        "退出播放器",
+        "播放",
+        "打开文件",
+        "载入字幕",
+        "播放列表",
+        "设置",
+        "关闭",
+        "关于与更新",
+        "快捷键",
+        "全屏",
+    ];
+    let labels = names.map(|key| CString::new(lang.tr(key)).expect("built-in label"));
+    let ptrs = labels.each_ref().map(|s| s.as_ptr());
+    // The main thread copies the labels before returning.
+    unsafe { zp_menu(ptrs.as_ptr()) }
 }
 pub fn ready() {
     unsafe { zp_ready() }

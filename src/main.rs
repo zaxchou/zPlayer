@@ -1302,7 +1302,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 m.enable_direct_sampling();
             }
         }
-        if ui.prefs.font_size != settings::FontSize::Normal
+        if cfg!(target_os = "macos")
+            || ui.prefs.font_size != settings::FontSize::Normal
             || !matches!(
                 ui.prefs.lang,
                 settings::Language::Hans | settings::Language::English

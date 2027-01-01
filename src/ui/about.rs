@@ -5,18 +5,14 @@ use super::*;
 const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 const CHANGES: [(&str, &str, &str); 3] = [
     (
-        "关于与更新",
-        "直接从导航切换页面，无需关闭弹窗。",
-        icons::HISTORY,
+        "默认倍速",
+        "右键打开倍速菜单，设置新文件的播放速度。",
+        icons::FAST_FORWARD,
     ),
+    ("调整倍速", "临时调速不会改变默认值。", icons::PLAY),
     (
-        "布局密度",
-        "紧凑和舒适布局的行距随窗口高度调整。",
-        icons::TEXT_LINE_SPACING,
-    ),
-    (
-        "更新日志",
-        "升级后点击首页右下角的提示查看新版变化。",
+        "清除默认倍速",
+        "清除后，切换文件会沿用当前速度。",
         icons::ARROW_SYNC,
     ),
 ];
@@ -354,7 +350,7 @@ mod tests {
     fn release_summary_matches_this_build_and_is_translated() {
         // Update CHANGES and its translations together with each release.
         assert_eq!(
-            VERSION, "v1.4.3",
+            VERSION, "v1.4.4",
             "Refresh the in-app release summary before shipping"
         );
         for lang in Language::ALL.into_iter().skip(1) {

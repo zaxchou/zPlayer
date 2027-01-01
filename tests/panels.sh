@@ -15,7 +15,7 @@ OPEN
 chmod +x "$tmp/xdg-open"
 prefs="$tmp/zPlayer/settings.ini"
 printf 'theme=light\nresume=false\nauto_update=false\n' > "$prefs"
-echo 1.4.2 > "$tmp/zPlayer/seen-version"
+echo 1.4.3 > "$tmp/zPlayer/seen-version"
 "$bin" &
 pid=$!
 cleanup() {

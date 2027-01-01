@@ -17,6 +17,7 @@ result=subprocess.run([sys.argv[1],'--measure-seek',str(Path('sample.mp4').resol
     timeout=55,text=True,stdout=subprocess.PIPE,check=True)
 print(result.stdout,flush=True)
 assert result.stdout.count('target_s=')==3
+assert all(abs(float(row.split("error_ms=")[1].split()[0])) < 50 for row in result.stdout.splitlines() if "target_s=" in row)
 
 # Exercise a real window and a Launch Services Open Documents event. The
 # command-line probe skips the idle UI, bindings, and playlist restore.
@@ -34,7 +35,7 @@ def await_message(token):
         time.sleep(.1)
     raise RuntimeError('Did not observe '+token)
 try:
-    await_message('osd-overlay')
+    await_message('uniform sampler2D osdtex')
     subprocess.run(['/usr/bin/open','-a',str(app),str(movie)],check=True,timeout=10)
     await_message('sample.mp4')
     await_message('sample.zh.srt')

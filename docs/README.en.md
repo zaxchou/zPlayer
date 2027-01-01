@@ -10,7 +10,7 @@ The **13.1 MB** Windows x64 installer includes the decoder. Choose a [light](bra
 
 <sub>On a Windows VM, zPlayer 1.4.3 showed the first frame of our 1080p clip in 184 ms without audio and 211 ms with audio. Both figures are medians of six runs after warm-up. The first launch can take longer.</sub>
 
-[Download stable 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Playback controls](brand/earthrise.png)　·　[Methodology](benchmarks/1.4.3.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Download stable 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Playback controls](brand/earthrise.png)　·　[Methodology](benchmarks/1.4.3.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　**English**　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -19,14 +19,14 @@ The **13.1 MB** Windows x64 installer includes the decoder. Choose a [light](bra
 
 ## Choose your download
 
-| 1.4.3 | Installer | Portable |
+| 1.4.4 | Installer | Portable |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
 
 On Windows, install for your account or extract the entire ZIP. Launch `zPlayer.exe` with `libmpv-2.dll` beside it. Press **F2** after upgrading and choose **Add or repair**. Select zPlayer separately for music and video in Windows Default apps. Windows builds are unsigned. Check the hashes.
 
@@ -35,7 +35,7 @@ Turn off **Clear list on exit** in F4 to save local file paths and restore your 
 On Linux, use Debian 12 or Ubuntu 24.04 or later. For ARM64, replace amd64 with arm64 below. The portable archive needs system packages libmpv2 and Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.3_amd64.deb
+sudo apt install ./zplayer_1.4.4_amd64.deb
 ```
 
 On first launch, zPlayer follows your system language. Hover over a button for a hint or press **F1** for shortcuts. Press [**F12**](brand/about.png) to open About & updates in the player, read release notes, visit GitHub or report a problem.
@@ -75,7 +75,7 @@ Each column used a separate Windows VM. Players took turns opening the same 1080
 | **, · . · Home** | Use comma and period to step back and forward one frame. Home returns to the start. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ resizes subtitles. Ctrl+←/→ adjusts timing. Ctrl+0 resets both. Changes apply only to the current file. |
 | **J · V · A** | Cycle subtitles, toggle visibility or switch audio tracks. Matching subtitle files load automatically. |
-| **Right-click · Z** | Right-click for 12 speeds from 0.25× to 4×. Z restores normal speed. |
+| **Right-click · Z** | Right-click for 12 speeds from 0.25× to 4×. Z restores normal speed. Choose **Default speed** to save a rate. Temporary changes then apply to the current file only. |
 | **F4 · F6** | Choose light or dark mode, resume playback and set the skip interval. Reload skin.ini with F6. |
 | **I** | Compare source and window sizes and check display scaling. Check the decoder and dropped frames. Windows prefers D3D11VA. Enable experimental zero-copy in F4 and restart. |
 

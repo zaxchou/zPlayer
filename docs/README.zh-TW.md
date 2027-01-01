@@ -6,7 +6,7 @@
 
 單手按住 ← 或 → 連續預覽，放開精確定位。按 F3 切換自動隱藏工具列，字幕不被擋住。
 
-[下載正式版 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[播放控制列](brand/earthrise.png)　·　[測試方式](benchmarks/1.4.3.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[下載正式版 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[播放控制列](brand/earthrise.png)　·　[測試方式](benchmarks/1.4.3.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　**繁體中文**　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@
 
 ## 選擇下載檔案
 
-| 1.4.3 | 安裝版 | 免安裝版 |
+| 1.4.4 | 安裝版 | 免安裝版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
 
 Windows 可安裝於目前的使用者帳戶，或完整解壓縮 ZIP 後執行 `zPlayer.exe`，請將 `libmpv-2.dll` 留在相同資料夾。升級後按 **F2** 選「新增或修復」，再到 Windows 預設應用程式分別選擇音樂和影片播放器。Windows 版本未簽章，請核對雜湊值。
 
@@ -31,7 +31,7 @@ Windows 可安裝於目前的使用者帳戶，或完整解壓縮 ZIP 後執行 
 Linux 建議使用 Debian 12 或 Ubuntu 24.04 以上版本。ARM64 請將下方的 amd64 改為 arm64。免安裝版需要系統提供 libmpv2 與 Zenity。
 
 ```sh
-sudo apt install ./zplayer_1.4.3_amd64.deb
+sudo apt install ./zplayer_1.4.4_amd64.deb
 ```
 
 首次使用時，介面預設跟隨系統語言。將游標停在按鈕上可查看提示，按 **F1** 查看快捷鍵。按 [**F12**](brand/about.png) 開啟主視窗內的「關於與更新」，查看更新記錄、前往 GitHub 或回報問題。
@@ -71,7 +71,7 @@ ARM64 版本經交叉編譯，尚未在實體 ARM64 裝置驗證播放。
 | **, · . · Home** | 按逗號或句點逐格後退或前進，按 Home 回到開頭。 |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ 調整字幕大小，Ctrl+←/→ 調整時間，Ctrl+0 重設。只套用至目前的檔案。 |
 | **J · V · A** | 切換字幕、顯示或隱藏字幕、切換音軌。自動載入同名字幕。 |
-| **滑鼠右鍵 · Z** | 按滑鼠右鍵選擇 0.25× 至 4× 共 12 段速度。按 Z 回到原速。 |
+| **滑鼠右鍵 · Z** | 按滑鼠右鍵選擇 0.25× 至 4× 共 12 段速度。按 Z 回到原速。 選擇「預設倍速」即可儲存常用速度。暫時調速只影響目前檔案，下一個檔案會恢復預設速度。 |
 | **F4 · F6** | 選擇淺色或深色、續播與跳轉間隔。修改 skin.ini 後按 F6 重新載入。 |
 | **I** | 分別查看片源、視窗尺寸與系統縮放比例。檢查解碼器與掉格。Windows 優先使用 D3D11VA。實驗性零複製需在 F4 開啟後重新啟動。 |
 

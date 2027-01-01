@@ -6,7 +6,7 @@
 
 片手で ← または → を長押ししてプレビューし、離すと正確に移動します。F3 で操作バーを自動的に隠せば、字幕が見えます。
 
-[安定版をダウンロード 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[再生コントロール](brand/earthrise.png)　·　[測定方法](benchmarks/1.4.3.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[安定版をダウンロード 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[再生コントロール](brand/earthrise.png)　·　[測定方法](benchmarks/1.4.3.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　**日本語**　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@
 
 ## ダウンロード
 
-| 1.4.3 | インストーラー | ポータブル版 |
+| 1.4.4 | インストーラー | ポータブル版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
 
 Windows では現在のユーザー用にインストールするか、ZIP をすべて展開し、`libmpv-2.dll` と同じ場所の `zPlayer.exe` を起動します。更新後に **F2** で「追加・修復」を選び、Windows の既定のアプリで音楽と動画を個別に設定します。Windows 版は未署名です。チェックサムをご確認ください。
 
@@ -31,7 +31,7 @@ F4 で終了時のリスト消去をオフにすると、ローカルファイ�
 Debian 12 または Ubuntu 24.04 以降を推奨します。ARM64 では下の amd64 を arm64 に変更してください。ポータブル版には libmpv2 と Zenity が必要です。
 
 ```sh
-sudo apt install ./zplayer_1.4.3_amd64.deb
+sudo apt install ./zplayer_1.4.4_amd64.deb
 ```
 
 初回起動時はシステムの言語に従います。ボタンにマウスを合わせると操作のヒントが表示されます。**F1** でショートカットを確認できます。[**F12**](brand/about.png) でプレーヤー内の「概要と更新」を開き、更新履歴の確認や GitHub での不具合報告ができます。
@@ -71,7 +71,7 @@ ARM64 版はクロスコンパイルしており、実機での再生は未検�
 | **, · . · Home** | コンマとピリオドで 1 フレーム戻る、進む操作ができます。Home で先頭に戻ります。 |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ で字幕の大きさ、Ctrl+←/→ でタイミングを調整します。Ctrl+0 で両方をリセットできます。変更は現在のファイルだけに適用されます。 |
 | **J · V · A** | 字幕の切り替え、表示と非表示、音声の切り替え。同名の字幕を自動で読み込みます。 |
-| **右クリック · Z** | 0.25 倍から 4 倍までの 12 段階。Z で等速に戻します。 |
+| **右クリック · Z** | 0.25 倍から 4 倍までの 12 段階。Z で等速に戻します。 **既定の再生速度**を設定すると、一時的な速度変更は現在のファイルだけに適用されます。 |
 | **F4 · F6** | ライトとダーク、続きからの再生、移動秒数を設定。F6 で skin.ini を再読み込みします。 |
 | **I** | 映像とウィンドウのサイズ、画面の拡大率を確認します。デコーダーとコマ落ちを確認します。Windows では D3D11VA を優先。試験的なゼロコピーは F4 で有効にして再起動します。 |
 

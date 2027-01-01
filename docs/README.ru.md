@@ -6,7 +6,7 @@
 
 Перематывайте одной рукой. Удерживайте ← или → для просмотра и отпустите для точного перехода. F3 включает автоскрытие панели, чтобы она не закрывала субтитры.
 
-[Стабильная версия 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[История версий](../CHANGELOG.md)　·　[Управление воспроизведением](brand/earthrise.png)　·　[Методика](benchmarks/1.4.3.md)　·　[Сообщить об ошибке](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Стабильная версия 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[История версий](../CHANGELOG.md)　·　[Управление воспроизведением](brand/earthrise.png)　·　[Методика](benchmarks/1.4.3.md)　·　[Сообщить об ошибке](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　**Русский**　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@
 
 ## Выбор пакета
 
-| 1.4.3 | Установщик | Портативная версия |
+| 1.4.4 | Установщик | Портативная версия |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
 
 В Windows установите плеер для текущего пользователя или распакуйте ZIP целиком. Оставьте `libmpv-2.dll` рядом с `zPlayer.exe`. После обновления нажмите **F2** и выберите «Добавить». В приложениях Windows по умолчанию отдельно выберите плеер для музыки и видео. Файлы Windows без цифровой подписи. Сверьте контрольные суммы.
 
@@ -31,7 +31,7 @@
 Рекомендуется Debian 12 или Ubuntu 24.04 и новее. Для ARM64 замените amd64 на arm64. Портативной версии нужны libmpv2 и Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.3_amd64.deb
+sudo apt install ./zplayer_1.4.4_amd64.deb
 ```
 
 При первом запуске zPlayer использует язык системы. Наведите указатель на кнопку, чтобы увидеть подсказку. Нажмите **F1**, чтобы открыть список горячих клавиш. Нажмите [**F12**](brand/about.png), чтобы открыть раздел «О программе и обновления» в плеере, посмотреть изменения или сообщить о проблеме на GitHub.
@@ -71,7 +71,7 @@ sudo apt install ./zplayer_1.4.3_amd64.deb
 | **, · . · Home** | Запятая и точка позволяют перейти на кадр назад или вперёд. Home возвращает к началу. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ меняет размер субтитров, Ctrl+←/→ сдвигает их по времени. Ctrl+0 сбрасывает обе настройки. Они действуют только для текущего файла. |
 | **J · V · A** | Сменить субтитры, показать или скрыть их, переключить аудиодорожку. Одноимённые субтитры загружаются автоматически. |
-| **Правая кнопка · Z** | 12 скоростей от 0,25× до 4×. Z возвращает обычную скорость. |
+| **Правая кнопка · Z** | 12 скоростей от 0,25× до 4×. Z возвращает обычную скорость. Выберите **Скорость по умолчанию**. Тогда временное изменение скорости затронет только текущий файл. |
 | **F4 · F6** | Выберите светлую или тёмную тему, продолжение просмотра и шаг перемотки. F6 перечитывает skin.ini. |
 | **I** | Сравнить размеры видео и окна, проверить масштаб экрана. Проверить декодер и пропуски кадров. В Windows приоритет у D3D11VA. Экспериментальный режим без копирования включается через F4 после перезапуска. |
 

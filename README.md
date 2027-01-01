@@ -4,7 +4,7 @@
 
 **zPlayer 是一款用 Rust 和 libmpv 打造的开源影音播放器，支持 Windows 和 Linux。**
 
-**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
+**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 
 **想再听一遍刚才那句台词？** 轻按 ← 回退，按住 ← 或 → 连续预览，松手就能精确定位。<br>
 单手快进快退时，工具栏默认收起，不挡字幕。移动鼠标就能唤回[播放控件](docs/brand/earthrise.png)。
@@ -22,14 +22,14 @@ Windows x64 安装包只有 **13.1 MB**，自带解码库。支持[浅色](docs/
 
 ## 选择下载包
 
-| 1.4.3 | 安装版 | 免安装版 |
+| 1.4.4 | 安装版 | 免安装版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
 
 Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，双击 `zPlayer.exe`，保留同目录的 `libmpv-2.dll`。Windows 包未签名，请核对校验和。
 
@@ -38,7 +38,7 @@ Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，�
 Linux 推荐 Debian 12 或 Ubuntu 24.04 及以上。使用下方命令安装，ARM64 请将 amd64 改为 arm64。解压版需要系统提供 libmpv2 和 Zenity。
 
 ```sh
-sudo apt install ./zplayer_1.4.3_amd64.deb
+sudo apt install ./zplayer_1.4.4_amd64.deb
 ```
 
 首次使用时，界面默认跟随系统语言。悬停查看操作提示，按 **F1** 查看快捷键。按 [**F12**](docs/brand/about.png) 打开内嵌的「关于与更新」，可以查看更新日志、访问 GitHub 和反馈问题。
@@ -80,7 +80,7 @@ ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
 | **, · . · Home** | 用英文逗号和句号后退、前进一帧，按 Home 回到开头。 |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | 用 Ctrl+↑/↓ 调整字幕大小，Ctrl+←/→ 校准时间，Ctrl+0 重置。调整只对当前文件生效。 |
 | **J · V · A** | 换字幕、开关字幕、换音轨。同目录的同名字幕会自动加载。 |
-| **右键 · Z** | 右键选择 0.25× 至 4×，共 12 档。按 Z 回到原速。 |
+| **右键 · Z** | 右键选择 0.25× 至 4×，共 12 档。选择「默认倍速」保存常用速度后，临时调速或按 Z 恢复原速只影响当前文件。 |
 | **F4 · F6** | 切换浅色与深色，设置自动续播和跳转间隔。修改 skin.ini 后按 F6 重载。 |
 | **I** | 分别查看片源、窗口尺寸和系统缩放比例。查看解码方式和丢帧。Windows 优先使用 D3D11VA，实验性零拷贝需在 F4 开启并重启。 |
 
@@ -91,6 +91,14 @@ ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
 正常关窗或切换视频时会保存进度。最近 128 个视频的记录只保留在本机，不记录明文路径。按 **F4** 可关闭续播。按 **F1** 查看快捷键，按 **Page Up / Page Down** 切换影片。
 
 ## 常见问题
+
+<details>
+<summary><b>能把播放器放在 D 盘吗？会占用 C 盘吗？</b></summary>
+
+可以。把 Windows 免安装版 ZIP 完整解压到 D 盘，再打开 `zPlayer.exe`。播放本地视频时，zPlayer 不会把整部视频复制到 C 盘。
+
+安装版和免安装版都在用户目录保存设置和续播记录。显卡着色器缓存和下载的更新包也可能占用系统盘空间。详见[存放位置与更新包清理](docs/guide.md#选择版本与安装)。
+</details>
 
 <details>
 <summary><b>怎样知道显卡正在解码？</b></summary>

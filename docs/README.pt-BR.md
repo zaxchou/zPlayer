@@ -6,7 +6,7 @@
 
 Avance ou volte com uma mão. Segure ← ou → para visualizar e solte para ir ao ponto exato. F3 oculta a barra automaticamente e deixa as legendas visíveis.
 
-[Baixar versão estável 1.4.3](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Histórico](../CHANGELOG.md)　·　[Controles de reprodução](brand/earthrise.png)　·　[Metodologia](benchmarks/1.4.3.md)　·　[Relatar problema](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Baixar versão estável 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Histórico](../CHANGELOG.md)　·　[Controles de reprodução](brand/earthrise.png)　·　[Metodologia](benchmarks/1.4.3.md)　·　[Relatar problema](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 [简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
 [Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　**Português (Brasil)**　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
@@ -15,14 +15,14 @@ Avance ou volte com uma mão. Segure ← ou → para visualizar e solte para ir 
 
 ## Escolha o pacote
 
-| 1.4.3 | Instalador | Portátil |
+| 1.4.4 | Instalador | Portátil |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zplayer_1.4.3_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/zPlayer-1.4.3-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.3/SHA256SUMS.txt)
+[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
 
 No Windows, instale na sua conta ou extraia todo o ZIP. Abra `zPlayer.exe` com `libmpv-2.dll` na mesma pasta. Após atualizar, pressione **F2** e escolha **Adicionar**. Nos aplicativos padrão do Windows, defina os players de música e de vídeo separadamente. Os arquivos do Windows não são assinados. Confira os hashes.
 
@@ -31,7 +31,7 @@ Em F4, desative a limpeza da lista ao sair para salvar os caminhos locais e rest
 Recomendamos Debian 12 ou Ubuntu 24.04 ou posterior. Para ARM64, troque amd64 por arm64. A versão portátil exige libmpv2 e Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.3_amd64.deb
+sudo apt install ./zplayer_1.4.4_amd64.deb
 ```
 
 Na primeira execução, o zPlayer usa o idioma do sistema. Passe o mouse sobre um botão para ver a dica. Pressione **F1** para ver os atalhos. Pressione [**F12**](brand/about.png) para abrir Sobre e atualizações no player, conferir as novidades ou relatar um problema no GitHub.
@@ -71,7 +71,7 @@ Cada coluna usa uma máquina virtual Windows diferente. Após um aquecimento, os
 | **, · . · Home** | Use vírgula e ponto para voltar ou avançar um quadro. Home retorna ao início. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ altera o tamanho das legendas. Ctrl+←/→ ajusta a sincronização. Ctrl+0 redefine os dois ajustes. As mudanças valem apenas para o arquivo atual. |
 | **J · V · A** | Alterne legendas, mude a visibilidade ou troque a faixa de áudio. Legendas de mesmo nome são carregadas automaticamente. |
-| **Botão direito · Z** | Escolha entre 12 velocidades de 0,25× a 4×. Z volta à normal. |
+| **Botão direito · Z** | Escolha entre 12 velocidades de 0,25× a 4×. Z volta à normal. Defina a **Velocidade padrão**. Assim, os ajustes temporários valem apenas para o arquivo atual. |
 | **F4 · F6** | Configure tema claro ou escuro, retomada e intervalo de salto. F6 recarrega skin.ini. |
 | **I** | Compare as dimensões do vídeo e da janela e veja a escala da tela. Veja o decodificador e os quadros perdidos. O Windows prioriza D3D11VA. Ative a cópia zero experimental com F4 e reinicie. |
 

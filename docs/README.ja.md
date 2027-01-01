@@ -2,14 +2,16 @@
 
 [![zPlayer · 約 0.2 秒で最初の映像を表示 · 軽く、速く、美しく](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**速く、軽く、美しく。** Rust 製の Windows 動画プレーヤー。テスト動画は約 **0.2 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**zPlayer は Rust と libmpv で開発された、Windows と Linux 対応のオープンソースのメディアプレーヤーです。**
+
+[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　**日本語**　·　[한국어](README.ko.md) <br>
+[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
+
+**速く、軽く、美しく。** テスト動画は約 **0.2 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 片手で ← または → を長押ししてプレビューし、離すと正確に移動します。F3 で操作バーを自動的に隠せば、字幕が見えます。
 
 [安定版をダウンロード 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[再生コントロール](brand/earthrise.png)　·　[測定方法](benchmarks/1.4.3.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
-
-[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　**日本語**　·　[한국어](README.ko.md) <br>
-[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
 
 </div>
 

@@ -4,6 +4,9 @@
 
 **zPlayer 是一款用 Rust 和 libmpv 打造的开源影音播放器，支持 Windows 和 Linux。**
 
+**简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
+[Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)
+
 **[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 
 **想再听一遍刚才那句台词？** 轻按 ← 回退，按住 ← 或 → 连续预览，松手就能精确定位。<br>
@@ -14,9 +17,6 @@ Windows x64 安装包只有 **13.1 MB**，自带解码库。支持[浅色](docs/
 <sub>海报数据来自 zPlayer 1.4.3 的 Windows 虚拟机测试。1080p 视频预热后各测 6 次，无音轨和带音轨的中位数分别为 184 和 211 毫秒。首次打开可能更慢。</sub>
 
 [播放器横评](#windows-播放器横评)　·　[版本记录](CHANGELOG.md)　·　[实测方法](docs/benchmarks/1.4.3.md)　·　[反馈问题](https://github.com/zaxchou/zPlayer/issues/new/choose)
-
-**简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
-[Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)
 
 </div>
 

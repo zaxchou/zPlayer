@@ -2,14 +2,16 @@
 
 [![zPlayer · Primer fotograma en unos 0,2 s · Ligero · Rápido · Elegante](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Rápido, ligero y elegante.** Un reproductor para Windows hecho con Rust. El vídeo de prueba empezó en **0,2 s**. Instalador x64 de unos **13 MB** y temas claro y oscuro. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**zPlayer es un reproductor multimedia de código abierto para Windows y Linux, desarrollado con Rust y libmpv.**
+
+[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　**Español**　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
+[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
+
+**Rápido, ligero y elegante.** El vídeo de prueba empezó en **0,2 s**. Instalador x64 de unos **13 MB** y temas claro y oscuro. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Avanza o retrocede con una mano. Mantén pulsada ← o → para previsualizar y suelta para saltar con precisión. F3 oculta la barra para dejar los subtítulos a la vista.
 
 [Descargar versión estable 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historial](../CHANGELOG.md)　·　[Controles de reproducción](brand/earthrise.png)　·　[Metodología](benchmarks/1.4.3.md)　·　[Informar de un error](https://github.com/zaxchou/zPlayer/issues/new/choose)
-
-[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　**Español**　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
-[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
 
 </div>
 

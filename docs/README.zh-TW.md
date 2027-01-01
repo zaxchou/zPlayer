@@ -2,14 +2,16 @@
 
 [![zPlayer · 約 0.2 秒看到畫面 · 小 · 快 · 美](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**快、小、美。** 用 Rust 打造的 Windows 影片播放器。測試影片約 **0.2 秒** 開始播放，x64 安裝檔約 **13 MB**。可切換深淺雙主題。 <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**zPlayer 是一款以 Rust 和 libmpv 打造的開源影音播放器，支援 Windows 和 Linux。**
+
+[简体中文](../README.md)　·　[English](README.en.md)　·　**繁體中文**　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
+[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
+
+**快、小、美。** 測試影片約 **0.2 秒** 開始播放，x64 安裝檔約 **13 MB**。可切換深淺雙主題。 <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 單手按住 ← 或 → 連續預覽，放開精確定位。按 F3 切換自動隱藏工具列，字幕不被擋住。
 
 [下載正式版 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[播放控制列](brand/earthrise.png)　·　[測試方式](benchmarks/1.4.3.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
-
-[简体中文](../README.md)　·　[English](README.en.md)　·　**繁體中文**　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
-[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
 
 </div>
 

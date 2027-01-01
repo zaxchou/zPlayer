@@ -2,14 +2,16 @@
 
 [![zPlayer · İlk kare yaklaşık 0,2 saniyede · Hafif · Hızlı · Şık](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Hızlı, hafif ve şık.** Rust ile yazılmış bir Windows oynatıcısı. Test videosu **0,2 saniyede** başladı. x64 kurulum dosyası yaklaşık **13 MB**. Açık ve koyu tema seçenekleri var. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**zPlayer, Rust ve libmpv ile geliştirilen, Windows ve Linux için açık kaynaklı bir medya oynatıcıdır.**
+
+[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
+[Français](README.fr.md)　·　[Русский](README.ru.md)　·　**Türkçe**　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
+
+**Hızlı, hafif ve şık.** Test videosu **0,2 saniyede** başladı. x64 kurulum dosyası yaklaşık **13 MB**. Açık ve koyu tema seçenekleri var. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Tek elle ileri geri sarın. Önizleme için ← veya → tuşunu basılı tutun, tam konuma gitmek için bırakın. F3 ile çubuğu otomatik gizleyerek altyazıları görünür tutun.
 
 [Kararlı sürüm 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Değişiklikler](../CHANGELOG.md)　·　[Oynatma denetimleri](brand/earthrise.png)　·　[Ölçüm yöntemi](benchmarks/1.4.3.md)　·　[Sorun bildir](https://github.com/zaxchou/zPlayer/issues/new/choose)
-
-[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
-[Français](README.fr.md)　·　[Русский](README.ru.md)　·　**Türkçe**　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
 
 </div>
 

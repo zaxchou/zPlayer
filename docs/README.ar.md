@@ -4,14 +4,16 @@
 
 [![zPlayer · أول إطار خلال نحو 0.2 ثانية · خفيف · سريع · أنيق](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**سريع وخفيف وأنيق.** مشغّل فيديو لنظام Windows مبني بلغة Rust. بدأ تشغيل مقطع الاختبار خلال **0.2 ثانية**. حجم مثبّت x64 نحو **13 ميغابايت** مع مظهرين فاتح وداكن. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**zPlayer مشغّل وسائط مفتوح المصدر لنظامي Windows وLinux، طُوّر باستخدام Rust وlibmpv.**
+
+[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
+[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　**العربية**
+
+**سريع وخفيف وأنيق.** بدأ تشغيل مقطع الاختبار خلال **0.2 ثانية**. حجم مثبّت x64 نحو **13 ميغابايت** مع مظهرين فاتح وداكن. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 تنقّل بيد واحدة. اضغط مطولًا على ← أو → للمعاينة ثم اترك المفتاح للانتقال بدقة. يتيح F3 إخفاء الشريط تلقائيًا لتظل الترجمة ظاهرة.
 
 [تنزيل الإصدار المستقر 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[سجل التغييرات](../CHANGELOG.md)　·　[عناصر التحكم بالتشغيل](brand/earthrise.png)　·　[منهجية القياس](benchmarks/1.4.3.md)　·　[الإبلاغ عن مشكلة](https://github.com/zaxchou/zPlayer/issues/new/choose)
-
-[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
-[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　**العربية**
 
 </div>
 

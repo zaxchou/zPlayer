@@ -4,6 +4,9 @@
 
 **zPlayer is an open-source media player for Windows and Linux, built with Rust and libmpv.**
 
+[简体中文](../README.md)　·　**English**　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
+[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
+
 **Missed a line of dialogue?** Tap ← to jump back. Hold ← or → to preview, then release to land on the exact moment. The toolbar stays out of the way of subtitles by default. Move the mouse to bring it back.
 
 The **13.1 MB** Windows x64 installer includes the decoder. Choose a [light](brand/prefs-light.png) or [dark](brand/queue-dark.png) theme, display two subtitle tracks, adjust playback speed or pick up where you left off.
@@ -11,9 +14,6 @@ The **13.1 MB** Windows x64 installer includes the decoder. Choose a [light](bra
 <sub>On a Windows VM, zPlayer 1.4.3 showed the first frame of our 1080p clip in 184 ms without audio and 211 ms with audio. Both figures are medians of six runs after warm-up. The first launch can take longer.</sub>
 
 [Download stable 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Playback controls](brand/earthrise.png)　·　[Methodology](benchmarks/1.4.3.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
-
-[简体中文](../README.md)　·　**English**　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
-[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
 
 </div>
 

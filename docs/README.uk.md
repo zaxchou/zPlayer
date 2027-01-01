@@ -2,14 +2,16 @@
 
 [![zPlayer · Перший кадр приблизно за 0,2 с · Легкий · Швидкий · Гарний](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**Швидкий, легкий і гарний.** Програвач для Windows на Rust. Тестове відео запустилося за **0,2 с**. Інсталятор x64 займає близько **13 МБ**. Є світла й темна теми. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**zPlayer — медіапрогравач із відкритим кодом для Windows і Linux, написаний мовою Rust із використанням libmpv.**
+
+[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
+[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　**Українська**　·　[العربية](README.ar.md)
+
+**Швидкий, легкий і гарний.** Тестове відео запустилося за **0,2 с**. Інсталятор x64 займає близько **13 МБ**. Є світла й темна теми. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Перемотуйте однією рукою. Утримуйте ← або → для перегляду й відпустіть для точного переходу. F3 вмикає автоматичне приховування панелі, щоб було видно субтитри.
 
 [Стабільна версія 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Історія змін](../CHANGELOG.md)　·　[Керування відтворенням](brand/earthrise.png)　·　[Методика](benchmarks/1.4.3.md)　·　[Повідомити про помилку](https://github.com/zaxchou/zPlayer/issues/new/choose)
-
-[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
-[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　**Українська**　·　[العربية](README.ar.md)
 
 </div>
 

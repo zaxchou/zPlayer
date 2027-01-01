@@ -2,7 +2,7 @@
 
 [![zPlayer · 첫 화면까지 약 0.2초 · 가볍고 빠르고 아름답게](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer는 Rust와 libmpv로 만든 Windows 및 Linux용 오픈 소스 미디어 플레이어입니다.**
+**zPlayer는 Rust와 libmpv로 만든 Windows, macOS 및 Linux용 오픈 소스 미디어 플레이어입니다.**
 
 <!-- languages:start -->
 <p align="center" dir="ltr">
@@ -39,8 +39,14 @@
 | **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
 | **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
 | **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
+| **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac 소스 코드 및 빌드 안내](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+
+**macOS 13+**　DMG를 열고 zPlayer를 응용 프로그램 폴더로 드래그하세요. **⌘O**로 동영상을 열고 **⌘S**로 로컬 자막을 불러올 수 있습니다. 업데이트는 Releases에서 직접 다운로드하세요.
+
+> Mac 앱은 임시 서명만 있고 Apple 공증을 받지 않아 처음 실행할 때 차단될 수 있습니다. 열기 전에 위의 macOS SHA-256 값을 확인하세요.
 
 Windows에서는 현재 사용자용으로 설치하거나 ZIP 전체를 풀고 `libmpv-2.dll`과 같은 폴더의 `zPlayer.exe`를 실행합니다. 업데이트 후 **F2**를 누르고 **추가 또는 복구**를 선택한 다음 Windows 기본 앱에서 음악과 동영상 플레이어를 각각 지정하세요. Windows 파일은 서명되지 않았으므로 체크섬을 확인하세요.
 
@@ -56,7 +62,7 @@ sudo apt install ./zplayer_1.4.4_amd64.deb
 
 F4에서 13개 언어, 글자 크기 3단계, 화면 밀도 2단계를 선택할 수 있습니다. Windows에서는 다운로드 진행률을 확인하고 홈 화면에서 클릭 한 번으로 업데이트할 수 있습니다. 대기 시 자동 재시작은 기본적으로 꺼져 있습니다. Windows에서는 **F5**로 업데이트를 확인할 수 있습니다.
 
-ARM64 패키지는 교차 컴파일했으며 실제 ARM64 기기에서 재생을 검증하지 않았습니다.
+**Windows / Linux** · ARM64 패키지는 교차 컴파일했으며 실제 ARM64 기기에서 재생을 검증하지 않았습니다.
 
 ## Windows 플레이어 비교
 

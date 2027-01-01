@@ -2,7 +2,7 @@
 
 [![zPlayer · İlk kare yaklaşık 0,2 saniyede · Hafif · Hızlı · Şık](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer, Rust ve libmpv ile geliştirilen, Windows ve Linux için açık kaynaklı bir medya oynatıcıdır.**
+**zPlayer, Rust ve libmpv ile geliştirilen, Windows, macOS ve Linux için açık kaynaklı bir medya oynatıcıdır.**
 
 <!-- languages:start -->
 <p align="center" dir="ltr">
@@ -39,8 +39,14 @@ Tek elle ileri geri sarın. Önizleme için ← veya → tuşunu basılı tutun,
 | **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
 | **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
 | **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
+| **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac kaynak kodu ve derleme kılavuzu](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+
+**macOS 13+**　DMG dosyasını açın ve zPlayer’ı Uygulamalar klasörüne sürükleyin. Video açmak için **⌘O**, yerel altyazı yüklemek için **⌘S** tuşlarına basın. Güncellemeleri Releases sayfasından elle indirin.
+
+> Mac uygulamasında yalnızca yerel imza vardır ve uygulama Apple tarafından onaylanmamıştır. macOS ilk açılışı engelleyebilir. Açmadan önce yukarıdaki macOS SHA-256 değerini doğrulayın.
 
 Windows’ta kendi hesabınıza kurun veya ZIP dosyasının tamamını çıkarın. `zPlayer.exe` ile `libmpv-2.dll` aynı klasörde kalsın. Güncellemeden sonra **F2** ile **Ekle / onar** seçeneğini seçin. Windows varsayılan uygulamalarında müzik ve video oynatıcılarını ayrı ayrı seçin. Windows dosyaları imzasızdır. Sağlama toplamlarını doğrulayın.
 
@@ -56,7 +62,7 @@ sudo apt install ./zplayer_1.4.4_amd64.deb
 
 F4 ile 13 dil, üç yazı boyutu ve iki yerleşim arasından seçim yapabilirsiniz. Windows’ta indirme ilerlemesini izleyebilir ve ana ekrandan tek tıkla güncelleyebilirsiniz. Boştayken otomatik yeniden başlatma varsayılan olarak kapalıdır. Windows’ta güncellemeleri denetlemek için **F5** tuşuna basın.
 
-Çapraz derlenen ARM64 paketleri fiziksel ARM64 cihazlarda henüz denenmedi.
+**Windows / Linux** · Çapraz derlenen ARM64 paketleri fiziksel ARM64 cihazlarda henüz denenmedi.
 
 ## Windows oynatıcı karşılaştırması
 

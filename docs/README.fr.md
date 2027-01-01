@@ -2,7 +2,7 @@
 
 [![zPlayer · Première image en environ 0,2 s · Léger · Rapide · Élégant](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer est un lecteur multimédia open source pour Windows et Linux, développé avec Rust et libmpv.**
+**zPlayer est un lecteur multimédia open source pour Windows, macOS et Linux, développé avec Rust et libmpv.**
 
 <!-- languages:start -->
 <p align="center" dir="ltr">
@@ -39,8 +39,14 @@ Gardez ← ou → enfoncée d’une main pour prévisualiser, puis relâchez pou
 | **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
 | **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
 | **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
+| **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Code source et compilation sur Mac](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+
+**macOS 13+**　Ouvrez le DMG et faites glisser zPlayer dans Applications. Utilisez **⌘O** pour ouvrir une vidéo et **⌘S** pour charger des sous-titres locaux. Téléchargez les mises à jour manuellement depuis Releases.
+
+> L’application Mac dispose uniquement d’une signature ad hoc, sans notarisation par Apple. macOS peut bloquer le premier lancement. Vérifiez la somme SHA-256 pour macOS ci-dessus avant de l’ouvrir.
 
 Sous Windows, installez le lecteur pour votre compte ou extrayez tout le ZIP. Lancez `zPlayer.exe` en laissant `libmpv-2.dll` à côté. Après la mise à jour, appuyez sur **F2** et choisissez **Ajouter / réparer**. Dans les applications par défaut de Windows, choisissez séparément le lecteur de musique et de vidéos. Les fichiers Windows ne sont pas signés. Vérifiez les sommes de contrôle.
 
@@ -56,7 +62,7 @@ Au premier lancement, zPlayer utilise la langue du système. Survolez un bouton 
 
 Dans F4, choisissez parmi 13 langues, trois tailles de texte et deux densités. Sous Windows, suivez le téléchargement puis redémarrez en un clic pour appliquer la mise à jour. Le redémarrage automatique au repos est facultatif. Sous Windows, appuyez sur **F5** pour rechercher des mises à jour.
 
-Les paquets ARM64 sont issus d’une compilation croisée et restent à tester sur du matériel ARM64.
+**Windows / Linux** · Les paquets ARM64 sont issus d’une compilation croisée et restent à tester sur du matériel ARM64.
 
 ## Comparaison sous Windows
 

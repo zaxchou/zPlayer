@@ -4,7 +4,7 @@
 
 [![zPlayer · أول إطار خلال نحو 0.2 ثانية · خفيف · سريع · أنيق](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer مشغّل وسائط مفتوح المصدر لنظامي Windows وLinux، طُوّر باستخدام Rust وlibmpv.**
+**zPlayer مشغّل وسائط مفتوح المصدر لأنظمة Windows وmacOS وLinux، طُوّر باستخدام Rust وlibmpv.**
 
 <!-- languages:start -->
 <p align="center" dir="ltr">
@@ -41,8 +41,14 @@
 | **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
 | **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
 | **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
+| **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [شفرة إصدار Mac ودليل البناء](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+
+**macOS 13+**　افتح ملف DMG واسحب zPlayer إلى مجلد التطبيقات. اضغط على **⌘O** لفتح فيديو أو **⌘S** لتحميل ملف ترجمة محلي. نزّل التحديثات يدويًا من صفحة الإصدارات.
+
+> يحمل تطبيق Mac توقيعًا محليًا فقط ولم توثّقه Apple. قد يمنع macOS تشغيله أول مرة. تحقّق قبل فتحه من قيمة SHA-256 الخاصة بنظام macOS أعلاه.
 
 في Windows ثبّت البرنامج لحسابك أو فك ضغط ملف ZIP بالكامل. شغّل `zPlayer.exe` واترك `libmpv-2.dll` في المجلد نفسه. بعد التحديث اضغط **F2** واختر **إضافة أو إصلاح**. حدّد مشغّل الموسيقى ومشغّل الفيديو كلًا على حدة في التطبيقات الافتراضية في Windows. ملفات Windows غير موقّعة، فتحقّق من قيم التجزئة.
 
@@ -58,7 +64,7 @@ sudo apt install ./zplayer_1.4.4_amd64.deb
 
 اختر من F4 إحدى 13 لغة وثلاثة أحجام للنص وخيارين لتباعد العناصر. على Windows يمكنك متابعة تقدّم التنزيل وإعادة التشغيل بنقرة واحدة لتثبيت التحديث. إعادة التشغيل التلقائية عند الخمول معطّلة افتراضيًا. للبحث عن تحديثات على Windows، اضغط **F5**.
 
-أُعدّت حزم ARM64 بالترجمة المتقاطعة ولم يُختبر التشغيل بعد على أجهزة ARM64 فعلية.
+**Windows / Linux** · أُعدّت حزم ARM64 بالترجمة المتقاطعة ولم يُختبر التشغيل بعد على أجهزة ARM64 فعلية.
 
 ## مقارنة مشغلات Windows
 

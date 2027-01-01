@@ -2,7 +2,7 @@
 
 [![zPlayer · 約 0.2 秒看到畫面 · 小 · 快 · 美](brand/cover-wave-en.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer 是一款以 Rust 和 libmpv 打造的開源影音播放器，支援 Windows 和 Linux。**
+**zPlayer 是一款以 Rust 和 libmpv 打造的開源影音播放器，支援 Windows、macOS 和 Linux。**
 
 <!-- languages:start -->
 <p align="center" dir="ltr">
@@ -39,8 +39,14 @@
 | **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
 | **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
 | **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **macOS · Apple Silicon（M 系列）** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
+| **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac 原始碼與建置說明](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+
+**macOS 13+**　打開 DMG，將 zPlayer 拖到「應用程式」。按 **⌘O** 開啟影片，按 **⌘S** 載入本機字幕。請從發行頁面手動下載更新。
+
+> Mac 版僅有臨時簽章，未經 Apple 公證，系統可能會阻擋首次啟動。請先核對上方的 macOS SHA-256。
 
 Windows 可安裝於目前的使用者帳戶，或完整解壓縮 ZIP 後執行 `zPlayer.exe`，請將 `libmpv-2.dll` 留在相同資料夾。升級後按 **F2** 選「新增或修復」，再到 Windows 預設應用程式分別選擇音樂和影片播放器。Windows 版本未簽章，請核對雜湊值。
 
@@ -56,7 +62,7 @@ sudo apt install ./zplayer_1.4.4_amd64.deb
 
 在 F4 選擇 13 種介面語言、三種字級與兩種版面密度。Windows 會顯示下載進度，更新就緒後可在首頁一鍵重新啟動。閒置時自動重啟預設關閉。 在 Windows 按 **F5** 檢查更新。
 
-ARM64 版本經交叉編譯，尚未在實體 ARM64 裝置驗證播放。
+**Windows / Linux** · ARM64 版本經交叉編譯，尚未在實體 ARM64 裝置驗證播放。
 
 ## Windows 播放器實測
 

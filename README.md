@@ -2,7 +2,7 @@
 
 [![zPlayer · 约 0.2 秒看到画面 · 小 · 快 · 美](docs/brand/cover-wave-zh.png)](https://github.com/zaxchou/zPlayer/releases/latest)
 
-**zPlayer 是一款用 Rust 和 libmpv 打造的开源影音播放器，支持 Windows 和 Linux。**
+**zPlayer 是一款用 Rust 和 libmpv 打造的开源影音播放器，支持 Windows、macOS 和 Linux。**
 
 <!-- languages:start -->
 <p align="center" dir="ltr">
@@ -23,7 +23,7 @@
 </p>
 <!-- languages:end -->
 
-**[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
+**[Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip)　·　[Mac M 系列](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg)　·　[Mac Intel](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg)　·　[全部版本](#选择下载包)
 
 **想再听一遍刚才那句台词？** 轻按 ← 回退，按住 ← 或 → 连续预览，松手就能精确定位。<br>
 单手快进快退时，工具栏默认收起，不挡字幕。移动鼠标就能唤回[播放控件](docs/brand/earthrise.png)。
@@ -44,8 +44,14 @@ Windows x64 安装包只有 **13.1 MB**，自带解码库。支持[浅色](docs/
 | **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
 | **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
 | **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **macOS · Apple Silicon（M 系列）** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
+| **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[SHA256SUMS.txt](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac 源码与构建说明](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+
+**macOS 13+**　打开 DMG，把 zPlayer 拖到「应用程序」。按 **⌘O** 打开视频，按 **⌘S** 加载本地字幕。后续更新请从发布页手动下载。
+
+> Mac 版仅有本地签名，未经 Apple 公证，首次打开时系统可能会拦截。请先核对上方的 macOS SHA-256。
 
 Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，双击 `zPlayer.exe`，保留同目录的 `libmpv-2.dll`。Windows 包未签名，请核对校验和。
 
@@ -61,7 +67,7 @@ sudo apt install ./zplayer_1.4.4_amd64.deb
 
 按 **F4** 在 13 种界面语言、三档字号和两种布局密度之间切换。Windows 可在后台下载和校验更新，按 **F5** 手动检查。更新就绪后，点击首页的「重启更新」即可安装。在 F4 中开启「空闲时重启 zPlayer」可免去这一步。倒计时 10 秒内按 Esc 即可推迟，播放或暂停时不会自动重启。
 
-ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
+**Windows / Linux** · ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
 
 ## Windows 播放器横评
 
@@ -119,7 +125,7 @@ ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
 <details>
 <summary><b>怎样知道显卡正在解码？</b></summary>
 
-按 **I** 看解码栏。出现 `d3d11va` 表示正在硬解。Windows 版可在 **F4 → D3D11 零拷贝** 中尝试直接采样解码表面，重启生效。出现画面异常时请关闭。是否可用取决于显卡、驱动、编码、分辨率、采样格式和位深。可用 `--auto-hwdec` 让 mpv 选择其他路径，或用 `--software` 排查驱动问题。更多选项见[操作指南](docs/guide.md)。
+按 **I** 看解码栏。Windows 显示 `d3d11va`、Mac 显示 `videotoolbox` 时，表示正在使用硬件解码。Windows 版可在 **F4 → D3D11 零拷贝** 中尝试直接采样解码表面，重启生效。出现画面异常时请关闭。是否可用取决于显卡、驱动、编码、分辨率、采样格式和位深。可用 `--auto-hwdec` 让 mpv 选择其他路径，或用 `--software` 排查驱动问题。更多选项见[操作指南](docs/guide.md)。
 </details>
 
 <details>
@@ -140,6 +146,7 @@ ARM64 由交叉编译生成，尚未在实体 ARM64 设备上验证播放。
 
 - **Windows** 安装 Windows SDK 和 Visual Studio 的 C++ 工具，运行 `cargo build --release --locked`。在 x64 上构建 ARM64 还需安装 ARM64 C++ 工具并添加 `aarch64-pc-windows-msvc` 目标。将对应架构的 `libmpv-2.dll` 与程序放在一起。
 - **Linux** 安装 `libmpv2 zenity`，运行 `cargo build --release --locked` 和 `target/release/zplayer /path/to/movie.mp4`。Linux 上交叉构建 Windows x64 可用 MinGW-w64 和 `x86_64-pc-windows-gnu`，Windows ARM64 则用 LLVM-MinGW 和 `aarch64-pc-windows-gnullvm`。
+- **macOS** 请使用 [Mac 版源码与构建说明](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)，分别在 Apple Silicon 和 Intel Mac 上构建。
 - **打包** 需要 Python 3.11+ 和 Cargo 本地依赖缓存。Windows 另需 7-Zip 和 NSIS 3，运行 `python tools/package.py target/release/zplayer.exe mpv-dev-x86_64-20261113-git-0b7ed67.7z dist --arch x64`。Linux 需 dpkg-deb，运行 `python3 tools/linux.py target/release/zplayer dist --arch x64`。ARM64 请用对应架构的输入文件和 `--arch arm64`。参见[完整构建流程](.github/workflows/check.yml)。
 
 ## 参考与许可

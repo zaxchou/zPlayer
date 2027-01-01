@@ -144,6 +144,13 @@ static void update(void *unused) {
 }
 @end
 
+// Borderless and mini windows must continue accepting keyboard input.
+@interface PlayerWindow : NSWindow
+@end
+@implementation PlayerWindow
+- (BOOL)canBecomeKeyWindow {return YES;}
+@end
+
 @interface Delegate : NSObject <NSApplicationDelegate,NSWindowDelegate>
 @end
 @implementation Delegate
@@ -201,7 +208,7 @@ int zp_attach(mpv_handle *ctx) {
         NSRect frame=NSScreen.mainScreen.visibleFrame;
         CGFloat width=MIN(1040,MIN(frame.size.width*.86,frame.size.height*1.42));
         NSRect rect=NSMakeRect(0,0,width,width*9/16);
-        window=[[NSWindow alloc] initWithContentRect:rect styleMask:NSWindowStyleMaskTitled|
+        window=[[PlayerWindow alloc] initWithContentRect:rect styleMask:NSWindowStyleMaskTitled|
             NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable|NSWindowStyleMaskResizable
             backing:NSBackingStoreBuffered defer:NO];
         window.releasedWhenClosed=NO;
@@ -254,6 +261,7 @@ void zp_window(const char *key,const char *value) {
     if (!attached) return;
     dispatch_sync(dispatch_get_main_queue(), ^{
         BOOL enabled=!strcmp(value,"yes");
+        if (!strcmp(key,"title")) window.title=[NSString stringWithFormat:@"%@ · zPlayer",@(value)];
         if (!strcmp(key,"fullscreen") && (!strcmp(value,"toggle") || enabled!=full))
             [window toggleFullScreen:nil];
         if (!strcmp(key,"ontop")) {
@@ -265,10 +273,17 @@ void zp_window(const char *key,const char *value) {
             else window.styleMask&=~NSWindowStyleMaskTitled;
         }
         if (!strcmp(key,"window-scale")) {
-            CGFloat width=MAX(320,MIN(NSScreen.mainScreen.visibleFrame.size.width,
-                window.contentView.bounds.size.width*atof(value)));
-            NSSize size=window.contentView.bounds.size;
-            [window setContentSize:NSMakeSize(width,width*size.height/size.width)];
+            static NSRect previous;
+            if (NSIsEmptyRect(previous)) {
+                previous=window.frame;
+                window.contentMinSize=NSMakeSize(240,135);
+                CGFloat ratio=window.contentView.bounds.size.height/window.contentView.bounds.size.width;
+                [window setContentSize:NSMakeSize(448,MIN(360,448*ratio))];
+            } else {
+                window.contentMinSize=NSMakeSize(480,300);
+                [window setFrame:previous display:YES];
+                previous=NSZeroRect;
+            }
         }
     });
 }

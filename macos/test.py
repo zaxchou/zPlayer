@@ -11,3 +11,34 @@ for flags in (['--headless'],[]):
     except Exception:
         if Path('player.log').exists():print(Path('player.log').read_text()[-5000:])
         raise
+
+# Exercise a real window and a Launch Services Open Documents event. The
+# command-line probe skips the idle UI, bindings, and playlist restore.
+import time
+log = Path('interactive.log').resolve()
+app = Path(sys.argv[1]).parents[2]
+movie = Path('sample.mp4').resolve()
+p = subprocess.Popen([sys.argv[1]],env=dict(os.environ,ZPLAYER_LOG=str(log)))
+def await_message(token):
+    for _ in range(150):
+        if log.exists() and token in log.read_text(errors='replace'):
+            print('Observed', token,flush=True)
+            return
+        if p.poll() is not None:break
+        time.sleep(.1)
+    raise RuntimeError('Did not observe '+token)
+try:
+    await_message('osd-overlay')
+    subprocess.run(['/usr/bin/open','-a',str(app),str(movie)],check=True,timeout=10)
+    await_message('sample.mp4')
+    await_message('sample.zh.srt')
+    await_message('VO: [libmpv]')
+    time.sleep(1)
+    assert p.poll() is None
+except Exception:
+    if log.exists():print(log.read_text(errors='replace')[-6000:])
+    raise
+finally:
+    if p.poll() is None:
+        p.terminate()
+        p.wait(timeout=10)

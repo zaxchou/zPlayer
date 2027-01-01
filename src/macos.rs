@@ -1,14 +1,14 @@
 //! AppKit owns the main thread. The player thread keeps the shared event loop.
 use crate::{platform::Dialog, settings::Language};
 use std::ffi::{CStr, CString, c_char, c_void};
-type Push = extern "C" fn(*mut Vec<String>, *const c_char);
+type Push = extern "C" fn(*mut c_void, *const c_char);
 unsafe extern "C" {
     fn zp_ready();
     fn zp_pointer(x: *mut f64, y: *mut f64);
     fn zp_run(worker: extern "C" fn());
     fn zp_attach(handle: *mut c_void) -> i32;
     fn zp_detach(handle: *mut c_void);
-    fn zp_picker(mode: i32, title: *const c_char, dst: *mut Vec<String>, push: Push);
+    fn zp_picker(mode: i32, title: *const c_char, dst: *mut c_void, push: Push);
     fn zp_locale() -> *const c_char;
     fn zp_alert(text: *const c_char);
     fn zp_window(key: *const c_char, value: *const c_char);
@@ -62,7 +62,7 @@ pub fn window(args: &[&str]) {
         ["cycle", "fullscreen"] => ("fullscreen", "toggle"),
         [
             "set",
-            key @ ("fullscreen" | "border" | "ontop" | "window-scale"),
+            key @ ("fullscreen" | "border" | "ontop" | "window-scale" | "title"),
             value,
         ] => (*key, *value),
         _ => return,
@@ -72,9 +72,11 @@ pub fn window(args: &[&str]) {
     }
 }
 pub fn pick(mode: Dialog, lang: Language) -> Result<Vec<String>, String> {
-    extern "C" fn push(dst: *mut Vec<String>, path: *const c_char) {
+    extern "C" fn push(dst: *mut c_void, path: *const c_char) {
         // The synchronous panel call borrows dst only until it returns.
-        unsafe { (*dst).push(CStr::from_ptr(path).to_string_lossy().into_owned()) };
+        unsafe {
+            (*dst.cast::<Vec<String>>()).push(CStr::from_ptr(path).to_string_lossy().into_owned())
+        };
     }
     let (id, title) = match mode {
         Dialog::Videos => (0, "打开文件"),
@@ -83,6 +85,13 @@ pub fn pick(mode: Dialog, lang: Language) -> Result<Vec<String>, String> {
     };
     let title = CString::new(lang.tr(title)).map_err(|e| e.to_string())?;
     let mut files = Vec::new();
-    unsafe { zp_picker(id, title.as_ptr(), &mut files, push) }
+    unsafe {
+        zp_picker(
+            id,
+            title.as_ptr(),
+            std::ptr::addr_of_mut!(files).cast(),
+            push,
+        )
+    }
     Ok(files)
 }

@@ -713,7 +713,18 @@ impl Ui {
                 }
             })
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            match lang {
+                Hans => font(),
+                Hant => "PingFang TC",
+                Japanese => "Hiragino Sans",
+                Korean => "Apple SD Gothic Neo",
+                Arabic => "Geeza Pro",
+                _ => "Helvetica Neue",
+            }
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         match lang {
             Hant => "Noto Sans CJK TC",
             Japanese => "Noto Sans CJK JP",

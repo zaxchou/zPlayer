@@ -1642,6 +1642,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::Loaded => {
+                #[cfg(target_os = "macos")]
+                if interactive {
+                    macos::window(&["set", "title", &m.get(c"filename")]);
+                }
                 if opts.probe {
                     trace.loaded = start.elapsed();
                 }

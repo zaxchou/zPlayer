@@ -4,9 +4,6 @@ on:
     branches: [macos/1.4.4]
 permissions:
   contents: read
-concurrency:
-  group: macos-144
-  cancel-in-progress: true
 jobs:
   mac:
     strategy:
@@ -18,15 +15,20 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: |
-          uname -m
-          rustc -V
-          cargo check --locked
-          brew install mpv
-          mpv --version
-          mpv --gpu-context=help
-          ls "$(brew --prefix mpv)/lib"
+      - name: Install runtime
+        run: |
+          brew install --force-bottle mpv
+          echo "MPV_PREFIX=$(brew --prefix mpv)" >> "$GITHUB_ENV"
+          echo "$(brew --prefix ffmpeg)/bin" >> "$GITHUB_PATH"
+      - name: Compile and test
+        run: |
+          cargo build --locked --release
+          cargo test --locked
+          bash tests/smoke.sh
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -t 3 -c:v libx264 -pix_fmt yuv420p sample.mp4
+          ZPLAYER_LOG=/tmp/zplayer.log target/release/zplayer --probe sample.mp4 || { tail -60 /tmp/zplayer.log; exit 1; }

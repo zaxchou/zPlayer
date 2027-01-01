@@ -373,7 +373,12 @@ pub fn library() -> Result<Library, String> {
     .map_err(|e| format!("无法加载 {}，请完整解压播放器。\n{e}", path.display()))
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub fn library() -> Result<Library, String> {
+    // AppKit bridge links the same copy. Resolve the shared Rust API on it.
+    Ok(libloading::os::unix::Library::this().into())
+}
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn library() -> Result<Library, String> {
     unsafe { Library::new("libmpv.so.2") }.map_err(|e| format!("请安装 libmpv2\n{e}"))
 }
@@ -505,6 +510,10 @@ impl Mpv {
         ];
         self.check(unsafe { (self.command)(self.ctx, args.as_ptr()) })
     }
+    #[cfg(target_os = "macos")]
+    pub fn attach_window(&self) -> Result<(), String> {
+        crate::macos::attach(self.ctx)
+    }
     pub fn initialize(&self) -> Result<(), String> {
         self.check(unsafe { (self.init)(self.ctx) })
     }
@@ -564,6 +573,8 @@ impl Mpv {
         self.check(unsafe { (self.command)(self.ctx, args.as_ptr()) })
     }
     pub fn cmd(&self, args: &[&str]) -> Result<(), String> {
+        #[cfg(target_os = "macos")]
+        crate::macos::window(args);
         let Some(name) = args.first() else {
             return Err("Empty mpv command".into());
         };
@@ -682,6 +693,11 @@ impl Mpv {
         })?
     }
 
+    #[cfg(target_os = "macos")]
+    pub fn pointer(&self) -> (f64, f64) {
+        crate::macos::pointer()
+    }
+    #[cfg(not(target_os = "macos"))]
     pub fn pointer(&self) -> (f64, f64) {
         self.with_node(c"mouse-pos", |node| {
             let mut point = (-1., -1.);
@@ -783,6 +799,10 @@ impl Mpv {
     }
 
     pub fn yes(&self, key: &CStr) -> bool {
+        #[cfg(target_os = "macos")]
+        if key == c"fullscreen" {
+            return crate::macos::fullscreen();
+        }
         let mut flag: c_int = 0;
         let rc = unsafe {
             (self.get_property)(self.ctx, key.as_ptr(), FLAG, ptr::addr_of_mut!(flag).cast())
@@ -849,6 +869,10 @@ impl Mpv {
                 }
                 22 => {
                     self.controls.receive(ev);
+                    #[cfg(target_os = "macos")]
+                    {
+                        self.controls.display_scale = crate::macos::scale();
+                    }
                     Event::Change
                 }
                 17 => Event::VideoChange,
@@ -864,6 +888,8 @@ impl Mpv {
 impl Drop for Mpv {
     fn drop(&mut self) {
         if !self.ctx.is_null() {
+            #[cfg(target_os = "macos")]
+            crate::macos::detach(self.ctx);
             unsafe { (self.destroy)(self.ctx) }
         }
     }

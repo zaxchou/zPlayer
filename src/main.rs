@@ -1,6 +1,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod folder;
 mod i18n;
+#[cfg(target_os = "macos")]
+mod macos;
 mod mpv;
 mod platform;
 mod playback;
@@ -232,7 +234,11 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup, _direct: bool) -> Res
         (c"keep-open", c"yes"),
         (
             c"force-window",
-            if o.file.is_some() { c"no" } else { c"yes" },
+            if cfg!(target_os = "macos") || o.file.is_some() {
+                c"no"
+            } else {
+                c"yes"
+            },
         ),
         (c"title", c"${?filename:${filename}  ·  }zPlayer"),
         (c"autofit", c"85%x85%"),
@@ -309,6 +315,13 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup, _direct: bool) -> Res
     let _ = m.option(c"window-dragging", c"no");
     let _ = m.option(c"drag-and-drop", c"replace");
     m.initialize()?;
+    #[cfg(target_os = "macos")]
+    if !o.headless {
+        m.attach_window()?;
+        if o.file.is_none() {
+            m.cmd(&["set", "force-window", "yes"])?;
+        }
+    }
     if o.probe {
         trace.init = start.elapsed();
     }
@@ -1348,6 +1361,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut sample: Option<platform::Sample> = None;
     #[cfg(windows)]
     let mut needs_icon = interactive;
+    #[cfg(target_os = "macos")]
+    if interactive {
+        macos::ready();
+    }
     let deadline = start + Duration::from_secs(20);
     loop {
         let now = Instant::now();
@@ -1867,6 +1884,13 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
 }
 
 fn main() {
+    #[cfg(target_os = "macos")]
+    if !std::env::args_os().any(|arg| arg == "--headless") {
+        return macos::run();
+    }
+    player_main()
+}
+fn player_main() {
     let start = Instant::now();
     platform::init();
     let mut args = std::env::args().skip(1).peekable();

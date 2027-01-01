@@ -85,7 +85,11 @@ impl Language {
         }
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    pub fn system() -> Self {
+        Self::locale(&crate::macos::locale()).unwrap_or(Self::English)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     pub fn system() -> Self {
         let locale = ["LC_ALL", "LC_MESSAGES", "LANG"]
             .into_iter()

@@ -122,7 +122,11 @@ pub(super) fn open_folder() -> io::Result<()> {
         std::path::PathBuf::from(std::env::var_os("WINDIR").ok_or(io::ErrorKind::NotFound)?)
             .join("explorer.exe");
     #[cfg(not(windows))]
-    let viewer = "xdg-open";
+    let viewer = if cfg!(target_os = "macos") {
+        "/usr/bin/open"
+    } else {
+        "xdg-open"
+    };
     let mut child = Command::new(viewer).arg(root).spawn()?;
     std::thread::spawn(move || {
         let _ = child.wait();

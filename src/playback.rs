@@ -1,7 +1,7 @@
 //! Select a rendering path once at startup, and size the decoder on each file.
 use crate::{Options, mpv::Mpv};
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn cpu_only_x11() -> bool {
     cfg!(target_os = "linux")
         && std::env::var_os("DISPLAY").is_some()
@@ -77,7 +77,14 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
             return Ok(());
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        m.option(c"vo", c"libmpv")?;
+        if !o.software && !o.auto_hwdec {
+            return m.option(c"hwdec", c"videotoolbox,videotoolbox-copy");
+        }
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     if cpu_only_x11() && !o.auto_hwdec {
         // Don't initialize Vulkan, LLVM and VA-API just to discard them.
         // Avoid opening a second X connection to probe an unavailable XVideo adaptor.

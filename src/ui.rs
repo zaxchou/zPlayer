@@ -101,7 +101,11 @@ pub fn font() -> &'static str {
             "Arial"
         })
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        "PingFang SC"
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     "Noto Sans CJK SC"
 }
 

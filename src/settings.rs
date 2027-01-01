@@ -5,7 +5,9 @@ use std::{
 };
 
 pub fn directory() -> io::Result<PathBuf> {
-    let base = if cfg!(windows) {
+    let base = if cfg!(target_os = "macos") {
+        std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support"))
+    } else if cfg!(windows) {
         std::env::var_os("APPDATA").map(PathBuf::from)
     } else {
         std::env::var_os("XDG_CONFIG_HOME")

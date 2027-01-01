@@ -383,6 +383,13 @@ impl Ui {
                 self.save(m);
             }
             Action::Item(index, op) => self.list.edit(m, index, op)?,
+            Action::DefaultSpeed(speed) => {
+                m.cmd(&["set", "speed", &speed.to_string()])?;
+                self.prefs.default_speed = Some(speed);
+                if self.save(m) {
+                    toast(m, &format!("{}  {speed}×", self.prefs.lang.tr("默认倍速")));
+                }
+            }
             Action::Speed(speed) => {
                 m.cmd(&["set", "speed", &speed.to_string()])?;
                 toast(m, &format!("{speed}×"));
@@ -779,6 +786,13 @@ impl Ui {
                         m.cmd(&["cycle", "pause"])?
                     }
                 }
+                "default-speed" => self.menu = Menu::DefaultSpeed,
+                "clear-speed" => {
+                    self.prefs.default_speed = None;
+                    self.save(m);
+                    self.menu = Menu::Speed;
+                }
+                "escape" if menu == Menu::DefaultSpeed => self.menu = Menu::Speed,
                 "speed" | "subs" | "audio" => {
                     let next = match key {
                         "speed" => Menu::Speed,
@@ -1603,11 +1617,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     }
                 }
                 // Always unblock the core, including when stream hints are missing.
-                // Direct opens have no bindings or playback controls yet.
-                // Reuse the speed set before initialization while the
-                // preloaded hook is blocking the decoder. Later files can
-                // inherit live changes, including those made via hotkeys.
-                video_pixels = playback::tune_decoder(&m, &opts, pending_input);
+                video_pixels =
+                    playback::tune_decoder(&m, &opts, pending_input, ui.prefs.default_speed);
                 m.resume(id)?;
                 if std::mem::take(&mut pending_input) {
                     bind_input(&m)?;

@@ -112,14 +112,36 @@ def check(binary, clip, work):
         time.sleep(.45)
         move(664, 493)
         x('click', 1)
-        move(560, 353)
+        # Set a default from the footer, then temporarily pick another rate.
+        move(556, 403)
+        x('click', 1)
+        move(484, 312)
+        start = log.stat().st_size
+        x('click', 1)
+        wait(r'Set property: speed=1[.]25', start)
+        time.sleep(.2)
+        move(664, 493)
+        x('click', 1)
+        move(560, 312)
         start = log.stat().st_size
         x('click', 1)
         wait(r'Set property: speed=1[.]5', start)
         time.sleep(.2)
         x('key', 'BackSpace')
         wait(r'Set property: speed=1 ->', start)
-        print('Narrow-window rate set by mouse and reset by keyboard')
+        if 'default_speed=1.25' not in (prefs / 'settings.ini').read_text().splitlines():
+            raise RuntimeError('Temporary rate or Backspace overwrote the default')
+        move(664, 493)
+        x('click', 1)
+        move(556, 403)
+        x('click', 1)
+        move(647, 403)
+        x('click', 1)
+        time.sleep(.25)
+        if 'default_speed=' in (prefs / 'settings.ini').read_text():
+            raise RuntimeError('Default speed was not cleared')
+        x('key', 'Escape')
+        print('Compact picker saves and clears the default independently of temporary changes')
         # Grab the compact timeline, resize while held and release at
         # five pixels past the new midpoint, between keyframes. The video must stay paused.
         move(200, 454)

@@ -21,9 +21,7 @@ use std::cell::OnceCell;
 use std::fmt::Write;
 use std::time::Duration;
 
-pub const SPEEDS: [f64; 12] = [
-    0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 3.5, 4.0,
-];
+pub use crate::settings::SPEEDS;
 pub fn step(speed: f64, up: bool) -> f64 {
     if up {
         SPEEDS
@@ -44,6 +42,7 @@ pub enum Menu {
     #[default]
     Closed,
     Speed,
+    DefaultSpeed,
     Subs,
     Audio,
 }
@@ -53,6 +52,7 @@ pub enum Action<'a> {
     Language(Option<crate::settings::Language>),
     Seek(f64),
     Speed(f64),
+    DefaultSpeed(f64),
     Item(usize, crate::playlist::Edit),
     Track(&'static str, i32),
 }
@@ -1722,7 +1722,9 @@ impl Ui {
         ] {
             let selected = matches!(
                 (self.menu, key),
-                (Menu::Speed, "speed") | (Menu::Subs, "subs") | (Menu::Audio, "audio")
+                (Menu::Speed | Menu::DefaultSpeed, "speed")
+                    | (Menu::Subs, "subs")
+                    | (Menu::Audio, "audio")
             );
             let middle = rect.0 + rect.2 / 2;
             let hovered = rect.has(self.mouse);
@@ -1761,7 +1763,7 @@ impl Ui {
         self.timestamp(&layout, pos, duration, preview);
         match self.menu {
             Menu::Closed => (),
-            Menu::Speed => {
+            Menu::Speed | Menu::DefaultSpeed => {
                 self.speed_menu(&layout, speed);
             }
             Menu::Subs | Menu::Audio => self.tracks(m, &layout),
@@ -1776,23 +1778,42 @@ impl Ui {
         next_progress(pos, duration, speed, bar.2, clock)
     }
     fn speed_menu(&mut self, layout: &Layout, speed: f64) {
-        let menu = layout.popup(352, 206, 4);
+        let editing = self.menu == Menu::DefaultSpeed;
+        let saved = self.prefs.default_speed;
+        let selected = if editing { saved } else { Some(speed) };
+        // Keep all 12 rates and the footer above the timeline even at 660×360.
+        let stride = ((layout.size.1 - 126 - 10 - 108) / 3).clamp(38, 48);
+        let menu = layout.popup(352, 108 + 3 * stride, 4);
+        let Rect(x, y, _, _) = menu;
         self.targets.push((menu, Action::Key("close")));
-        self.menu_top = Some(menu.1);
+        self.menu_top = Some(y);
         self.floating(menu, 16);
-        self.icon(menu.0 + 28, menu.1 + 25, Accent, icons::FAST_FORWARD);
-        self.left(menu.0 + 50, menu.1 + 25, 21, Text, "调整倍速");
-        self.label(menu.0 + 302, menu.1 + 25, 20, Accent, &format!("{speed}×"));
-        self.panel(Rect(menu.0 + 16, menu.1 + 48, 320, 1), 0, Edge, 0);
+        self.icon(x + 28, y + 25, Accent, icons::FAST_FORWARD);
+        let title = if editing {
+            "默认倍速"
+        } else {
+            "调整倍速"
+        };
+        self.fit_left(x + 50, y + 25, 21, Text, title, 208);
+        if let Some(rate) = selected {
+            self.fit_label(x + 299, y + 25, 20, Accent, &format!("{rate}×"), 80);
+        }
+        self.panel(Rect(x + 16, y + 48, 320, 1), 0, Edge, 0);
+        let cell_size = self.fit_size(21, "0.25×", 70);
         for (i, &s) in SPEEDS.iter().enumerate() {
             let i = i as i32;
-            let r = Rect(menu.0 + 12 + i % 4 * 84, menu.1 + 56 + i / 4 * 48, 76, 40);
-            let selected = (s - speed).abs() < 0.001;
-            self.targets.push((r, Action::Speed(s)));
+            let r = Rect(x + 12 + i % 4 * 84, y + 56 + i / 4 * stride, 76, stride - 6);
+            let active = selected.is_some_and(|v| (s - v).abs() < 0.001);
+            let action = if editing {
+                Action::DefaultSpeed(s)
+            } else {
+                Action::Speed(s)
+            };
+            self.targets.push((r, action));
             self.panel(
                 r,
                 8,
-                if selected {
+                if active {
                     Accent
                 } else if r.has(self.mouse) {
                     Hover
@@ -1803,11 +1824,43 @@ impl Ui {
             );
             self.label(
                 r.0 + 38,
-                r.1 + 20,
-                21,
-                if selected { OnAccent } else { Text },
+                r.1 + r.3 / 2,
+                cell_size,
+                if active { OnAccent } else { Text },
                 &format!("{s}×"),
             );
+        }
+        let bottom = y + 56 + 3 * stride;
+        self.panel(Rect(x + 16, bottom, 320, 1), 0, Edge, 0);
+        let row = Rect(x + 10, bottom + 6, 332, 40);
+        if editing {
+            if saved.is_some() {
+                self.button(
+                    Rect(row.0, row.1, 108, 40),
+                    "返回",
+                    Action::Key("speed"),
+                    19,
+                );
+                let size = self.fit_size(19, self.prefs.lang.tr("清除默认倍速"), 208);
+                self.button(
+                    Rect(row.0 + 112, row.1, 220, 40),
+                    "清除默认倍速",
+                    Action::Key("clear-speed"),
+                    size,
+                );
+            } else {
+                self.button(row, "返回", Action::Key("speed"), 19);
+            }
+        } else {
+            self.targets.push((row, Action::Key("default-speed")));
+            if row.has(self.mouse) {
+                self.panel(row, 8, Hover, 0);
+            }
+            self.fit_left(x + 22, bottom + 26, 19, Text, "默认倍速", 212);
+            if let Some(rate) = saved {
+                self.fit_label(x + 275, bottom + 26, 19, Accent, &format!("{rate}×"), 75);
+            }
+            self.icon(x + 320, bottom + 26, Accent, icons::CHEVRON_RIGHT);
         }
     }
     fn tracks(&mut self, m: &Mpv, layout: &Layout) {
@@ -2743,6 +2796,41 @@ mod tests {
             assert_eq!(rates, SPEEDS);
         }
     }
+    #[test]
+    fn default_speed_menu_has_independent_targets_at_large_text_size() {
+        for lang in Language::ALL {
+            for saved in [None, Some(1.5)] {
+                let mut ui = Ui {
+                    menu: Menu::DefaultSpeed,
+                    size: (660, 360),
+                    ..Default::default()
+                };
+                ui.prefs.lang = lang;
+                ui.prefs.default_speed = saved;
+                ui.prefs.font_size = crate::settings::FontSize::Large;
+                let layout = Layout::new(ui.size);
+                ui.speed_menu(&layout, 1.25);
+                let mut rates = Vec::new();
+                let mut clear = false;
+                let mut back = false;
+                for &(Rect(x, y, w, h), action) in ui.targets.iter().skip(1) {
+                    assert!(x >= 0 && y >= 0 && x + w <= ui.size.0 && y + h < layout.bar.1);
+                    ui.mouse = (x + w / 2, y + h / 2);
+                    assert_eq!(ui.hit(), Some(action));
+                    match action {
+                        Action::DefaultSpeed(rate) => rates.push(rate),
+                        Action::Key("clear-speed") => clear = true,
+                        Action::Key("speed") => back = true,
+                        other => panic!("unexpected speed action {other:?}"),
+                    }
+                }
+                assert_eq!(rates, SPEEDS);
+                assert!(back);
+                assert_eq!(clear, saved.is_some());
+            }
+        }
+    }
+
     #[test]
     fn home_actions_fit_and_share_the_content_center() {
         for w in [660, 869, 870, 871, 1099, 1100, 1920] {

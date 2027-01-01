@@ -103,6 +103,10 @@ pub(crate) fn write(path: &Path, data: &str) -> io::Result<()> {
 
 pub use crate::i18n::Language;
 
+pub const SPEEDS: [f64; 12] = [
+    0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 3.5, 4.0,
+];
+
 #[derive(Default, Debug, Clone, Copy, PartialEq)]
 pub enum FontSize {
     Small,
@@ -148,6 +152,8 @@ pub struct Settings {
     pub remember_volume: bool,
     pub volume: u8,
     pub jump: u8,
+    // None keeps mpv's live speed across files, as in older profiles.
+    pub default_speed: Option<f64>,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -168,6 +174,7 @@ impl Default for Settings {
             remember_volume: true,
             volume: 100,
             jump: 5,
+            default_speed: None,
         }
     }
 }
@@ -196,6 +203,9 @@ impl Settings {
                 ("clear_playlist", "false") => s.clear_playlist = false,
                 ("repeat", "true") => s.repeat = true,
                 ("remember_volume", "false") => s.remember_volume = false,
+                ("default_speed", n) => {
+                    s.default_speed = n.parse().ok().filter(|rate| SPEEDS.contains(rate));
+                }
                 ("volume", n) => s.volume = n.parse::<u8>().unwrap_or(100).min(100),
                 ("jump", "3" | "5" | "10" | "30") => s.jump = v.parse().unwrap_or(5),
                 _ => (),
@@ -228,7 +238,7 @@ impl Settings {
         } else {
             "comfortable"
         };
-        format!(
+        let mut data = format!(
             "language={}\nfont_size={font}\ndensity={density}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nclear_playlist={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\nauto_restart={}\nzero_copy={}\ngpu_queue={}\n",
             if self.follow_system {
                 "system"
@@ -247,7 +257,12 @@ impl Settings {
             self.auto_restart,
             self.zero_copy,
             self.gpu_queue
-        )
+        );
+        if let Some(rate) = self.default_speed {
+            use std::fmt::Write;
+            let _ = writeln!(data, "default_speed={rate}");
+        }
+        data
     }
     pub fn save(&self) -> io::Result<()> {
         write(&directory()?.join("settings.ini"), &self.encode())
@@ -486,6 +501,7 @@ mod tests {
             resume: false,
             volume: 42,
             jump: 10,
+            default_speed: Some(1.5),
             repeat: true,
             clear_playlist: false,
             auto_update: false,
@@ -501,6 +517,24 @@ mod tests {
             Settings::parse("")
         );
     }
+    #[test]
+    fn default_speed_is_optional_and_limited_to_menu_choices() {
+        for rate in SPEEDS {
+            let mut prefs = Settings::parse(&format!("default_speed={rate}"));
+            assert_eq!(prefs.default_speed, Some(rate));
+            assert_eq!(Settings::parse(&prefs.encode()), prefs);
+            prefs.default_speed = None;
+            assert!(!prefs.encode().contains("default_speed"));
+        }
+        for value in ["", "0", "-1", "NaN", "inf", "4.01", "1.35", "x"] {
+            assert_eq!(
+                Settings::parse(&format!("default_speed={value}")).default_speed,
+                None
+            );
+        }
+        assert_eq!(Settings::parse("volume=50").default_speed, None);
+    }
+
     #[test]
     fn skip_opening_and_end() {
         assert!(!resumable(2., 120.));

@@ -4,8 +4,24 @@
 
 **zPlayer 是一款用 Rust 和 libmpv 打造的开源影音播放器，支持 Windows 和 Linux。**
 
-**简体中文**　·　[English](docs/README.en.md)　·　[繁體中文](docs/README.zh-TW.md)　·　[Español](docs/README.es.md)　·　[Deutsch](docs/README.de.md)　·　[日本語](docs/README.ja.md)　·　[한국어](docs/README.ko.md) <br>
-[Français](docs/README.fr.md)　·　[Русский](docs/README.ru.md)　·　[Türkçe](docs/README.tr.md)　·　[Português (Brasil)](docs/README.pt-BR.md)　·　[Українська](docs/README.uk.md)　·　[العربية](docs/README.ar.md)
+<!-- languages:start -->
+<p align="center" dir="ltr">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/zh-CN-active-dark.svg"><img src="docs/brand/languages/zh-CN-active-light.svg" alt="简体中文" width="85" height="32"></picture>
+  <a href="docs/README.zh-TW.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/zh-TW-dark.svg"><img src="docs/brand/languages/zh-TW-light.svg" alt="繁體中文" width="85" height="32"></picture></a>
+  <a href="docs/README.en.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/en-dark.svg"><img src="docs/brand/languages/en-light.svg" alt="English" width="74" height="32"></picture></a>
+  <a href="docs/README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/es-dark.svg"><img src="docs/brand/languages/es-light.svg" alt="Español" width="80" height="32"></picture></a>
+  <a href="docs/README.de.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/de-dark.svg"><img src="docs/brand/languages/de-light.svg" alt="Deutsch" width="82" height="32"></picture></a>
+  <a href="docs/README.ja.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/ja-dark.svg"><img src="docs/brand/languages/ja-light.svg" alt="日本語" width="69" height="32"></picture></a>
+  <a href="docs/README.ko.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/ko-dark.svg"><img src="docs/brand/languages/ko-light.svg" alt="한국어" width="69" height="32"></picture></a>
+  <br>
+  <a href="docs/README.fr.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/fr-dark.svg"><img src="docs/brand/languages/fr-light.svg" alt="Français" width="83" height="32"></picture></a>
+  <a href="docs/README.ru.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/ru-dark.svg"><img src="docs/brand/languages/ru-light.svg" alt="Русский" width="86" height="32"></picture></a>
+  <a href="docs/README.tr.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/tr-dark.svg"><img src="docs/brand/languages/tr-light.svg" alt="Türkçe" width="73" height="32"></picture></a>
+  <a href="docs/README.pt-BR.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/pt-BR-dark.svg"><img src="docs/brand/languages/pt-BR-light.svg" alt="Português (Brasil)" width="144" height="32"></picture></a>
+  <a href="docs/README.uk.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/uk-dark.svg"><img src="docs/brand/languages/uk-light.svg" alt="Українська" width="104" height="32"></picture></a>
+  <a href="docs/README.ar.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/languages/ar-dark.svg"><img src="docs/brand/languages/ar-light.svg" alt="العربية" width="62" height="32"></picture></a>
+</p>
+<!-- languages:end -->
 
 **[下载 Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip)　·　[ARM64 和其他版本](#选择下载包)
 

@@ -4,8 +4,24 @@
 
 **zPlayer est un lecteur multimédia open source pour Windows et Linux, développé avec Rust et libmpv.**
 
-[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　[한국어](README.ko.md) <br>
-**Français**　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
+<!-- languages:start -->
+<p align="center" dir="ltr">
+  <a href="../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/zh-CN-dark.svg"><img src="brand/languages/zh-CN-light.svg" alt="简体中文" width="85" height="32"></picture></a>
+  <a href="README.zh-TW.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/zh-TW-dark.svg"><img src="brand/languages/zh-TW-light.svg" alt="繁體中文" width="85" height="32"></picture></a>
+  <a href="README.en.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/en-dark.svg"><img src="brand/languages/en-light.svg" alt="English" width="74" height="32"></picture></a>
+  <a href="README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/es-dark.svg"><img src="brand/languages/es-light.svg" alt="Español" width="80" height="32"></picture></a>
+  <a href="README.de.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/de-dark.svg"><img src="brand/languages/de-light.svg" alt="Deutsch" width="82" height="32"></picture></a>
+  <a href="README.ja.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/ja-dark.svg"><img src="brand/languages/ja-light.svg" alt="日本語" width="69" height="32"></picture></a>
+  <a href="README.ko.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/ko-dark.svg"><img src="brand/languages/ko-light.svg" alt="한국어" width="69" height="32"></picture></a>
+  <br>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/fr-active-dark.svg"><img src="brand/languages/fr-active-light.svg" alt="Français" width="83" height="32"></picture>
+  <a href="README.ru.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/ru-dark.svg"><img src="brand/languages/ru-light.svg" alt="Русский" width="86" height="32"></picture></a>
+  <a href="README.tr.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/tr-dark.svg"><img src="brand/languages/tr-light.svg" alt="Türkçe" width="73" height="32"></picture></a>
+  <a href="README.pt-BR.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/pt-BR-dark.svg"><img src="brand/languages/pt-BR-light.svg" alt="Português (Brasil)" width="144" height="32"></picture></a>
+  <a href="README.uk.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/uk-dark.svg"><img src="brand/languages/uk-light.svg" alt="Українська" width="104" height="32"></picture></a>
+  <a href="README.ar.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/ar-dark.svg"><img src="brand/languages/ar-light.svg" alt="العربية" width="62" height="32"></picture></a>
+</p>
+<!-- languages:end -->
 
 **Rapide, léger et élégant.** La vidéo de test a démarré en **0,2 s**. Environ **13 Mo** pour l’installateur x64, avec un thème clair et un thème sombre. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

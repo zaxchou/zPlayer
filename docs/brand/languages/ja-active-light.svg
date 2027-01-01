@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="69" height="32" viewBox="0 0 69 32" lang="ja">
+  <title>日本語</title>
+  <rect x=".5" y=".5" width="68" height="31" rx="7" fill="#e8f4ff" stroke="#409aeb"/><rect x="26.5" y="27.5" width="16" height="3" rx="1.5" fill="#0075cf"/>
+  <g fill="#0075cf">
+    <circle cx="11" cy="11" r="1.75" opacity="1"/>
+    <circle cx="11" cy="16" r="1.75" opacity="1"/>
+    <circle cx="11" cy="21" r="1.75"/>
+  </g>
+  <text x="39.5" y="20" direction="ltr" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="13" font-weight="700" fill="#00549d">日本語</text>
+</svg>

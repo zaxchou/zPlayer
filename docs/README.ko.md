@@ -4,8 +4,24 @@
 
 **zPlayer는 Rust와 libmpv로 만든 Windows 및 Linux용 오픈 소스 미디어 플레이어입니다.**
 
-[简体中文](../README.md)　·　[English](README.en.md)　·　[繁體中文](README.zh-TW.md)　·　[Español](README.es.md)　·　[Deutsch](README.de.md)　·　[日本語](README.ja.md)　·　**한국어** <br>
-[Français](README.fr.md)　·　[Русский](README.ru.md)　·　[Türkçe](README.tr.md)　·　[Português (Brasil)](README.pt-BR.md)　·　[Українська](README.uk.md)　·　[العربية](README.ar.md)
+<!-- languages:start -->
+<p align="center" dir="ltr">
+  <a href="../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/zh-CN-dark.svg"><img src="brand/languages/zh-CN-light.svg" alt="简体中文" width="85" height="32"></picture></a>
+  <a href="README.zh-TW.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/zh-TW-dark.svg"><img src="brand/languages/zh-TW-light.svg" alt="繁體中文" width="85" height="32"></picture></a>
+  <a href="README.en.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/en-dark.svg"><img src="brand/languages/en-light.svg" alt="English" width="74" height="32"></picture></a>
+  <a href="README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/es-dark.svg"><img src="brand/languages/es-light.svg" alt="Español" width="80" height="32"></picture></a>
+  <a href="README.de.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/de-dark.svg"><img src="brand/languages/de-light.svg" alt="Deutsch" width="82" height="32"></picture></a>
+  <a href="README.ja.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/ja-dark.svg"><img src="brand/languages/ja-light.svg" alt="日本語" width="69" height="32"></picture></a>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/ko-active-dark.svg"><img src="brand/languages/ko-active-light.svg" alt="한국어" width="69" height="32"></picture>
+  <br>
+  <a href="README.fr.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/fr-dark.svg"><img src="brand/languages/fr-light.svg" alt="Français" width="83" height="32"></picture></a>
+  <a href="README.ru.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/ru-dark.svg"><img src="brand/languages/ru-light.svg" alt="Русский" width="86" height="32"></picture></a>
+  <a href="README.tr.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/tr-dark.svg"><img src="brand/languages/tr-light.svg" alt="Türkçe" width="73" height="32"></picture></a>
+  <a href="README.pt-BR.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/pt-BR-dark.svg"><img src="brand/languages/pt-BR-light.svg" alt="Português (Brasil)" width="144" height="32"></picture></a>
+  <a href="README.uk.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/uk-dark.svg"><img src="brand/languages/uk-light.svg" alt="Українська" width="104" height="32"></picture></a>
+  <a href="README.ar.md"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/languages/ar-dark.svg"><img src="brand/languages/ar-light.svg" alt="العربية" width="62" height="32"></picture></a>
+</p>
+<!-- languages:end -->
 
 **빠르고 가볍고 아름답게.** 테스트 영상 재생까지 약 **0.2초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 

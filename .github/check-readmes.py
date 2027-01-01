@@ -3,11 +3,17 @@ from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
 
+from language_buttons import generate
+
+generate(check=True)
 root = Path(__file__).resolve().parents[1]
 pages = [root / 'README.md', *root.glob('docs/README.*.md')]
 missing = []
 for page in pages:
-    for href in re.findall(r'\]\(([^ )]+)', page.read_text(encoding='utf-8')):
+    content = page.read_text(encoding='utf-8')
+    hrefs = re.findall(r'\]\(([^ )]+)', content)
+    hrefs.extend(re.findall(r'(?:href|src|srcset)="([^"]+)"', content))
+    for href in hrefs:
         url = urlsplit(href)
         if url.scheme or url.netloc or not url.path:
             continue

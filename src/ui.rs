@@ -1245,7 +1245,11 @@ impl Ui {
         let large = self.prefs.font_size.px() >= 23;
         // Pair the four appearance controls. Reserve both caption bands
         // before dividing the space on short video overlays.
-        let caption = if large { 34 } else { 30 };
+        let caption = match (self.idle, large) {
+            (true, true) => 32,
+            (false, false) => 26,
+            _ => 30,
+        };
         let (lines, extra, max_cell) = if compact {
             (rows - 2, 2 * caption, if large { 36 } else { 32 })
         } else {
@@ -1254,7 +1258,10 @@ impl Ui {
         // Cap row spacing on tall screens. The surface ends after its last
         // control even when the idle window is maximized.
         let max_pitch = if compact {
-            if large { 50 } else { 46 }
+            // Windows includes an extra update row. Keep the compact sheet
+            // below 450 logical pixels without shrinking any click targets.
+            let preferred = if large { 50 } else { 46 };
+            preferred.min((448 - 68 - extra) / lines)
         } else {
             56
         };

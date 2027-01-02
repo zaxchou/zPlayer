@@ -46,6 +46,9 @@ jobs:
           $pem = Join-Path $env:LOCALAPPDATA 'zPlayerMirror\keys\windows.pem'
           if ((Get-Acl $pem).Access.Count -ne 1) { throw 'Unexpected key access' }
           [IO.File]::Delete($pem)
+      - name: Check current package inventory without credentials or uploads
+        if: inputs.live_mirror
+        run: python -I .github/gitee_mirror.py plan
       - name: Test anonymous Gitee package with GitHub blocked
         if: inputs.live_mirror
         shell: powershell

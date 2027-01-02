@@ -63,6 +63,8 @@ try {
 @'
 import os, sys
 assert sys.argv[1] in ('self-test','plan','poll')
+if sys.argv[1] in ('plan','poll'):
+    print("v1.5.2 already published. Metadata only, no packages transferred.")
 if sys.argv[1] == 'poll':
     assert os.environ['GITEE_TOKEN']=='dummy-local-fixture'
     assert os.path.isabs(os.environ['ZPLAYER_OPENSSL_EXE'])
@@ -75,6 +77,39 @@ if sys.argv[1] == 'poll':
     $lines = Get-Content (Join-Path $dest 'last-run.log') -Raw
     if ($lines -notmatch 'Offline task ok' -or $lines -match 'dummy-local-fixture') { throw 'Invalid log' }
     & $entry -Mode Status
+
+    # Exercise real task registration, file replacement and rollback on the
+    # disposable profile. Only GitHub/Gitee, keys and schedule times are fixtures.
+    $switcher = Join-Path $source '.github\switch-mirror.ps1'
+    $scriptText = [IO.File]::ReadAllText("$PSScriptRoot/switch-mirror.ps1")
+    Add-Content $helper '# candidate' -Encoding ASCII
+    foreach ($rel in '.github\local-mirror.ps1','.github\gitee_mirror.py','tools\update.ps1') {
+        $original = (Get-FileHash (Join-Path (Split-Path $PSScriptRoot) $rel)).Hash.ToLowerInvariant()
+        $fixture = (Get-FileHash (Join-Path $source $rel)).Hash.ToLowerInvariant()
+        $scriptText = $scriptText.Replace($original,$fixture)
+        Copy-Item (Join-Path $source $rel) (Join-Path "$dest\candidate" $rel) -Force
+    }
+    [IO.File]::WriteAllText($switcher,$scriptText)
+    $liveHelper = Join-Path $dest '.github\gitee_mirror.py'
+    $oldHash = (Get-FileHash $liveHelper).Hash
+    & {
+        function Get-ScheduledTaskInfo($TaskName,$TaskPath) {
+            [pscustomobject]@{ LastTaskResult=0; LastRunTime=(Get-Date); NextRunTime=(Get-Date).AddMinutes(15) }
+        }
+        & $switcher -Mode Preflight
+        & $switcher -Mode Switch
+        $bk = Get-ChildItem $dest -Directory -Filter 'rollback-*' | Select-Object -First 1
+        $id = $bk.Name.Substring(9)
+        $receipt = (Get-FileHash (Join-Path $bk.FullName 'manifest.json')).Hash
+        if ((Get-FileHash $liveHelper).Hash -eq $oldHash) { throw 'Live script did not change.' }
+        Run-Action (Get-ScheduledTask -TaskName $taskName)
+        & $switcher -Mode Verify -BackupId $id
+        Reject { & $switcher -Mode Rollback -BackupId $id -BackupHash ('0'*64) }
+        & $switcher -Mode Rollback -BackupId $id -BackupHash $receipt
+    }
+    if ((Get-FileHash $liveHelper).Hash -ne $oldHash -or (Get-FileHash $secret).Hash -ne $before) { throw 'Rollback mismatch.' }
+    Write-Host 'Verified cutover, metadata-only poll and rollback with offline fixtures.'
+
 } finally {
     Unregister-ScheduledTask -TaskName $verify -Confirm:$false -ErrorAction SilentlyContinue
     if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) { & $entry -Mode Remove }

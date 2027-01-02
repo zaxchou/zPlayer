@@ -1,6 +1,7 @@
 """Mirror only the current public zPlayer stable release. No rebuilds or deletions."""
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -35,12 +36,12 @@ def request(url, *, method="GET", fields=None, file=None, dest=None, limit=4*102
     env.pop("ZPLAYER_MIRROR_KEY", None)
     github_token = env.pop("GH_TOKEN", "")
     args = ["curl", "-q", "-sS", "--proto", "=https", "--proto-redir", "=https",
-            "--connect-timeout", "20", "--max-time", "900" if file else "300",
+            "--connect-timeout", "20", "--max-time", "1500" if file or dest else "90",
             "--speed-limit", "1024", "--speed-time", "75", "--max-filesize", str(limit),
             "--user-agent", "zPlayer-release-mirror", "-w", "%{http_code}"]
     data = None
     if method == "GET":
-        args += ["--retry", "2"]
+        args += ["--retry", "1" if dest else "2", "--retry-max-time", "120"]
         if url == LATEST and github_token:
             args += ["--header", "@-"]
             data = ("Authorization: Bearer " + github_token + "\n").encode()
@@ -212,17 +213,33 @@ def sync(folder, tag, assets, verify_only):
     pending = release["prerelease"]
     if (verify_only or not pending) and len(names) != len(assets):
         raise ValueError("Incomplete published mirror")
-    for a in sorted(assets, key=lambda item: (item["name"] not in names, item["size"])):
+
+    def transfer(a):
         name = a["name"]
         if name not in names:
             print("Uploading", name, a["size"], flush=True)
             request(attachments, method="POST", file=folder / name)
         print("Downloading anonymously:", name, flush=True)
-        verify_remote(tag, a, folder / "public-download")
+        verify_remote(tag, a, folder / ("public-" + name))
         print("Verified anonymously:", name, flush=True)
+
+    # Check existing remote files first. Use a distinct local destination per
+    # file, never issue concurrent writes for the same attachment.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        existing = [a for a in assets if a["name"] in names]
+        missing = [a for a in assets if a["name"] not in names]
+        list(pool.map(transfer, existing))
+        if not existing and missing:
+            first = min(missing, key=lambda a: a["size"])
+            transfer(first)
+            missing.remove(first)
+        list(pool.map(transfer, sorted(missing, key=lambda a: -a["size"])))
     if pending:
         if verify_only:
             raise ValueError("Mirror still marked as prerelease")
+        uploaded = request(attachments + "?per_page=100")
+        if sorted(f["name"] for f in uploaded) != sorted(a["name"] for a in assets):
+            raise ValueError("Gitee attachment list changed while mirroring")
         if inventory(request(LATEST)) != (tag, assets):
             raise ValueError("GitHub release changed while mirroring")
         request(f"{API}/releases/{rid}", method="PATCH", fields=metadata(tag, True, record))

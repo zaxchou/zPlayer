@@ -27,24 +27,24 @@
 
 Gardez ← ou → enfoncée d’une main pour prévisualiser, puis relâchez pour viser précisément. F3 masque automatiquement la barre pour laisser les sous-titres visibles.
 
-[Version stable 1.5.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historique](../CHANGELOG.md)　·　[Commandes de lecture](brand/earthrise.png)　·　[Protocole](benchmarks/1.4.3.md)　·　[Signaler un problème](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Version stable 1.5.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historique](../CHANGELOG.md)　·　[Commandes de lecture](brand/earthrise.png)　·　[Protocole](benchmarks/1.4.3.md)　·　[Signaler un problème](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## Choisir un téléchargement
 
-**[1.5.1](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.1) · Windows / Linux**　Les onglets compacts sont plus espacés. F4 permet de régler le texte par pas de 1 px.
+**[1.5.2](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.2) · Windows / macOS / Linux**　Sous Windows, F12 ouvre les options de mise à jour. Sur Mac, vous pouvez désormais rechercher des sous-titres en ligne et capturer une image de la vidéo.
 
-| Windows / Linux 1.5.1 · macOS 1.4.4 | Installation | Portable |
+| Windows / macOS / Linux 1.5.2 | Installation | Portable |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zplayer_1.5.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zplayer_1.5.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Linux-arm64-portable.tar.xz) |
-| **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
-| **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zplayer_1.5.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zplayer_1.5.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Linux-arm64-portable.tar.xz) |
+| **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-macOS-arm64.dmg) | — |
+| **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Code source et compilation sur Mac](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / macOS / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/SHA256SUMS.txt) · [Code source et compilation sur Mac](https://github.com/zaxchou/zPlayer/blob/v1.5.2/macos/README.md)
 
 **macOS 13+**　Ouvrez le DMG et faites glisser zPlayer dans Applications. Utilisez **⌘O** pour ouvrir une vidéo et **⌘S** pour charger des sous-titres locaux. Téléchargez les mises à jour manuellement depuis Releases.
 
@@ -57,7 +57,7 @@ Dans F4, désactivez l’effacement de la liste à la fermeture pour enregistrer
 Utilisez Debian 12 ou Ubuntu 24.04 ou une version ultérieure. Pour ARM64, remplacez amd64 par arm64. La version portable nécessite libmpv2 et Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.5.1_amd64.deb
+sudo apt install ./zplayer_1.5.2_amd64.deb
 ```
 
 Au premier lancement, zPlayer utilise la langue du système. Survolez un bouton pour afficher une infobulle. Appuyez sur **F1** pour les raccourcis. Appuyez sur [**F12**](brand/about.png) pour ouvrir « À propos et mises à jour » dans le lecteur, consulter les nouveautés ou signaler un problème sur GitHub.

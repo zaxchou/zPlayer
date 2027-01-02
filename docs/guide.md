@@ -6,9 +6,13 @@ Windows 的 Intel 和 AMD 电脑选 x64，ARM 电脑选 ARM64。运行 Setup 将
 
 **Windows 磁盘占用**　想把程序放在 D 盘，可以把免安装 ZIP 完整解压到 D 盘。正常播放本地文件不会把整部视频复制到系统盘。两种版本都会使用用户目录，设置和续播记录保存在 `%APPDATA%\zPlayer`，着色器缓存和下载的更新包可能保存在 `%LOCALAPPDATA%\zPlayer`。成功安装并重启后会尝试删除本次更新包。
 
-在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.5.1_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
+**macOS 13 及以上**　在苹果菜单的「关于本机」查看芯片。M 系列选 [Apple Silicon](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-macOS-arm64.dmg)，Intel 选 [x64](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-macOS-x64.dmg)。下载后请核对 [SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/SHA256SUMS.txt)，再将 DMG 内的 zPlayer 拖入「应用程序」。Mac 版未经 Apple 公证，首次启动可能被拦截，请参考 [Apple 安全说明](https://support.apple.com/zh-cn/102445)。升级需手动下载。
 
-程序使用系统字体。默认跟随 Windows 显示语言或 Linux 消息语言，暂不支持的语言回退到英语。按 F4 可以切换语言。若中文有缺字，Windows 请安装相应语言的补充字体，Debian 和 Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。
+Mac 上按 **⌘O** 打开文件，**⌘S** 加载本地字幕，**⌘L** 打开播放列表，**⌘,** 进入设置。按 **S** 截图，**Shift+S** 保留字幕。可在字幕菜单中搜索在线字幕，暂不支持基于音频的自动对齐。详见 [Mac 版说明](../macos/README.md)。
+
+在 Linux 上，`uname -m` 输出 x86_64 对应 amd64，aarch64 对应 arm64。Debian 12、Ubuntu 24.04 或更新版本可运行 `sudo apt install ./zplayer_1.5.2_amd64.deb`，按实际架构替换包名。安装后从应用菜单或用 `zplayer` 启动，卸载使用 `sudo apt remove zplayer`。免安装包依赖系统提供 glibc 2.35+、libmpv.so.2 和 Zenity。可运行 `sudo apt install libmpv2 zenity` 后解压 tar.xz，运行 `./zPlayer/zplayer`。Linux 版升级需手动下载新包。
+
+程序使用系统字体。默认跟随 Windows 显示语言、macOS 首选语言或 Linux 消息语言，暂不支持的语言回退到英语。按 F4 可以切换语言。若中文有缺字，Windows 请安装相应语言的补充字体，Debian 和 Ubuntu 可运行 `sudo apt install fonts-noto-cjk`。
 
 ## 打开视频或音乐
 
@@ -187,7 +191,7 @@ Windows 的关联和更新弹窗支持用 Tab、Shift+Tab 或方向键切换按�
 
 ### 关联格式 · F2
 
-**已经升级，但文件图标没变？** 1.5.1 会在安装或首次进入首页时尝试迁移同一路径的完整旧关联。可按 F2 添加或修复，再到 Windows 默认应用里重新选择 zPlayer。资源管理器显示的视频缩略图会覆盖文件图标。切换为大图标可查看 MP4、MKV、MOV、AVI、MP3、FLAC、WAV、AAC、M4A 格式标签，较小的图标优先区分音频与视频。
+**已经升级，但文件图标没变？** 从 1.5.1 起，zPlayer 会在安装或首次进入首页时尝试迁移同一路径的完整旧关联。可按 F2 添加或修复，再到 Windows 默认应用里重新选择 zPlayer。资源管理器显示的视频缩略图会覆盖文件图标。切换为大图标可查看 MP4、MKV、MOV、AVI、MP3、FLAC、WAV、AAC、M4A 格式标签，较小的图标优先区分音频与视频。
 
 安装或移动程序后，按 **F2 → 添加或修复**，让 Windows 识别 zPlayer 支持的格式。
 

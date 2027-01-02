@@ -27,24 +27,24 @@
 
 單手按住 ← 或 → 連續預覽，放開精確定位。按 F3 切換自動隱藏工具列，字幕不被擋住。
 
-[下載正式版 1.5.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[播放控制列](brand/earthrise.png)　·　[測試方式](benchmarks/1.4.3.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[下載正式版 1.5.2](https://github.com/zaxchou/zPlayer/releases/latest)　·　[版本紀錄](../CHANGELOG.md)　·　[播放控制列](brand/earthrise.png)　·　[測試方式](benchmarks/1.4.3.md)　·　[回報問題](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## 選擇下載檔案
 
-**[1.5.1](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.1) · Windows / Linux**　精簡導覽的分頁間距更寬。按 F4 可以每次 1 px 調整字級。
+**[1.5.2](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.2) · Windows / macOS / Linux**　Windows 更新選項集中在「關於與更新」，按 F12 即可開啟。Mac 版新增線上字幕搜尋和影片截圖。
 
-| Windows / Linux 1.5.1 · macOS 1.4.4 | 安裝版 | 免安裝版 |
+| Windows / macOS / Linux 1.5.2 | 安裝版 | 免安裝版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zplayer_1.5.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zplayer_1.5.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Linux-arm64-portable.tar.xz) |
-| **macOS · Apple Silicon（M 系列）** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
-| **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zplayer_1.5.2_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zplayer_1.5.2_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-Linux-arm64-portable.tar.xz) |
+| **macOS · Apple Silicon（M 系列）** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-macOS-arm64.dmg) | — |
+| **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/zPlayer-1.5.2-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac 原始碼與建置說明](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / macOS / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/SHA256SUMS.txt) · [Mac 原始碼與建置說明](https://github.com/zaxchou/zPlayer/blob/v1.5.2/macos/README.md)
 
 **macOS 13+**　打開 DMG，將 zPlayer 拖到「應用程式」。按 **⌘O** 開啟影片，按 **⌘S** 載入本機字幕。請從發行頁面手動下載更新。
 
@@ -57,7 +57,7 @@ Windows 可安裝於目前的使用者帳戶，或完整解壓縮 ZIP 後執行 
 Linux 建議使用 Debian 12 或 Ubuntu 24.04 以上版本。ARM64 請將下方的 amd64 改為 arm64。免安裝版需要系統提供 libmpv2 與 Zenity。
 
 ```sh
-sudo apt install ./zplayer_1.5.1_amd64.deb
+sudo apt install ./zplayer_1.5.2_amd64.deb
 ```
 
 首次使用時，介面預設跟隨系統語言。將游標停在按鈕上可查看提示，按 **F1** 查看快捷鍵。按 [**F12**](brand/about.png) 開啟主視窗內的「關於與更新」，查看更新記錄、前往 GitHub 或回報問題。

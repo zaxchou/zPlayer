@@ -33,13 +33,19 @@ def request(url, *, method="GET", fields=None, file=None, dest=None, limit=4*102
     env = os.environ.copy()
     token = env.pop("GITEE_TOKEN", "")
     env.pop("ZPLAYER_MIRROR_KEY", None)
+    github_token = env.pop("GH_TOKEN", "")
     args = ["curl", "-q", "-sS", "--proto", "=https", "--proto-redir", "=https",
             "--connect-timeout", "20", "--max-time", "900" if file else "300",
             "--speed-limit", "1024", "--speed-time", "75", "--max-filesize", str(limit),
             "--user-agent", "zPlayer-release-mirror", "-w", "%{http_code}"]
     data = None
     if method == "GET":
-        args += ["-L", "--max-redirs", "5", "--retry", "2"]
+        args += ["--retry", "2"]
+        if url == LATEST and github_token:
+            args += ["--header", "@-"]
+            data = ("Authorization: Bearer " + github_token + "\n").encode()
+        else:
+            args += ["-L", "--max-redirs", "5"]
     else:
         if not token or not url.startswith(API + "/"):
             raise ValueError("Missing GITEE_TOKEN or invalid write target")
@@ -139,7 +145,7 @@ def signature(tag, assets, folder):
         return ""
     if not key or not pinned[1]:
         raise ValueError("Update signing key and pinned public modulus must both be configured")
-    env = {k: v for k, v in os.environ.items() if k not in ("GITEE_TOKEN", "ZPLAYER_MIRROR_KEY")}
+    env = {k: v for k, v in os.environ.items() if k not in ("GITEE_TOKEN", "ZPLAYER_MIRROR_KEY", "GH_TOKEN")}
 
     def openssl(*args, data):
         result = subprocess.run(["openssl", *args], capture_output=True, input=data, env=env)

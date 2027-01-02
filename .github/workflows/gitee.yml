@@ -45,6 +45,8 @@ jobs:
             exit 1
           fi
       - name: Public preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
         if: inputs.mode == 'check'
         run: |
           python3 .github/gitee_mirror.py check
@@ -53,10 +55,13 @@ jobs:
       - name: Upload and verify latest stable packages
         if: steps.config.outputs.configured == 'true' && (github.event_name == 'workflow_run' || inputs.mode == 'sync')
         env:
+          GH_TOKEN: ${{ github.token }}
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           ZPLAYER_MIRROR_KEY: ${{ secrets.ZPLAYER_MIRROR_KEY }}
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: python3 .github/gitee_mirror.py sync
-      - name: Verify as a client without credentials
+      - name: Verify Gitee downloads as an anonymous client
+        env:
+          GH_TOKEN: ${{ github.token }}
         if: inputs.mode == 'verify'
         run: python3 .github/gitee_mirror.py verify

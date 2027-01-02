@@ -25,28 +25,28 @@
 
 **Missed a line of dialogue?** Tap ← to jump back. Hold ← or → to preview, then release to land on the exact moment. The toolbar stays out of the way of subtitles by default. Move the mouse to bring it back.
 
-The **13.9 MB** Windows x64 installer includes the decoder. Choose a [light](brand/prefs-light.png) or [dark](brand/queue-dark.png) theme, display two subtitle tracks, adjust playback speed or pick up where you left off.
+The **14.0 MB** Windows x64 installer includes the decoder. Choose a [light](brand/prefs-light.png) or [dark](brand/queue-dark.png) theme, display two subtitle tracks, adjust playback speed or pick up where you left off.
 
 <sub>On a Windows VM, zPlayer 1.4.3 showed the first frame of our 1080p clip in 184 ms without audio and 211 ms with audio. Both figures are medians of six runs after warm-up. The first launch can take longer.</sub>
 
-[Download stable 1.5.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Playback controls](brand/earthrise.png)　·　[Methodology](benchmarks/1.4.3.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Download stable 1.5.1](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Playback controls](brand/earthrise.png)　·　[Methodology](benchmarks/1.4.3.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## Choose your download
 
-**[1.5.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.0) · Windows / Linux**　Search for subtitles from the subtitle menu and check the edition before downloading.
+**[1.5.1](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.1) · Windows / Linux**　Compact tabs have more space between them. Press F4 to adjust interface text in 1 px steps.
 
-| Windows / Linux 1.5.0 · macOS 1.4.4 | Installer | Portable |
+| Windows / Linux 1.5.1 · macOS 1.4.4 | Installer | Portable |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zplayer_1.5.1_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zplayer_1.5.1_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/zPlayer-1.5.1-Linux-arm64-portable.tar.xz) |
 | **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
 | **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac source and build guide](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.1/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac source and build guide](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
 
 **macOS 13+**　Open the DMG and drag zPlayer into Applications. Press **⌘O** to open a video or **⌘S** to load local subtitles. Download updates manually from Releases.
 
@@ -59,12 +59,12 @@ Turn off **Clear list on exit** in F4 to save local file paths and restore your 
 On Linux, use Debian 12 or Ubuntu 24.04 or later. For ARM64, replace amd64 with arm64 below. The portable archive needs system packages libmpv2 and Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.5.0_amd64.deb
+sudo apt install ./zplayer_1.5.1_amd64.deb
 ```
 
 On first launch, zPlayer follows your system language. Hover over a button for a hint or press **F1** for shortcuts. Press [**F12**](brand/about.png) to open About & updates in the player, read release notes, visit GitHub or report a problem.
 
-Press **F4** to choose from 13 interface languages, three text sizes and two layouts. Windows downloads and verifies updates in the background. Press **F5** to check manually. Click **Restart to update** on the home screen, or enable **Restart app when idle** in F4. Press Esc during the 10-second countdown to postpone. Playing or paused media prevents an automatic restart.
+Press **F4** to choose from 13 interface languages, text sizes from 12 to 26 px and two layouts. Windows downloads and verifies updates in the background. Press **F5** to check manually. Click **Restart to update** on the home screen, or enable **Restart app when idle** in F4. Press Esc during the 10-second countdown to postpone. Playing or paused media prevents an automatic restart.
 
 **Windows / Linux** · ARM64 packages are cross-compiled. Playback on physical ARM64 hardware remains untested.
 

@@ -1,6 +1,6 @@
 # Run in a fresh Windows PowerShell 5.1 process. No repository writes or real keys.
 # Only the signed metadata fixture is supplied by the test in live mode.
-param([switch]$Live)
+param([switch]$Live, [switch]$SourceHelper)
 $ErrorActionPreference = 'Stop'
 $env:ZP_ARCH = 'x64'
 $env:ZP_PREVIEW = '0'
@@ -9,7 +9,10 @@ $env:ZP_PROGRESS = '1'
 $env:GH_TOKEN = $null
 $env:GITHUB_TOKEN = $null
 $env:ZP_PARENT = '2147483000'
-$helper = Get-ChildItem target/release/build -Recurse -Filter helper.ps1 | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+if ($SourceHelper -and !$Live) { throw 'Source-only smoke test needs a live archive' }
+$helper = if ($SourceHelper) { Get-Item tools/update.ps1 } else {
+    Get-ChildItem target/release/build -Recurse -Filter helper.ps1 | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+}
 if (!$helper) { throw 'Missing embedded updater' }
 . $helper.FullName
 $dir = Join-Path $env:TEMP ('zplayer-mirror-' + [guid]::NewGuid().ToString('N'))
@@ -26,7 +29,16 @@ $exe = Join-Path $env:ZP_HOME 'zPlayer.exe'
 [IO.File]::WriteAllText($exe, 'old player')
 $pair = [Security.Cryptography.RSACryptoServiceProvider]::new(2048)
 $pair.PersistKeyInCsp = $false
+$previousProxy = [Net.WebRequest]::DefaultWebProxy
 try {
+    # Windows PowerShell 5.1 and the archive transport both use WebRequest.
+    # Block GitHub metadata, direct assets and redirected downloads for this process only.
+    $deny = [Net.WebProxy]::new('http://127.0.0.1:1',$false,[string[]]@('^https://(?!(?:[a-z0-9-]+\.)*(?:github\.com|githubusercontent\.com|githubassets\.com)(?:[:/]|$))'))
+    foreach ($hostName in 'api.github.com','github.com','release-assets.githubusercontent.com') {
+        if ($deny.IsBypassed([uri]"https://$hostName/")) { throw "Proxy failed to deny $hostName" }
+    }
+    if (!$deny.IsBypassed([uri]'https://gitee.com/')) { throw 'Proxy blocked Gitee' }
+    [Net.WebRequest]::DefaultWebProxy = $deny
     $mirrorModulus = [Convert]::ToBase64String($pair.ExportParameters($false).Modulus)
     if ($Live) {
         $env:ZP_CURRENT = '1.5.1'
@@ -99,6 +111,7 @@ try {
     if (Test-Path (Join-Path $env:LOCALAPPDATA "zPlayer\updates\$hash.zip")) { throw 'Update cache not cleaned' }
     Write-Host "PASS signed test metadata, live Gitee ZIP=$Live, source=$env:ZP_SOURCE, GitHub blocked=$blocked, mirror lookups=$lookups, installed and restarted $version, retained preferences, removed archive."
 } finally {
+    [Net.WebRequest]::DefaultWebProxy = $previousProxy
     $pair.Dispose()
     Get-Process -Name zPlayer -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
     Start-Sleep -Milliseconds 400

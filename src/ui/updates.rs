@@ -120,6 +120,7 @@ impl Ui {
             Phase::Verifying => (tr("校验中").into(), icons::ARROW_SYNC),
             Phase::Download(0) => (tr("下载中").into(), icons::CHEVRON_DOWN),
             Phase::Download(n) => (format!("{}  {n}%", tr("下载中")), icons::CHEVRON_DOWN),
+            Phase::MirrorUnavailable => (tr("镜像不可用，重试").into(), icons::ARROW_SYNC),
             Phase::Failed => (tr("更新失败，重试").into(), icons::ARROW_SYNC),
             Phase::Current => (tr("已是最新版").into(), icons::CHECKMARK),
             Phase::Ready => {
@@ -153,7 +154,7 @@ impl Ui {
         let radius = r.3 / 2;
         let hot = r.has(self.mouse);
         let color = match phase {
-            Phase::Failed => Warning,
+            Phase::Failed | Phase::MirrorUnavailable => Warning,
             Phase::Current => Green,
             _ => Accent,
         };

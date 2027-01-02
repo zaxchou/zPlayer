@@ -2,8 +2,13 @@ name: Test local mirror
 on:
   push:
     branches: [main]
-    paths: ['.github/*mirror*', '.github/workflows/test-mirror.yml']
+    paths: ['.github/prepare-signing.ps1', '.github/*mirror*', '.github/workflows/test-mirror.yml']
   workflow_dispatch:
+    inputs:
+      live_mirror:
+        type: boolean
+        default: false
+        description: Check the pinned public Windows package without GitHub access
 permissions:
   contents: read
 jobs:
@@ -20,3 +25,18 @@ jobs:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         shell: powershell
         run: ./.github/test-local-mirror.ps1
+
+      - name: Verify one-time offline key enrollment
+        shell: powershell
+        run: |
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
+          $a = ./.github/prepare-signing.ps1 -Initialize
+          $b = ./.github/prepare-signing.ps1 -Initialize
+          if ($a -cne $b -or [Convert]::FromBase64String($a).Length -ne 384) { throw 'Key enrollment failed' }
+          $pem = Join-Path $env:LOCALAPPDATA 'zPlayerMirror\keys\windows.pem'
+          if ((Get-Acl $pem).Access.Count -ne 1) { throw 'Unexpected key access' }
+          [IO.File]::Delete($pem)
+      - name: Test anonymous Gitee package with GitHub blocked
+        if: inputs.live_mirror
+        shell: powershell
+        run: ./tests/mirror-install.ps1 -Live -SourceHelper

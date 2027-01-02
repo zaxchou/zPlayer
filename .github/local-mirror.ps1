@@ -101,6 +101,10 @@ try {
         $env:GITEE_TOKEN = [Net.NetworkCredential]::new('mirror',$secure).Password
         $env:GH_TOKEN = $null
         $env:ZPLAYER_MIRROR_KEY = $null
+        $pem = Join-Path $root 'keys\windows.pem'
+        if (!$env:ZPLAYER_MIRROR_KEY_FILE -and (Test-Path -LiteralPath $pem -PathType Leaf)) {
+            $env:ZPLAYER_MIRROR_KEY_FILE = $pem
+        }
         "Started $(Get-Date -Format s)" | Set-Content -LiteralPath $log -Encoding UTF8
         & $python -I -u $helper poll 2>&1 | ForEach-Object { Add-Content -LiteralPath $log -Value "$_" -Encoding UTF8 }
         if ($LASTEXITCODE -ne 0) { throw "Sync failed ($LASTEXITCODE)." }

@@ -72,6 +72,7 @@ pub enum Phase {
     Verifying,
     Current,
     Failed,
+    MirrorUnavailable,
     Ready,
 }
 
@@ -136,27 +137,32 @@ pub struct Updater {
     manual: bool,
 }
 impl Updater {
+    fn stop_fetch(&mut self) {
+        if let Some(mut child) = self.fetch.take() {
+            if child.kill().is_ok() {
+                let _ = child.wait();
+            }
+            if let Some(root) = std::env::var_os("LOCALAPPDATA") {
+                let profile = if cfg!(feature = "dev-preview") {
+                    "zPlayer-Dev"
+                } else {
+                    "zPlayer"
+                };
+                let _ = std::fs::remove_file(
+                    std::path::PathBuf::from(root)
+                        .join(profile)
+                        .join("updates")
+                        .join(format!("download-{}.part", child.id())),
+                );
+            }
+        }
+    }
+
     pub fn select_source(&mut self, source: settings::UpdateSource, enabled: bool) {
         if self.source != source {
             // A stale receipt or idle countdown must never survive a source change.
             let manual = self.manual && self.fetch.is_some();
-            if let Some(mut child) = self.fetch.take() {
-                let _ = child.kill();
-                let _ = child.wait();
-                if let Some(root) = std::env::var_os("LOCALAPPDATA") {
-                    let profile = if cfg!(feature = "dev-preview") {
-                        "zPlayer-Dev"
-                    } else {
-                        "zPlayer"
-                    };
-                    let _ = std::fs::remove_file(
-                        std::path::PathBuf::from(root)
-                            .join(profile)
-                            .join("updates")
-                            .join(format!("download-{}.part", child.id())),
-                    );
-                }
-            }
+            self.stop_fetch();
             *self = Self {
                 source,
                 ..Self::default()
@@ -299,6 +305,9 @@ impl Updater {
         });
         self.phase = if self.ready() {
             Phase::Ready
+        } else if bytes.is_some_and(|b| String::from_utf8_lossy(b).lines().next_back() == Some("M"))
+        {
+            Phase::MirrorUnavailable
         } else if bytes == Some(&[][..]) {
             Phase::Current
         } else {
@@ -329,15 +338,14 @@ impl Updater {
                     .ok()
                     .filter(|o| o.status.success()),
                 _ => {
-                    let _ = child.kill();
-                    self.fetch.take();
+                    self.stop_fetch();
                     None
                 }
             };
             self.poll_at = None;
             self.started = None;
             self.finish(output.as_ref().map(|o| o.stdout.as_slice()));
-            let delay = if self.phase == Phase::Failed {
+            let delay = if matches!(self.phase, Phase::Failed | Phase::MirrorUnavailable) {
                 RETRY
             } else {
                 DAY
@@ -356,6 +364,7 @@ impl Updater {
             return Some(match self.phase {
                 Phase::Ready if self.manual => "新版已下载，按 F5 安装",
                 Phase::Current if self.manual => "已是最新版",
+                Phase::MirrorUnavailable if self.manual => "镜像暂不可用，请稍后重试",
                 Phase::Failed if self.manual => "更新失败",
                 _ => "",
             });
@@ -395,6 +404,9 @@ mod tests {
         assert_eq!(progress(b"D100\n"), None);
         u.finish(Some(b""));
         assert_eq!(u.phase, Phase::Current);
+        u.finish(Some(b"M\r\n"));
+        assert_eq!(u.phase, Phase::MirrorUnavailable);
+        assert!(!u.ready());
         for bytes in [None, Some(&b"D99\nV\n"[..]), Some(&b"8.1.1 bad"[..])] {
             u.finish(bytes);
             assert_eq!(u.phase, Phase::Failed);

@@ -352,7 +352,17 @@ function Invoke-ZPlayerUpdate {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     if ($env:ZP_MODE -eq 'fetch') {
         $source = if ($env:ZP_SOURCE) { $env:ZP_SOURCE } else { 'auto' }
-        $item = Get-VerifiedUpdate $env:ZP_CURRENT $cache $source
+        try {
+            $item = Get-VerifiedUpdate $env:ZP_CURRENT $cache $source
+        } catch {
+            # The app treats this final line as a retryable failure.
+            # Keep a non-zero exit for callers outside the progress protocol.
+            if ($source -cne 'github' -and $env:ZP_PROGRESS -eq '1') {
+                Write-UpdateProgress 'M'
+                return
+            }
+            throw
+        }
         if ($item) {
             [Console]::WriteLine($item.Version + ' ' + $item.Hash)
         }

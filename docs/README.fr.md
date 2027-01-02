@@ -64,6 +64,8 @@ Au premier lancement, zPlayer utilise la langue du système. Survolez un bouton 
 
 Dans F4, choisissez parmi 13 langues, des tailles de texte de 12 à 26 px et deux densités. Sous Windows, suivez le téléchargement puis redémarrez en un clic pour appliquer la mise à jour. Le redémarrage automatique au repos est facultatif. Sous Windows, appuyez sur **F5** pour rechercher des mises à jour.
 
+**Windows 1.5.3+**　Sous Windows, F12 permet de choisir Automatique (par défaut), GitHub ou Gitee. Si GitHub est inaccessible, Gitee prend le relais. Le choix manuel impose une seule source.
+
 **Windows / Linux** · Les paquets ARM64 sont issus d’une compilation croisée et restent à tester sur du matériel ARM64.
 
 ## Comparaison sous Windows

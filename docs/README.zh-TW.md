@@ -64,6 +64,8 @@ sudo apt install ./zplayer_1.5.2_amd64.deb
 
 在 F4 選擇 13 種介面語言、12–26 px 字級與兩種版面密度。Windows 會顯示下載進度，更新就緒後可在首頁一鍵重新啟動。閒置時自動重啟預設關閉。 在 Windows 按 **F5** 檢查更新。
 
+**Windows 1.5.3+**　Windows 按 F12 選擇自動、GitHub 或 Gitee。預設為自動。 連不上 GitHub 時嘗試 Gitee。手動選擇後僅使用指定來源。
+
 **Windows / Linux** · ARM64 版本經交叉編譯，尚未在實體 ARM64 裝置驗證播放。
 
 ## Windows 播放器實測

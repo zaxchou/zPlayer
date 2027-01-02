@@ -64,6 +64,8 @@ Beim ersten Start übernimmt zPlayer die Systemsprache. Halte den Mauszeiger üb
 
 Unter F4 stehen 13 Sprachen, Schriftgrößen von 12 bis 26 px und zwei Layouts zur Wahl. Windows zeigt den Downloadfortschritt an. Ein Klick startet zPlayer mit dem Update neu. Der automatische Neustart im Leerlauf ist optional. Mit **F5** unter Windows nach Updates suchen.
 
+**Windows 1.5.3+**　Unter Windows mit F12 Automatisch (Standard), GitHub oder Gitee auswählen. Ist GitHub nicht erreichbar, wird Gitee versucht. Die manuelle Auswahl gilt ausschließlich.
+
 **Windows / Linux** · Die ARM64-Pakete wurden per Cross-Compilation erstellt und noch nicht auf ARM64-Geräten getestet.
 
 ## Windows-Player im Vergleich

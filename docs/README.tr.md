@@ -64,6 +64,8 @@ sudo apt install ./zplayer_1.5.2_amd64.deb
 
 F4 ile 13 dil, 12–26 px yazı boyutu ve iki yerleşim arasından seçim yapabilirsiniz. Windows’ta indirme ilerlemesini izleyebilir ve ana ekrandan tek tıkla güncelleyebilirsiniz. Boştayken otomatik yeniden başlatma varsayılan olarak kapalıdır. Windows’ta güncellemeleri denetlemek için **F5** tuşuna basın.
 
+**Windows 1.5.3+**　Windows’ta F12 ile Otomatik (varsayılan), GitHub veya Gitee’yi seçin. GitHub erişilemezse Gitee denenir. Elle seçimde yalnızca seçilen kaynak kullanılır.
+
 **Windows / Linux** · Çapraz derlenen ARM64 paketleri fiziksel ARM64 cihazlarda henüz denenmedi.
 
 ## Windows oynatıcı karşılaştırması

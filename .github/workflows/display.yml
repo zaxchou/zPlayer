@@ -9,7 +9,8 @@ on:
           - "1.2.0"
           - "1.2.5"
           - "1.3.0"
-        default: "1.3.0"
+          - "1.5.2"
+        default: "1.5.2"
       seek_only:
         description: Only test 8K H.264 against the pinned build using the supplied clips
         type: boolean
@@ -37,7 +38,7 @@ jobs:
           cargo build --locked --release
       - name: Prepare matched x64 builds with the same libmpv
         run: |
-          $expected = if ($env:BASELINE_VERSION -eq "1.3.0") { "c00e768cbf50efff8497bdd30b801b7bd19d53f45569c11cffaa87a3e83d03bf" } elseif ($env:BASELINE_VERSION -eq "1.2.5") { "050358baad256ecb1629f95cc6138f20a81d0b14d9130c8e53635eef7695d2ce" } else { "928aad82974607968cc21d1732314fa0e7cd3c0fcfaf91a2f6b91bb317d8f5b6" }
+          $expected = if ($env:BASELINE_VERSION -eq "1.5.2") { "d2647d0c72021a8dae3d7c39dba01122d49ef5b38d3cc6a89ad34631a2f10202" } elseif ($env:BASELINE_VERSION -eq "1.3.0") { "c00e768cbf50efff8497bdd30b801b7bd19d53f45569c11cffaa87a3e83d03bf" } elseif ($env:BASELINE_VERSION -eq "1.2.5") { "050358baad256ecb1629f95cc6138f20a81d0b14d9130c8e53635eef7695d2ce" } else { "928aad82974607968cc21d1732314fa0e7cd3c0fcfaf91a2f6b91bb317d8f5b6" }
           curl.exe --retry 3 -fLsS -o baseline.zip https://github.com/zaxchou/zPlayer/releases/download/v${env:BASELINE_VERSION}/zPlayer-${env:BASELINE_VERSION}-Windows-x64-portable.zip
           if ($LASTEXITCODE -or (Get-FileHash baseline.zip).Hash -ne $expected) { throw 'Invalid baseline' }
           Expand-Archive baseline.zip baseline
@@ -87,3 +88,12 @@ jobs:
       - name: Check UHD accuracy and resources
         if: inputs.clips_run != '' && !inputs.seek_only
         run: python -u tests/compare_seek.py clips baseline/zPlayer/zPlayer.exe candidate/zPlayer.exe
+
+      - name: Exercise the published Windows upgrade without publishing
+        if: ${{ !inputs.seek_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PROMPT_DISABLED: 1
+          ZP_PRE_RELEASE: 1
+          ZP_SOURCE: github
+        run: cargo test --locked fetch_published_release -- --ignored --nocapture

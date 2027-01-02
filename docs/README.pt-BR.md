@@ -64,6 +64,8 @@ Na primeira execução, o zPlayer usa o idioma do sistema. Passe o mouse sobre u
 
 Em F4, escolha entre 13 idiomas, tamanhos de texto de 12 a 26 px e duas opções de espaçamento. No Windows, acompanhe o download e reinicie com um clique para atualizar. A reinicialização automática quando ocioso é opcional. No Windows, pressione **F5** para procurar atualizações.
 
+**Windows 1.5.3+**　No Windows, pressione F12 para escolher Automático (padrão), GitHub ou Gitee. Se o GitHub falhar, tenta-se o Gitee. A escolha manual usa apenas a origem selecionada.
+
 **Windows / Linux** · Os pacotes ARM64 usam compilação cruzada e ainda não foram testados em dispositivos ARM64 físicos.
 
 ## Comparação no Windows

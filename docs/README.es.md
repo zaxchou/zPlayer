@@ -64,6 +64,8 @@ Al iniciar por primera vez, zPlayer usa el idioma del sistema. Pasa el ratón so
 
 En F4 puedes elegir entre 13 idiomas, tamaños de texto de 12 a 26 px y dos diseños. En Windows verás el progreso de descarga y podrás reiniciar con un clic para actualizar. El reinicio automático en reposo es opcional. Pulsa **F5** para buscar actualizaciones en Windows.
 
+**Windows 1.5.3+**　En Windows, pulsa F12 para elegir Automático (predeterminado), GitHub o Gitee. Si GitHub no responde, se intenta con Gitee. La selección manual usa solo ese origen.
+
 **Windows / Linux** · Las compilaciones cruzadas para ARM64 aún no se han probado en dispositivos ARM64 físicos.
 
 ## Comparativa en Windows

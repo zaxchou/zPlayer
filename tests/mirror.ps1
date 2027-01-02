@@ -9,9 +9,9 @@ function Blocked([scriptblock]$action) {
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
-$keyPair = [Security.Cryptography.RSA]::Create()
+$keyPair = [Security.Cryptography.RSACryptoServiceProvider]::new(2048)
+$keyPair.PersistKeyInCsp = $false
 try {
-    $keyPair.KeySize = 2048
     $pub = [Convert]::ToBase64String($keyPair.ExportParameters($false).Modulus)
     $sample = Join-Path $work 'sample'
     [IO.File]::WriteAllText($sample,'windows-x64-package')

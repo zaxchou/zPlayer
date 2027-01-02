@@ -12,6 +12,13 @@ on:
 permissions:
   contents: read
 jobs:
+  signatures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 .github/test_mirror_signature.py
   test:
     runs-on: windows-latest
     timeout-minutes: 6

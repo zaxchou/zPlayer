@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,10 @@ GITEE = "https://gitee.com/zaxchou/z-player"
 API = "https://gitee.com/api/v5/repos/zaxchou/z-player"
 REPO_ID = 52519402
 SUMS = "SHA256SUMS.txt"
+UPDATER = Path(__file__).resolve().parents[1] / "tools/update.ps1"
+# MSI-PC handoff 2d1e51ac402cb65733c69efd0777bfc60e61381b
+MODULUS_SHA256 = "48ddf77648ddadd6ab1c73e463fb42d21cc8f8123b94837f4f5bb76827c0fca5"
+SPKI_SHA256 = "3d45ef33c3e0c68c43486a932c54a17567971419a18330d7227ac6fea8e2254d"
 README = f"""# zPlayer 国内下载镜像
 
 [下载正式版]({GITEE}/releases) · [源代码与使用说明]({GITHUB}) · [问题反馈]({GITHUB}/issues)
@@ -30,13 +35,19 @@ Windows、macOS 和 Linux 安装包来自 [GitHub Releases]({GITHUB}/releases)�
 """
 
 
+def child_env():
+    return {k: v for k, v in os.environ.items() if k.upper() not in {
+        "GITEE_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "ZPLAYER_MIRROR_KEY", "ZPLAYER_MIRROR_KEY_FILE",
+        "OPENSSL_CONF", "OPENSSL_MODULES", "OPENSSL_ENGINES", "PSMODULEPATH"}}
+
+
 def request(url, *, method="GET", fields=None, file=None, dest=None, limit=4*1024*1024):
     # Never put credentials in a URL, argv, a redirect or a child environment.
-    env = os.environ.copy()
-    token = env.pop("GITEE_TOKEN", "")
-    env.pop("ZPLAYER_MIRROR_KEY", None)
-    github_token = env.pop("GH_TOKEN", "")
-    args = ["curl", "-q", "-sS", "--proto", "=https", "--proto-redir", "=https",
+    env = child_env()
+    token = os.environ.get("GITEE_TOKEN", "")
+    github_token = os.environ.get("GH_TOKEN", "")
+    curl = str(Path(os.environ["SystemRoot"]) / "System32/curl.exe") if os.name == "nt" else "curl"
+    args = [curl, "-q", "-sS", "--proto", "=https", "--proto-redir", "=https",
             "--connect-timeout", "20", "--max-time", "4500" if file else "900" if dest else "90",
             "--speed-limit", "1024", "--speed-time", "300" if file else "75", "--max-filesize", str(limit),
             "--user-agent", "zPlayer-release-mirror", "-w", "%{http_code}"]
@@ -139,43 +150,91 @@ def initialize():
     return branch
 
 
-def signature(tag, assets, folder):
-    # Only a public modulus checked into the updater may activate signed feeds.
-    helper = (Path(__file__).resolve().parents[1] / "tools/update.ps1").read_text()
-    pinned = re.search(r"(?m)^\$mirrorModulus = '([A-Za-z0-9+/=]*)'$", helper)
-    if not pinned:
-        raise ValueError("Missing updater public key declaration")
-    keyfile = os.environ.get("ZPLAYER_MIRROR_KEY_FILE")
-    key = Path(keyfile).read_text(encoding="ascii") if keyfile else os.environ.get("ZPLAYER_MIRROR_KEY", "")
-    if not key and not pinned[1]:
-        return ""
-    if not key or not pinned[1]:
-        raise ValueError("Update signing key and pinned public modulus must both be configured")
-    env = {k: v for k, v in os.environ.items() if k not in ("GITEE_TOKEN", "ZPLAYER_MIRROR_KEY", "GH_TOKEN")}
+def check_pin():
+    matches = re.findall(r"(?m)^\$mirrorModulus = '([A-Za-z0-9+/]{512})'$", UPDATER.read_text(encoding="ascii"))
+    if len(matches) != 1:
+        raise ValueError("Expected exactly one RSA-3072 public key")
+    raw = base64.b64decode(matches[0], validate=True)
+    if len(raw) != 384 or hashlib.sha256(raw).hexdigest() != MODULUS_SHA256:
+        raise ValueError("Unexpected updater verification key")
 
-    def openssl(*args, data):
-        result = subprocess.run(["openssl", *args], capture_output=True, input=data, env=env)
+
+def windows_hashes(tag, assets):
+    hashes = {a["name"]: a["digest"][7:] for a in assets}
+    return [hashes[f"zPlayer-{tag[1:]}-Windows-{arch}-portable.zip"] for arch in ("x64", "arm64")]
+
+
+def verify_record(release, tag, assets):
+    """Use the actual client verifier, including both package selections. No secret required."""
+    check_pin()
+    if release["tag_name"] != tag or release.get("prerelease") is not False or release.get("draft"):
+        raise ValueError("Not a stable mirror release")
+    shell = (str(Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe")
+             if os.name == "nt" else "pwsh")
+    env = child_env()
+    env.update(ZP_ARCH="x64", ZP_VERIFIER=str(UPDATER))
+    env.setdefault("ProgramFiles", tempfile.gettempdir())
+    # Release notes are untrusted data, never interpolate into a command.
+    script = """
+$ErrorActionPreference = 'Stop'
+. $env:ZP_VERIFIER
+$r = [Console]::In.ReadToEnd() | ConvertFrom-Json
+foreach ($arch in 'x64','arm64') {
+    $v = Get-MirrorItem $r '0.0.0'
+    [Console]::WriteLine($v.Hash)
+}
+"""
+    payload = json.dumps(dict(tag_name=tag, prerelease=False, body=release.get("body", "")))
+    result = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", script],
+                            input=payload.encode("ascii"), capture_output=True, env=env, timeout=45)
+    if result.returncode or result.stdout.decode("ascii", "replace").splitlines() != windows_hashes(tag, assets):
+        raise ValueError("Mirror signature or Windows package digest mismatch")
+
+
+def signature(tag, assets, folder):
+    check_pin()
+    keyfile = Path(os.environ.get("ZPLAYER_MIRROR_KEY_FILE", ""))
+    if not keyfile.is_absolute() or not keyfile.is_file() or keyfile.is_symlink():
+        raise ValueError("Expected a protected local key file")
+    if os.name == "nt":
+        binary = Path(os.environ.get("ZPLAYER_OPENSSL_EXE", ""))
+        if (not binary.is_absolute() or not binary.is_file() or binary.is_symlink()
+                or hashlib.sha256(binary.read_bytes()).hexdigest() != os.environ.get("ZPLAYER_OPENSSL_SHA256")):
+            raise ValueError("OpenSSL is missing or changed. Recheck the task configuration.")
+    else:
+        binary = shutil.which("openssl")
+        if not binary:
+            raise ValueError("Missing OpenSSL")
+
+    def openssl(*args):
+        result = subprocess.run([str(binary), *args], capture_output=True, stdin=subprocess.DEVNULL,
+                                env=child_env(), timeout=30)
         if result.returncode:
             raise ValueError("OpenSSL signing error")
         return result.stdout
 
-    pub = openssl("rsa", "-pubout", data=key.encode())
-    modulus = openssl("rsa", "-pubin", "-noout", "-modulus", data=pub).decode().strip()
-    raw = bytes.fromhex(modulus.removeprefix("Modulus="))
-    detail = openssl("rsa", "-pubin", "-noout", "-text", data=pub)
-    if (len(raw) not in (256, 384, 512) or b"Exponent: 65537 " not in detail or
-            base64.b64encode(raw).decode() != pinned[1]):
-        raise ValueError("Unexpected signing key")
-    hashes = {a["name"]: a["digest"][7:] for a in assets}
-    parts = [hashes[f"zPlayer-{tag[1:]}-Windows-{arch}-portable.zip"] for arch in ("x64", "arm64")]
-    message = " ".join(["zPlayer-windows-v1", tag, *parts])
+    # Only OpenSSL opens the private file. Compare the entire public key including exponent.
+    pub = openssl("pkey", "-in", str(keyfile), "-pubout", "-outform", "DER")
+    if hashlib.sha256(pub).hexdigest() != SPKI_SHA256:
+        raise ValueError("Signing key differs from enrolled public key")
+    message = " ".join(["zPlayer-windows-v1", tag, *windows_hashes(tag, assets)])
     record = folder / "message"
-    record.write_text(message, encoding="ascii")
-    if os.name == "nt" and not keyfile:
-        raise ValueError("Use a protected signing key file on Windows")
-    signed = openssl("dgst", "-sha256", "-sign", keyfile or "/dev/stdin",
-                     str(record), data=b"" if keyfile else key.encode())
-    return message + " " + base64.b64encode(signed).decode()
+    record.write_bytes(message.encode("ascii"))
+    signed = openssl("dgst", "-sha256", "-sign", str(keyfile), str(record))
+    if len(signed) != 384:
+        raise ValueError("Invalid signature size")
+    line = message + " " + base64.b64encode(signed).decode("ascii")
+    verify_record(dict(tag_name=tag, prerelease=False, body=line), tag, assets)
+    return line
+
+
+def self_test():
+    # No credentials or network. An intentionally obsolete, non-release test vector.
+    assets = [dict(name=f"zPlayer-0.0.1-Windows-{arch}-portable.zip",
+                   digest="sha256:" + hashlib.sha256(arch.encode()).hexdigest()) for arch in ("x64", "arm64")]
+    with tempfile.TemporaryDirectory() as tmp:
+        signature("v0.0.1", assets, Path(tmp))
+    print("Offline signing and client verification passed for x64 and arm64.")
 
 
 def metadata(tag, ready, record=""):
@@ -254,6 +313,7 @@ def sync(folder, tag, assets, verify_only):
     latest = request(API + "/releases/latest")
     if latest["tag_name"] != tag or latest["prerelease"] or int(latest["id"]) != rid:
         raise ValueError("Unexpected Gitee latest release")
+    verify_record(latest, tag, assets)
     if record and record not in latest["body"].splitlines():
         raise ValueError("Missing signed record in Gitee release")
     print("Public mirror verified:", GITEE + "/releases/tag/" + tag)
@@ -270,6 +330,9 @@ def due(release, assets):
                 files = request(API + "/releases/" + str(int(row["id"])) + "/attach_files?per_page=100")
                 if sorted((a["name"], a["size"]) for a in files) != sorted((a["name"], a["size"]) for a in assets):
                     raise ValueError("Published mirror inventory mismatch. Run verify.")
+                # Never patch an existing public release in place.
+                if tuple(map(int, tag[1:].split("."))) >= (1, 5, 3):
+                    verify_record(row, tag, assets)
                 print(tag, "already published. Metadata only, no packages transferred.")
                 return False
     actions = GH_API + "/actions"
@@ -296,8 +359,14 @@ def due(release, assets):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["check", "sync", "verify", "plan", "poll"])
+    parser.add_argument("mode", choices=["check", "sync", "verify", "plan", "poll", "self-test", "check-pin"])
     args = parser.parse_args()
+    check_pin()
+    if args.mode == "check-pin":
+        print("Verified MSI-PC public key:", MODULUS_SHA256)
+        return
+    if args.mode == "self-test":
+        return self_test()
     release = request(LATEST)
     tag, assets = inventory(release)
     scheduled = args.mode == "poll"

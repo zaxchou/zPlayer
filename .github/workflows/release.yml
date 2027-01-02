@@ -35,9 +35,8 @@ jobs:
           if ($ver -ne $env:VERSION) { throw 'Version mismatch' }
           if ($env:PREVIEW -eq 'false') {
             # A stable build promising Gitee-only updates must carry the verification key.
-            if (!(Select-String -Quiet -Path tools/update.ps1 -Pattern '^\$mirrorModulus = ''[A-Za-z0-9+/]{342,683}={0,2}''$')) {
-              throw 'Enroll the mirror verification key before shipping. See docs/gitee.md.'
-            }
+            python -I .github/gitee_mirror.py check-pin
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $latest = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             python .github/test-roadmap.py

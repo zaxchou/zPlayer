@@ -1,10 +1,10 @@
 # Run ONCE on the maintainer's Windows PC. No network, sync or repository writes.
 # Keep the private PEM outside all checkouts. Only the public modulus is printed.
 [CmdletBinding()]
-param([switch]$Initialize)
+param([switch]$Initialize, [string]$OpenSslPath, [string]$OpenSslSha256)
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Use the Windows mirror account.' }
-$openssl = (Get-Command openssl.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+$openssl = (& "$PSScriptRoot/local-mirror.ps1" -Mode OpenSSL -OpenSslPath $OpenSslPath -OpenSslSha256 $OpenSslSha256).Path
 $folder = Join-Path $env:LOCALAPPDATA 'zPlayerMirror\keys'
 $path = Join-Path $folder 'windows.pem'
 if ($env:ZPLAYER_MIRROR_KEY_FILE) {

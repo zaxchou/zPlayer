@@ -28,6 +28,7 @@ class Mirror(unittest.TestCase):
         self.enterContext(patch.object(m, 'request', self.request))
         self.enterContext(patch.object(m.time, 'sleep'))
         self.enterContext(patch.object(m, 'signature', return_value=''))
+        self.verify = self.enterContext(patch.object(m, 'verify_record'))
         self.enterContext(patch('builtins.print'))
 
     def request(self, url, *, method="GET", fields=None, file=None, dest=None, limit=None):
@@ -79,6 +80,14 @@ class Mirror(unittest.TestCase):
         self.writes.clear()
         self.sync()
         self.sync(True)
+        self.assertEqual(self.writes, [])
+
+    def test_stable_record_not_rewritten_on_failure(self):
+        self.sync()
+        self.writes.clear()
+        self.verify.side_effect = ValueError("Untrusted record")
+        with self.assertRaises(ValueError):
+            self.sync(True)
         self.assertEqual(self.writes, [])
 
     def test_incomplete_mirror_never_promoted(self):

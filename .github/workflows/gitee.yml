@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check GitHub files, sync latest stable or verify public Gitee downloads
+        description: Check GitHub files, or verify public Gitee downloads
         type: choice
-        options: [check, sync, verify]
+        options: [check, verify]
         default: check
 permissions:
   contents: read
@@ -23,35 +23,12 @@ jobs:
           persist-credentials: false
       - run: python3 .github/test_gitee_mirror.py
       - run: python3 .github/test_mirror_signature.py
-      - name: Check mirror configuration
-        id: config
+      - name: Public read-only preflight or signature verification
         env:
-          CONFIGURED: ${{ secrets.GITEE_TOKEN != '' }}
-          MODE: ${{ inputs.mode || 'sync' }}
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
         run: |
-          echo "configured=$CONFIGURED" >> "$GITHUB_OUTPUT"
-          if [[ "$MODE" == sync && "$CONFIGURED" != true ]]; then
-            echo "### Mirror not uploaded. Configure GITEE_TOKEN and rerun sync." >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Missing GITEE_TOKEN. No packages uploaded."
-            exit 1
-          fi
-      - name: Public preflight
-        env:
-          GH_TOKEN: ${{ github.token }}
-        if: inputs.mode == 'check'
-        run: |
-          python3 .github/gitee_mirror.py check
-          echo "### Read-only check passed. No packages uploaded." >> "$GITHUB_STEP_SUMMARY"
-          echo "Gitee write credential configured: ${{ steps.config.outputs.configured }}" >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload and verify latest stable packages
-        if: steps.config.outputs.configured == 'true' && inputs.mode == 'sync'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
-          ZPLAYER_MIRROR_KEY: ${{ secrets.ZPLAYER_MIRROR_KEY }}
-        run: python3 .github/gitee_mirror.py sync
-      - name: Verify Gitee downloads as an anonymous client
-        env:
-          GH_TOKEN: ${{ github.token }}
-        if: inputs.mode == 'verify'
-        run: python3 .github/gitee_mirror.py verify
+          case "$MODE" in
+            check|verify) python3 .github/gitee_mirror.py "$MODE" ;;
+            *) exit 1 ;;
+          esac

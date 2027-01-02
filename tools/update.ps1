@@ -3,9 +3,8 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $repo = 'zaxchou/zPlayer'
 $mirror = 'https://gitee.com/zaxchou/z-player'
-# Empty until the maintainer enrolls a public key. Never trust an unsigned
-# mirror for a version or digest when GitHub metadata is unreachable.
-$mirrorModulus = ''
+# MSI-PC public key. SHA-256 over DER SPKI: 3d45ef33c3e0c68c43486a932c54a17567971419a18330d7227ac6fea8e2254d
+$mirrorModulus = 'pptNZ0kqTrEmQBkv8ruU9CiZovHfvRBOttbr5SqciQ9YxFk0JaDUnKE8FSBs0d/mSei7eLK6PUibZVZWlezzbaoMWt9dSdTII2hdIeJw8qgKKczpw5vxywG0o6+gOV+7hskQecx4lP/bFAB9C4HxuohxvPmgMDHr8HGT0tOCyS62wgo4yjZn8c+OIw8lWHgxgflAdWRA8M2VF/1WBnkBZJ2Qc4L9qrXhwyoDq/zSCjizCSviU+tOLPhRLE9OCFLzpdxXmFZ+eIm0C6UKnlg1YyUWJqa3y8DgpIaUcUbIu/NEq9Ra3ptZ9RDkxEDhgl4m/qZ/ruiBFuo/xEn9+AXLHZ/s6yKcE5uRpCfO5ppDJwrHMhpTLzCgfLyfH3f6uVBqT6XnksmrQ3qy13kgFTrsFEvTIuUkfHdessQ34kP5DEFvxUArDvcVvbzh0Q/NzZhIGVeomaStn+XZo2NJlXLRneOa79Z+InT4rMwtZG97VYXkDhv7oQCqOnoMmoA8fiT1'
 $arch = $env:ZP_ARCH
 if ($arch -notin @('x64','arm64')) { throw 'Unknown player architecture' }
 $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'

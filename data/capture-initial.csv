@@ -1,0 +1,7 @@
+trial,label,step,goal,logPTS,warn,expectedIndex,reportedIndex,closestIndex,maeBest,maeSecond,maeExpected,maeReported,screenN,screenExpected,screenReported
+1,frames-RC1-0,28,6.508219,9.57487,True,51,143,79,13.464,13.468,14.423,13.567,0,,
+2,frames-RC1-0,29,6.57487,6.57487,False,53,53,79,13.336,13.341,13.584,13.584,0,,
+3,frames-orig-0,28,6.508219,9.57487,True,51,143,79,13.464,13.468,14.423,13.567,0,,
+4,frames-orig-0,29,6.57487,6.57487,False,53,53,79,13.336,13.341,13.584,13.584,0,,
+5,frames-RC1-1,28,6.508219,9.57487,True,51,143,79,13.464,13.468,14.423,13.567,0,,
+6,frames-RC1-1,29,6.57487,6.57487,False,53,53,79,13.336,13.341,13.584,13.584,0,,

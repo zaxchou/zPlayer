@@ -1,0 +1,17 @@
+trial,k,idx,gap,actual,n,reason
+1,orig,0,50,50.54,0,keypad
+2,RC1,0,50,50.21,0,keypad
+3,orig,0,75,75.28,0,keypad
+4,RC1,0,75,75.34,0,keypad
+5,orig,0,112,112.55,0,keypad
+6,RC1,0,112,112.57,0,keypad
+7,RC1,1,50,50.2,0,keypad
+8,orig,1,50,50.23,0,keypad
+9,RC1,1,75,75.35,0,keypad
+10,orig,1,75,75.13,0,keypad
+11,RC1,1,112,112.66,0,keypad
+12,orig,1,112,112.58,0,keypad
+13,orig,2,50,50.51,0,keypad
+14,RC1,2,50,50.18,0,keypad
+15,orig,2,75,75.6,0,keypad
+16,RC1,2,75,,,harness-interrupted

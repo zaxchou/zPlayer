@@ -1,0 +1,4 @@
+trial,test,idx,log_ms,start,end,event
+1,cross-orig-1-0,27,13077,9.574870,6.508219,invalid_video_timestamp
+2,cross-RC1-2-0,27,13074,9.574870,6.508219,invalid_video_timestamp
+3,jump-0,27,13066,9.574870,6.508219,invalid_video_timestamp

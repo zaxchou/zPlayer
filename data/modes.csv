@@ -1,0 +1,4 @@
+trial,k,i,origin,mode,native,target,restart,warn,n,mae51,mae143,votes143,nextTarget,nextPTS
+1,Dev37,14,0.233317,default,True,6.508219,6.508219,False,66,0.96,133.8,0,3.508219,3.533285
+2,RC1,15,0.233317,direct,True,6.508219,9.57487,True,66,133.88,0.52,66,3.508219,3.533285
+3,RC1,16,0.233317,software,False,6.508219,6.508219,False,66,0.99,133.76,0,3.508219,3.533285

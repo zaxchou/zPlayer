@@ -1,0 +1,4 @@
+trial,k,i,target,restart,warn,n,mae51,mae143,votes143,nextTarget,nextPTS
+1,RC1,1,6.474935,6.474935,False,0,,,,3.474935,3.5
+2,orig,1,6.508219,9.57487,True,0,,,,3.508219,3.533285
+3,RC1,2,6.508219,9.57487,True,0,,,,3.508219,3.533285

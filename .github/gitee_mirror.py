@@ -34,7 +34,8 @@ def request(url, *, method="GET", fields=None, file=None, dest=None, limit=4*102
     token = env.pop("GITEE_TOKEN", "")
     env.pop("ZPLAYER_MIRROR_KEY", None)
     args = ["curl", "-q", "-sS", "--proto", "=https", "--proto-redir", "=https",
-            "--connect-timeout", "15", "--max-time", "180", "--max-filesize", str(limit),
+            "--connect-timeout", "20", "--max-time", "900" if file else "300",
+            "--speed-limit", "1024", "--speed-time", "75", "--max-filesize", str(limit),
             "--user-agent", "zPlayer-release-mirror", "-w", "%{http_code}"]
     data = None
     if method == "GET":
@@ -44,7 +45,7 @@ def request(url, *, method="GET", fields=None, file=None, dest=None, limit=4*102
             raise ValueError("Missing GITEE_TOKEN or invalid write target")
         args += ["-X", method]
         if file:
-            args += ["-F", "access_token=<-", "-F", f"file=@{file};type=application/octet-stream"]
+            args += ["--http1.1", "-H", "Expect:", "-F", "access_token=<-", "-F", f"file=@{file};type=application/octet-stream"]
             data = token.encode()
         else:
             args += ["--data-binary", "@-"]
@@ -205,10 +206,12 @@ def sync(folder, tag, assets, verify_only):
     pending = release["prerelease"]
     if (verify_only or not pending) and len(names) != len(assets):
         raise ValueError("Incomplete published mirror")
-    for a in sorted(assets, key=lambda item: item["name"] not in names):
+    for a in sorted(assets, key=lambda item: (item["name"] not in names, item["size"])):
         name = a["name"]
         if name not in names:
+            print("Uploading", name, a["size"], flush=True)
             request(attachments, method="POST", file=folder / name)
+        print("Downloading anonymously:", name, flush=True)
         verify_remote(tag, a, folder / "public-download")
         print("Verified anonymously:", name, flush=True)
     if pending:

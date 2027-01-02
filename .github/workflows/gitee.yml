@@ -31,6 +31,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 .github/test_gitee_mirror.py
+      - run: python3 .github/test_mirror_signature.py
       - name: Check mirror configuration
         id: config
         env:
@@ -38,16 +39,22 @@ jobs:
           MODE: ${{ inputs.mode || 'sync' }}
         run: |
           echo "configured=$CONFIGURED" >> "$GITHUB_OUTPUT"
-          if [[ "$CONFIGURED" != true && "$MODE" != verify ]]; then
-            echo "::warning::No GITEE_TOKEN configured. Running read-only preflight only."
+          if [[ "$MODE" == sync && "$CONFIGURED" != true ]]; then
+            echo "### Mirror not uploaded. Configure GITEE_TOKEN and rerun sync." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Missing GITEE_TOKEN. No packages uploaded."
+            exit 1
           fi
       - name: Public preflight
-        if: inputs.mode == 'check' || (inputs.mode != 'verify' && steps.config.outputs.configured != 'true')
-        run: python3 .github/gitee_mirror.py check
+        if: inputs.mode == 'check'
+        run: |
+          python3 .github/gitee_mirror.py check
+          echo "### Read-only check passed. No packages uploaded." >> "$GITHUB_STEP_SUMMARY"
+          echo "Gitee write credential configured: ${{ steps.config.outputs.configured }}" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload and verify latest stable packages
         if: steps.config.outputs.configured == 'true' && (github.event_name == 'workflow_run' || inputs.mode == 'sync')
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          ZPLAYER_MIRROR_KEY: ${{ secrets.ZPLAYER_MIRROR_KEY }}
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: python3 .github/gitee_mirror.py sync
       - name: Verify as a client without credentials

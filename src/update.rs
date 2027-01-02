@@ -93,12 +93,12 @@ fn progress(bytes: &[u8]) -> Option<Phase> {
     }
 }
 
-// At most 100 percentage lines and two verification markers (< 520 bytes).
+// Two attempts (GitHub, then mirror) can each emit 100 percentage lines.
 // Leave the pipe intact for wait_with_output and never wait for a read.
 fn peek(child: &Child) -> Option<Phase> {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::System::Pipes::PeekNamedPipe;
-    let mut buf = [0u8; 1024];
+    let mut buf = [0u8; 2048];
     let mut n = 0;
     let pipe = child.stdout.as_ref()?;
     // SAFETY: the child owns the live pipe and both outputs outlive this call.

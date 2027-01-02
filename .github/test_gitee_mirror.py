@@ -27,6 +27,7 @@ class Mirror(unittest.TestCase):
         self.fail = False
         self.enterContext(patch.object(m, 'request', self.request))
         self.enterContext(patch.object(m.time, 'sleep'))
+        self.enterContext(patch.object(m, 'signature', return_value=''))
         self.enterContext(patch('builtins.print'))
 
     def request(self, url, *, method="GET", fields=None, file=None, dest=None, limit=None):

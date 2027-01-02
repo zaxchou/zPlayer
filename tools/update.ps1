@@ -2,6 +2,10 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $repo = 'zaxchou/zPlayer'
+$mirror = 'https://gitee.com/zaxchou/z-player'
+# Empty until the maintainer enrolls a public key. Never trust an unsigned
+# mirror for a version or digest when GitHub metadata is unreachable.
+$mirrorModulus = ''
 $arch = $env:ZP_ARCH
 if ($arch -notin @('x64','arm64')) { throw 'Unknown player architecture' }
 $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'
@@ -20,10 +24,46 @@ function Get-ArchiveDigest($file) {
     try { return Get-StreamDigest $stream } finally { $stream.Dispose() }
 }
 
+function Read-MirrorRelease {
+    $url = 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases/latest'
+    $release = Invoke-RestMethod -Uri $url -Headers @{ 'User-Agent' = 'zPlayer-Updater' } -TimeoutSec 10
+    if ($release.prerelease -ne $false -or $release.tag_name -cnotmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') {
+        throw 'Expected a public stable mirror'
+    }
+    return $release
+}
+
+function Get-MirrorItem($release, [version]$current) {
+    if (!$mirrorModulus -or $release.prerelease -ne $false) { throw 'No trusted mirror release' }
+    $pattern = '(?m)^zPlayer-windows-v1 (v[0-9]+[.][0-9]+[.][0-9]+) ([0-9a-f]{64}) ([0-9a-f]{64}) ([A-Za-z0-9+/=]{342,684})\r?$'
+    $rows = [regex]::Matches([string]$release.body, $pattern)
+    if ($rows.Count -ne 1) { throw 'Expected one signed update record' }
+    $fields = $rows[0].Groups
+    $tag = $fields[1].Value
+    if ($tag -cne $release.tag_name) { throw 'Wrong mirror tag' }
+    $message = 'zPlayer-windows-v1 ' + $tag + ' ' + $fields[2].Value + ' ' + $fields[3].Value
+    $key = New-Object System.Security.Cryptography.RSAParameters
+    $key.Modulus = [Convert]::FromBase64String($mirrorModulus)
+    $key.Exponent = [byte[]](1,0,1)
+    $rsa = [Security.Cryptography.RSA]::Create()
+    try {
+        $rsa.ImportParameters($key)
+        if ($rsa.KeySize -lt 2048 -or !$rsa.VerifyData([Text.Encoding]::ASCII.GetBytes($message),
+                [Convert]::FromBase64String($fields[4].Value), [Security.Cryptography.HashAlgorithmName]::SHA256,
+                [Security.Cryptography.RSASignaturePadding]::Pkcs1)) { throw 'Invalid update signature' }
+    } finally { $rsa.Dispose() }
+    $version = $tag.Substring(1)
+    if ([version]$version -lt $current) { throw 'Stale mirror' }
+    if ([version]$version -eq $current) { return }
+    $name = 'zPlayer-' + $version + '-Windows-' + $arch + '-portable.zip'
+    $hash = if ($arch -eq 'arm64') { $fields[3].Value } else { $fields[2].Value }
+    return [pscustomobject]@{ Version=$version; Name=$name; Hash=$hash; Url="$mirror/releases/download/$tag/$name" }
+}
+
 function Get-StableRelease {
     $api = 'https://api.github.com/repos/' + $repo + '/releases/latest'
     try {
-        return Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'zPlayer-Updater' } -TimeoutSec 20
+        return Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'zPlayer-Updater' } -TimeoutSec 10
     } catch {
         # A private repository is invisible to anonymous GitHub clients.
         if (!(Test-Path -LiteralPath $gh)) { throw }
@@ -81,7 +121,7 @@ function Copy-UpdateStream($source, $output, [long]$length) {
 function Receive-Update($item, $destination) {
     Write-UpdateProgress 'D0'
 
-    if ($script:privateRepo) {
+    if ($script:privateRepo -and $item.Url.StartsWith('https://github.com/')) {
         & $gh release download ('v' + $item.Version) --repo ('github.com/' + $repo) --pattern $item.Name --output $destination
         if ($LASTEXITCODE) { throw 'GitHub download failed' }
     } else {
@@ -115,6 +155,30 @@ function Save-Update($item, $cache) {
     } finally {
         if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) }
     }
+}
+
+function Get-VerifiedUpdate([version]$current, $cache) {
+    try {
+        $release = Get-StableRelease
+    } catch {
+        if (!$mirrorModulus) { throw }
+        $item = Get-MirrorItem (Read-MirrorRelease) $current
+        if ($item) { Save-Update $item $cache }
+        return $item
+    }
+    $item = Select-Update $release $current
+    if (!$item) { return }
+    try {
+        Save-Update $item $cache
+    } catch {
+        # Keep GitHub's exact version, architecture and SHA-256. The mirror
+        # can provide bytes but cannot choose a different update.
+        $tag = 'v' + $item.Version
+        if ((Read-MirrorRelease).tag_name -cne $tag) { throw 'Mirror has not synchronized' }
+        $item.Url = "$mirror/releases/download/$tag/" + $item.Name
+        Save-Update $item $cache
+    }
+    return $item
 }
 
 function Assert-Machine($path) {
@@ -274,9 +338,8 @@ function Invoke-ZPlayerUpdate {
     $script:privateRepo = $false
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     if ($env:ZP_MODE -eq 'fetch') {
-        $item = Select-Update (Get-StableRelease) $env:ZP_CURRENT
+        $item = Get-VerifiedUpdate $env:ZP_CURRENT $cache
         if ($item) {
-            Save-Update $item $cache
             [Console]::WriteLine($item.Version + ' ' + $item.Hash)
         }
         return

@@ -1,0 +1,85 @@
+# Run on Windows PowerShell 5.1 and pwsh. The RSA key lives only in this test.
+$ErrorActionPreference = 'Stop'
+$env:ZP_ARCH = 'x64'
+if (!$env:ProgramFiles) { $env:ProgramFiles = [IO.Path]::GetTempPath() }
+. "$PSScriptRoot/../tools/update.ps1"
+function Blocked([scriptblock]$action) {
+    try { & $action | Out-Null } catch { return }
+    throw 'Expected a rejected update'
+}
+$work = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($work)
+$keyPair = [Security.Cryptography.RSA]::Create()
+try {
+    $keyPair.KeySize = 2048
+    $pub = [Convert]::ToBase64String($keyPair.ExportParameters($false).Modulus)
+    $sample = Join-Path $work 'sample'
+    [IO.File]::WriteAllText($sample,'windows-x64-package')
+    $x64 = Get-ArchiveDigest $sample
+    $arm = 'a'*64
+    $name = 'zPlayer-1.5.2-Windows-x64-portable.zip'
+    $primary = 'https://github.com/zaxchou/zPlayer/releases/download/v1.5.2/' + $name
+    $backup = 'https://gitee.com/zaxchou/z-player/releases/download/v1.5.2/' + $name
+    $message = "zPlayer-windows-v1 v1.5.2 $x64 $arm"
+    $sig = [Convert]::ToBase64String($keyPair.SignData([Text.Encoding]::ASCII.GetBytes($message),
+              [Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1))
+    $record = "$message $sig"
+    $gitee = @{ tag_name='v1.5.2'; prerelease=$false; body=$record }
+    $github = @{tag_name='v1.5.2'; assets=@(@{name=$name; digest="sha256:$x64"; browser_download_url=$primary})}
+    $mirrorModulus = ''
+    Blocked { Get-MirrorItem $gitee '1.5.1' }
+    $mirrorModulus = $pub
+    $item = Get-MirrorItem $gitee '1.5.1'
+    if ($item.Hash -cne $x64 -or $item.Url -cne $backup) { throw 'Bad x64 selection' }
+    $arch = 'arm64'
+    $item = Get-MirrorItem $gitee '1.5.1'
+    if ($item.Hash -cne $arm -or $item.Name -cne $name.Replace('x64','arm64')) { throw 'Bad ARM64 selection' }
+    $arch = 'x64'
+    if (Get-MirrorItem $gitee '1.5.2') { throw 'Already up to date' }
+    Blocked { Get-MirrorItem $gitee '1.5.3' }
+    foreach ($bad in @('', "$record`n$record", $record.Replace($x64,$arm), $record.Replace('v1.5.2','v1.6.0'))) {
+        $gitee.body = $bad
+        Blocked { Get-MirrorItem $gitee '1.5.1' }
+    }
+    $gitee.body = "Notes`r`n$record`r`n"
+    $gitee.prerelease = $true
+    Blocked { Get-MirrorItem $gitee '1.5.1' }
+    $gitee.prerelease = $false
+    function Get-StableRelease { if ($offline) { throw 'API unavailable' }; return $github }
+    function Read-MirrorRelease { $script:checks++; return $gitee }
+    function Receive-Update($item, $destination) {
+        $script:attempts += $item.Url
+        if ($item.Url -ceq $primary -and $fault -eq 'timeout') { throw 'Timeout' }
+        if (($item.Url -ceq $primary -and $fault -eq 'corrupt') -or $fault -eq 'html') {
+            [IO.File]::WriteAllText($destination,'<html>Login</html>')
+        } else {
+            [IO.File]::Copy($sample,$destination)
+        }
+    }
+    foreach ($fault in 'none','timeout','corrupt','html','offline') {
+        $offline = $fault -eq 'offline'
+        $cache = Join-Path $work $fault
+        $script:checks = 0
+        $script:attempts = @()
+        if ($fault -eq 'html') {
+            Blocked { Get-VerifiedUpdate '1.5.1' $cache }
+            if (@(Get-ChildItem $cache).Count -ne 0) { throw 'Unverified file retained' }
+            continue
+        }
+        $entry = Get-VerifiedUpdate '1.5.1' $cache
+        $expected = if ($offline) { $backup } elseif ($fault -eq 'none') { $primary } else { "$primary $backup" }
+        if (($attempts -join ' ') -cne $expected -or $entry.Hash -cne $x64 -or
+             $checks -ne [int]($fault -ne 'none') -or
+             (Get-ArchiveDigest (Join-Path $cache "$x64.zip")) -cne $x64) { throw "Failed $fault" }
+    }
+    $mirrorModulus = ''
+    Blocked { Get-VerifiedUpdate '1.5.1' $cache }
+    $offline = $false
+    $fault = 'timeout'
+    $gitee.tag_name = 'v1.5.1'
+    Blocked { Get-VerifiedUpdate '1.5.1' (Join-Path $work 'stale') }
+    Write-Host 'Mirror tests passed: signatures, tags, architectures, cache, timeout, corruption, HTML and offline API'
+} finally {
+    $keyPair.Dispose()
+    [IO.Directory]::Delete($work, $true)
+}

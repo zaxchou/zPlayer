@@ -32,6 +32,7 @@ def request(url, *, method="GET", fields=None, file=None, dest=None, limit=4*102
     # Never put credentials in a URL, argv, a redirect or a child environment.
     env = os.environ.copy()
     token = env.pop("GITEE_TOKEN", "")
+    env.pop("ZPLAYER_MIRROR_KEY", None)
     args = ["curl", "-q", "-sS", "--proto", "=https", "--proto-redir", "=https",
             "--connect-timeout", "15", "--max-time", "180", "--max-filesize", str(limit),
             "--user-agent", "zPlayer-release-mirror", "-w", "%{http_code}"]
@@ -126,10 +127,47 @@ def initialize():
     return branch
 
 
-def metadata(tag, ready):
+def signature(tag, assets, folder):
+    # Only a public modulus checked into the updater may activate signed feeds.
+    helper = (Path(__file__).resolve().parents[1] / "tools/update.ps1").read_text()
+    pinned = re.search(r"(?m)^\$mirrorModulus = '([A-Za-z0-9+/=]*)'$", helper)
+    if not pinned:
+        raise ValueError("Missing updater public key declaration")
+    key = os.environ.get("ZPLAYER_MIRROR_KEY", "")
+    if not key and not pinned[1]:
+        return ""
+    if not key or not pinned[1]:
+        raise ValueError("Update signing key and pinned public modulus must both be configured")
+    env = {k: v for k, v in os.environ.items() if k not in ("GITEE_TOKEN", "ZPLAYER_MIRROR_KEY")}
+
+    def openssl(*args, data):
+        result = subprocess.run(["openssl", *args], capture_output=True, input=data, env=env)
+        if result.returncode:
+            raise ValueError("OpenSSL signing error")
+        return result.stdout
+
+    pub = openssl("rsa", "-pubout", data=key.encode())
+    modulus = openssl("rsa", "-pubin", "-noout", "-modulus", data=pub).decode().strip()
+    raw = bytes.fromhex(modulus.removeprefix("Modulus="))
+    detail = openssl("rsa", "-pubin", "-noout", "-text", data=pub)
+    if (len(raw) not in (256, 384, 512) or b"Exponent: 65537 " not in detail or
+            base64.b64encode(raw).decode() != pinned[1]):
+        raise ValueError("Unexpected signing key")
+    hashes = {a["name"]: a["digest"][7:] for a in assets}
+    parts = [hashes[f"zPlayer-{tag[1:]}-Windows-{arch}-portable.zip"] for arch in ("x64", "arm64")]
+    message = " ".join(["zPlayer-windows-v1", tag, *parts])
+    record = folder / "message"
+    record.write_text(message, encoding="ascii")
+    signed = openssl("dgst", "-sha256", "-sign", "/dev/stdin", str(record), data=key.encode())
+    return message + " " + base64.b64encode(signed).decode()
+
+
+def metadata(tag, ready, record=""):
     notes = f"[更新日志]({GITHUB}/releases/tag/{tag}) · [对应源码]({GITHUB}/tree/{tag})"
     status = ("已从 Gitee 匿名下载全部附件并核对 SHA-256。请下载对应平台的安装包。"
               if ready else "镜像正在同步与校验，请暂时使用 GitHub 正式版。")
+    if ready and record:
+        notes += "\n\n```text\n" + record + "\n```"
     return dict(tag_name=tag, name="zPlayer " + tag[1:], body=status + "\n\n" + notes,
                 prerelease="false" if ready else "true")
 
@@ -149,6 +187,7 @@ def verify_remote(tag, a, path):
 
 
 def sync(folder, tag, assets, verify_only):
+    record = "" if verify_only else signature(tag, assets, folder)
     branch = repository() if verify_only else initialize()
     releases = request(API + "/releases?per_page=100")
     release = next((r for r in releases if r["tag_name"] == tag), None)
@@ -177,10 +216,12 @@ def sync(folder, tag, assets, verify_only):
             raise ValueError("Mirror still marked as prerelease")
         if inventory(request(LATEST)) != (tag, assets):
             raise ValueError("GitHub release changed while mirroring")
-        request(f"{API}/releases/{rid}", method="PATCH", fields=metadata(tag, True))
+        request(f"{API}/releases/{rid}", method="PATCH", fields=metadata(tag, True, record))
     latest = request(API + "/releases/latest")
     if latest["tag_name"] != tag or latest["prerelease"] or int(latest["id"]) != rid:
         raise ValueError("Unexpected Gitee latest release")
+    if record and record not in latest["body"].splitlines():
+        raise ValueError("Missing signed record in Gitee release")
     print("Public mirror verified:", GITEE + "/releases/tag/" + tag)
 
 

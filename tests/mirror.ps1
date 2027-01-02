@@ -3,6 +3,13 @@ $ErrorActionPreference = 'Stop'
 $env:ZP_ARCH = 'x64'
 if (!$env:ProgramFiles) { $env:ProgramFiles = [IO.Path]::GetTempPath() }
 . "$PSScriptRoot/../tools/update.ps1"
+$modBytes = [Convert]::FromBase64String($mirrorModulus)
+$modStream = [IO.MemoryStream]::new($modBytes)
+try {
+    if ($modBytes.Length -ne 384 -or (Get-StreamDigest $modStream) -cne '48ddf77648ddadd6ab1c73e463fb42d21cc8f8123b94837f4f5bb76827c0fca5') {
+        throw 'Embedded updater pin differs from the MSI-PC handoff'
+    }
+} finally { $modStream.Dispose() }
 function Blocked([scriptblock]$action) {
     try { & $action | Out-Null } catch { return }
     throw 'Expected a rejected update'

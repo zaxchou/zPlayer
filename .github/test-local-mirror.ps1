@@ -52,6 +52,12 @@ try {
     $test = Get-ScheduledTask -TaskName $verify
     if ($test.Actions[0].Arguments -notmatch ' -Mode SelfTest ' -or $test.Triggers.Count -ne 1) { throw 'Wrong verification task' }
     if ((Get-FileHash $secret).Hash -ne $before -or (Test-Path (Join-Path $dest '.github'))) { throw 'Changed production data' }
+    $stage = Join-Path $dest 'candidate\.github\local-mirror.ps1'
+    Reject { & $stage -Mode Once }
+    Reject { & $stage -Mode Install -EnableSync }
+    $env:ZPLAYER_MIRROR_KEY_FILE = Join-Path $base 'unrelated.pem'
+    Reject { & $stage -Mode SelfTest }
+    $env:ZPLAYER_MIRROR_KEY_FILE = $null
     Run-Action $test
     # Only exercise the live scheduling path with a network-free replacement.
 @'

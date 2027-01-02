@@ -2,7 +2,7 @@ name: Test local mirror
 on:
   push:
     branches: [main]
-    paths: ['.github/prepare-signing.ps1', '.github/*mirror*', '.github/workflows/test-mirror.yml']
+    paths: ['tools/update.ps1', 'tests/mirror*.ps1', '.github/prepare-signing.ps1', '.github/*mirror*', '.github/workflows/test-mirror.yml']
   workflow_dispatch:
     inputs:
       live_mirror:

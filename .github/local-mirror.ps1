@@ -12,6 +12,10 @@ if ($env:OS -ne 'Windows_NT') { throw 'This launcher requires Windows.' }
 $taskName = 'zPlayer-Gitee-Mirror'
 $root = Join-Path $env:LOCALAPPDATA 'zPlayerMirror'
 $launcher = Join-Path $root '.github\local-mirror.ps1'
+$candidate = Join-Path $root 'candidate'
+if ($PSCommandPath -eq (Join-Path $candidate '.github\local-mirror.ps1') -and $Mode -notin 'SelfTest','OpenSSL') {
+    throw 'The staged launcher is limited to offline signing verification.'
+}
 $secret = Join-Path $root 'gitee.dpapi'
 $log = Join-Path $root 'last-run.log'
 $systemShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -49,6 +53,9 @@ function Resolve-OpenSSL {
 
 function Set-SigningEnvironment {
     $pem = Join-Path $root 'keys\windows.pem'
+    if ($env:ZPLAYER_MIRROR_KEY_FILE -and $env:ZPLAYER_MIRROR_KEY_FILE -ne $pem) {
+        throw 'Conflicting key path. Use the enrolled task account and its default signing key.'
+    }
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
     foreach ($path in @($root,(Split-Path $pem -Parent),$pem)) {
         $item = Get-Item -LiteralPath $path -Force
@@ -105,8 +112,8 @@ function Check-Owner {
 if ($Mode -eq 'Status') {
     $current = Check-Owner
     if ($current) {
-        Write-Host "Action: $($current.Actions[0].Arguments)"
-        $current | Get-ScheduledTaskInfo | Format-List LastRunTime,NextRunTime,LastTaskResult }
+        $current | Get-ScheduledTaskInfo | Format-List LastRunTime,NextRunTime,LastTaskResult
+    }
     else { Write-Host 'Not installed' }
     if (Test-Path $log) { Get-Content $log -Tail 25 }
     return
@@ -152,7 +159,7 @@ if ($Mode -eq 'Install') {
     $targetRoot = $root
     if (!$EnableSync) {
         $taskName += '-Verify'
-        $targetRoot = Join-Path $root 'candidate'
+        $targetRoot = $candidate
         $launcher = Join-Path $targetRoot '.github\local-mirror.ps1'
     }
     $current = Check-Owner

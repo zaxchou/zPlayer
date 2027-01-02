@@ -1,0 +1,28 @@
+trial,task,code,systemCpuBefore
+1,CheckOnly,0,
+2,Reverse,0,
+3,prepare,0,
+4,pair,0,
+5,frozen,0,
+6,keys,0,
+7,plain-keys,0,
+8,rc1-control,2,
+9,isolate,0,
+10,audit,0,16
+11,picture check,0,12
+12,taps check,0,14
+13,extra speed,0,39
+14,other fixtures rate,0,0
+15,picture all,0,6
+16,extra image,0,1
+17,score,0,6
+18,taps all,0,5
+19,perf,0,7
+20,series desktop probes reuse,0,14
+21,matrix cases,0,13
+22,other compare drags mix,0,5
+23,resources counter,0,13
+24,other avc longfile,0,4
+25,resources longtest,0,9
+26,ab,0,8
+27,repeat,0,11

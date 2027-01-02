@@ -27,7 +27,7 @@ $prefs = Join-Path $profilePath 'settings.ini'
 [IO.File]::WriteAllText($prefs,"auto_update=false`nupdate_source=gitee`nvolume=42`n")
 $exe = Join-Path $env:ZP_HOME 'zPlayer.exe'
 [IO.File]::WriteAllText($exe, 'old player')
-$pair = [Security.Cryptography.RSACryptoServiceProvider]::new(2048)
+$pair = [Security.Cryptography.RSACryptoServiceProvider]::new(3072)
 $pair.PersistKeyInCsp = $false
 $previousProxy = [Net.WebRequest]::DefaultWebProxy
 try {

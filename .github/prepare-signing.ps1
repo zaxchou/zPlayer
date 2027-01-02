@@ -16,12 +16,18 @@ if (!(Test-Path -LiteralPath $path)) {
     if (Test-Path -LiteralPath $folder) { throw 'Key directory already exists. Check backups before continuing.' }
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
     $acl = [Security.AccessControl.DirectorySecurity]::new()
+    $acl.SetOwner($sid)
     $acl.SetAccessRuleProtection($true,$false)
     $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,'FullControl','ContainerInherit, ObjectInherit','None','Allow'))
     [void][IO.Directory]::CreateDirectory($folder,$acl)
     if (!(Get-Acl -LiteralPath $folder).AreAccessRulesProtected) { throw 'Failed to secure key directory.' }
     & $openssl genrsa -out $path 3072
     if ($LASTEXITCODE) { throw 'Key generation failed.' }
+    # Elevated test runners may assign Administrators as the default owner.
+    # Set ownership only for the file just created, never modify an existing key.
+    $fileAcl = Get-Acl -LiteralPath $path
+    $fileAcl.SetOwner($sid)
+    Set-Acl -LiteralPath $path -AclObject $fileAcl
 }
 $result = & $openssl rsa -in $path -noout -modulus
 if ($LASTEXITCODE -or $result -cnotmatch '^Modulus=([A-Fa-f0-9]+)$') { throw 'Cannot read signing key.' }

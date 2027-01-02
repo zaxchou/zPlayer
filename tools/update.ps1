@@ -56,10 +56,11 @@ function Read-MirrorRelease {
 }
 
 function Get-MirrorItem($release, [version]$current) {
+    if ($arch -cnotin @('x64','arm64') -or $release.body -isnot [string] -or $release.tag_name -isnot [string]) { throw 'Unexpected mirror fields' }
     if (!$mirrorModulus -or $release.prerelease -isnot [bool] -or $release.prerelease -or $release.draft) { throw 'No trusted mirror release' }
-    $pattern = '(?m)^zPlayer-windows-v1 (v[0-9]+[.][0-9]+[.][0-9]+) ([0-9a-f]{64}) ([0-9a-f]{64}) ([A-Za-z0-9+/=]{342,684})\r?$'
+    $pattern = '(?m)^zPlayer-windows-v1 (v[0-9]+[.][0-9]+[.][0-9]+) ([0-9a-f]{64}) ([0-9a-f]{64}) ([A-Za-z0-9+/]{512})\r?$'
     $rows = [regex]::Matches([string]$release.body, $pattern)
-    if ($rows.Count -ne 1) { throw 'Expected one signed update record' }
+    if ($rows.Count -ne 1 -or [regex]::Matches($release.body, '(?m)^zPlayer-windows-v1 ').Count -ne 1) { throw 'Expected one signed update record' }
     $fields = $rows[0].Groups
     $tag = $fields[1].Value
     if ($tag -cne $release.tag_name) { throw 'Wrong mirror tag' }
@@ -70,7 +71,7 @@ function Get-MirrorItem($release, [version]$current) {
     $rsa = [Security.Cryptography.RSA]::Create()
     try {
         $rsa.ImportParameters($key)
-        if ($rsa.KeySize -lt 2048 -or !$rsa.VerifyData([Text.Encoding]::ASCII.GetBytes($message),
+        if ($rsa.KeySize -ne 3072 -or !$rsa.VerifyData([Text.Encoding]::ASCII.GetBytes($message),
                 [Convert]::FromBase64String($fields[4].Value), [Security.Cryptography.HashAlgorithmName]::SHA256,
                 [Security.Cryptography.RSASignaturePadding]::Pkcs1)) { throw 'Invalid update signature' }
     } finally { $rsa.Dispose() }

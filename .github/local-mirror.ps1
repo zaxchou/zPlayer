@@ -56,10 +56,10 @@ function Set-SigningEnvironment {
         if ($path -eq $root) { continue }
         $acl = Get-Acl -LiteralPath $path
         $rules = $acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])
-        if ($acl.GetOwner([Security.Principal.SecurityIdentifier]) -ne $sid -or
-            ($item.PSIsContainer -and !$acl.AreAccessRulesProtected) -or
-            $rules.Count -ne 1 -or $rules[0].IdentityReference -ne $sid -or $rules[0].AccessControlType -ne 'Allow') {
-            throw 'Unexpected signing key owner or ACL. No key changes made.'
+        if (!$acl.GetOwner([Security.Principal.SecurityIdentifier]).Equals($sid)) { throw "Unexpected key owner (directory=$($item.PSIsContainer))." }
+        if ($item.PSIsContainer -and !$acl.AreAccessRulesProtected) { throw 'Key directory inherits permissions.' }
+        if ($rules.Count -ne 1 -or !$rules[0].IdentityReference.Equals($sid) -or $rules[0].AccessControlType -ne 'Allow') {
+            throw "Unexpected key ACL (directory=$($item.PSIsContainer), entries=$($rules.Count))."
         }
     }
     $env:ZPLAYER_MIRROR_KEY = $null

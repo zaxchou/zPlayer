@@ -9,7 +9,7 @@ function Blocked([scriptblock]$action) {
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
-$keyPair = [Security.Cryptography.RSACryptoServiceProvider]::new(2048)
+$keyPair = [Security.Cryptography.RSACryptoServiceProvider]::new(3072)
 $keyPair.PersistKeyInCsp = $false
 try {
     $pub = [Convert]::ToBase64String($keyPair.ExportParameters($false).Modulus)
@@ -26,6 +26,8 @@ try {
     $record = "$message $sig"
     $gitee = @{ tag_name='v1.5.2'; prerelease=$false; body=$record }
     $github = @{tag_name='v1.5.2'; assets=@(@{name=$name; digest="sha256:$x64"; browser_download_url=$primary})}
+    # Before overriding the real key, prove that it rejects this temporary signer.
+    Blocked { Get-MirrorItem $gitee '1.5.1' }
     $mirrorModulus = ''
     Blocked { Get-MirrorItem $gitee '1.5.1' }
     $mirrorModulus = $pub
@@ -34,12 +36,21 @@ try {
     $arch = 'arm64'
     $item = Get-MirrorItem $gitee '1.5.1'
     if ($item.Hash -cne $arm -or $item.Name -cne $name.Replace('x64','arm64')) { throw 'Bad ARM64 selection' }
-    $arch = 'x64'
-    if (Get-MirrorItem $gitee '1.5.2') { throw 'Already up to date' }
-    Blocked { Get-MirrorItem $gitee '1.5.3' }
-    foreach ($bad in @('', "$record`n$record", $record.Replace($x64,$arm), $record.Replace('v1.5.2','v1.6.0'))) {
-        $gitee.body = $bad
+    $arch = 'unknown'
+    Blocked { Get-MirrorItem $gitee '1.5.1' }
+    foreach ($arch in 'arm64','x64') {
+        if (Get-MirrorItem $gitee '1.5.2') { throw 'Already up to date' }
+        Blocked { Get-MirrorItem $gitee '1.5.3' }
+        foreach ($bad in @('', "$record`n$record", "$record`nzPlayer-windows-v1 truncated",
+                           $record.Replace($x64,$arm), $record.Replace($arm,$x64),
+                           $record.Substring(0,$record.Length-1), $record.Replace('v1.5.2','v1.6.0'))) {
+            $gitee.body = $bad
+            Blocked { Get-MirrorItem $gitee '1.5.1' }
+        }
+        $gitee.tag_name = 'v1.6.0'
         Blocked { Get-MirrorItem $gitee '1.5.1' }
+        $gitee.tag_name = 'v1.5.2'
+        $gitee.body = $record
     }
     $gitee.body = "Notes`r`n$record`r`n"
     $gitee.prerelease = $true
@@ -100,6 +111,10 @@ try {
     if ($primaryChecks -or $checks -ne 1 -or $attempts.Count -ne 1 -or $entry.Url -cne $backup) {
         throw 'Gitee selection contacted the wrong host'
     }
+    # The same cached ZIP must not authorize a source whose manifest is invalid.
+    $gitee.body = 'unsigned'
+    Blocked { Get-VerifiedUpdate '1.5.1' (Join-Path $work 'pin-mirror') 'gitee' }
+    $gitee.body = $record
     $fault = 'timeout'
     $script:checks = 0
     Blocked { Get-VerifiedUpdate '1.5.1' (Join-Path $work 'pin-primary') 'github' }

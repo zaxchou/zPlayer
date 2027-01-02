@@ -33,7 +33,17 @@ function Read-MirrorRelease {
     } catch {
         # Gitee can serve a 500 on latest while the same repository's list works.
         # Only recover discovery. Never retry a bad signature against another tag.
-        $rows = Invoke-RestMethod -Uri ($url + '?per_page=20') -UseBasicParsing -MaximumRedirection 0 -Headers $headers -TimeoutSec 10
+        for ($attempt = 0; $attempt -lt 2; $attempt++) {
+            try {
+                $rows = Invoke-RestMethod -Uri ($url + '?per_page=20') -UseBasicParsing -MaximumRedirection 0 -Headers $headers -TimeoutSec 15
+                if ($rows -is [string]) { throw 'Invalid release list' }
+                break
+            } catch {
+                $status = [int]$_.Exception.Response.StatusCode
+                if ($attempt -gt 0 -or ($status -ge 400 -and $status -lt 500)) { throw }
+                Start-Sleep -Seconds 2
+            }
+        }
         $release = $null
         foreach ($row in $rows) {
             if ($row.prerelease -isnot [bool] -or $row.prerelease -or $row.draft -or $row.tag_name -cnotmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') { continue }

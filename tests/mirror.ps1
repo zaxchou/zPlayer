@@ -50,10 +50,13 @@ try {
             param($Uri,[switch]$UseBasicParsing,$MaximumRedirection,$Headers,$TimeoutSec)
             if ($Uri -ceq 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases/latest') { throw 'HTTP 500' }
             if ($Uri -cne 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases?per_page=20') { throw 'Unexpected fallback' }
+            if ($script:simulateTimeout) { $script:simulateTimeout = $false; throw 'Timeout' }
             return $list
         }
         $list = @(@{ tag_name='v1.5.11'; prerelease=$true }, @{tag_name='v1.5.8';draft=$true;prerelease=$false})
         Blocked { Read-MirrorRelease }
+        $script:simulateTimeout = $true
+        function Start-Sleep { param($Seconds) if ($Seconds -ne 2) { throw 'Bad retry delay' } }
         $list += $gitee
         $list += @{tag_name='v1.5.1';prerelease=$false}
         if ((Get-MirrorItem (Read-MirrorRelease) '1.5.1').Hash -cne $x64) { throw 'List fallback missed signed version' }

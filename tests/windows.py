@@ -47,7 +47,7 @@ def check(exe, directory):
         modes = [[], ['--zero-copy']]
         if index == 0:
             modes.extend([['--low-latency'], ['--speed', '2']])
-        if video.stem == 'avc-3840x2160':
+        if video.stem in ('avc-3840x2160', 'hevc-3840x2160'):
             modes.append(['--low-latency'])
         if '7680x4320' in video.stem:
             modes.append(['--lean-gpu', '--zero-copy'])
@@ -106,15 +106,22 @@ def measure(exe, video, flags, seek=False):
         # All five generated samples are 24 or 30 fps. This checks the actual
         # configured option even on runners without a hardware decoder.
         low = '--low-latency' in flags or '--lean-gpu' in flags
-        workers = 1 if low else 4 if '--speed' in flags else 2
+        # A shallow presentation queue must never re-enable the single-worker
+        # path that returned a later 8K HEVC frame on reverse seeks.
+        fast = '--speed' in flags
+        workers = 4 if fast else 2
         if f'hwdec_threads={workers} ' not in result.stdout:
             raise RuntimeError('Native decoder worker count mismatch')
-        trim = low and '1920x1080' not in video.stem and '--speed' not in flags
-        pool = '5' if '--lean-gpu' in flags or trim else 'auto'
+        lean = '--lean-gpu' in flags
+        pool = '5' if lean else 'auto'
+        if not fast and video.stem.startswith('hevc-'):
+            pool = '1' if lean else '2'
+        elif not fast and low:
+            pool = '4' if video.stem == 'avc-1920x1080' else '3'
         if f'extra_frames={pool} ' not in result.stdout:
             raise RuntimeError('Extra decoder pool was not configured')
-        if low and 'swapchain_depth=1 ' not in result.stdout:
-            raise RuntimeError('Low latency presentation queue was not configured')
+        if f'swapchain_depth={1 if low else 2} ' not in result.stdout:
+            raise RuntimeError('Unexpected presentation queue depth')
         elif f'zero_copy_requested={str("--zero-copy" in flags).lower()} ' not in result.stdout:
             raise RuntimeError('D3D11 mapper configuration mismatch')
         elif 'hwdec=no ' in result.stdout and 'surface=d3d11 ' in result.stdout:

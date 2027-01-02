@@ -8,7 +8,7 @@ import tempfile
 import time
 
 from hold import sender
-from seek import wait_for
+from seek import stamp, wait_for
 
 
 def run(player, clip, folder):
@@ -30,16 +30,27 @@ def run(player, clip, folder):
         wait_for(log, 'Set property: pause -> 1', proc)
         time.sleep(.5)
         offset = log.stat().st_size
+        sent = time.monotonic()
         tap('Right')
         time.sleep(.025)
+        elapsed_ms = 1000 * (time.monotonic() - sent)
         tap('Left')
         wait_for(log, 'zplayer-back', proc, offset)
         time.sleep(.8)
         recent = log.read_bytes()[offset:].decode(errors='replace')
         exact = recent.count('Set property: time-pos=')
         previews = recent.count('absolute+keyframes')
-        print(player.name, 'paired taps, exact', exact, 'preview', previews, flush=True)
+        # Distinguish a late sender or stalled decoder from an early submission.
+        # No timing-based skips: both an exact seek and a preview still fail.
+        events = [line for line in recent.splitlines() if re.search(
+            r'zplayer-(forward|back)|Set property: time-pos=|absolute[+]keyframes|hr-seek, skipping to|playback restart complete', line)]
+        times = [next((stamp(line) for line in events if name in line and line.startswith('[')), None)
+                 for name in ('zplayer-forward', 'zplayer-back')]
+        received = 'unknown' if None in times else round(1000 * (times[1] - times[0]), 1)
+        print(player.name, 'paired taps, exact', exact, 'preview', previews,
+              'sent_ms', round(elapsed_ms, 1), 'received_ms', received, flush=True)
         if 'zplayer-forward' not in recent or exact or previews or 'hr-seek, skipping to' in recent:
+            print(*events[:24], sep='\n', flush=True)
             raise RuntimeError('Expected two taps to cancel before submission')
         # A subsequent unpaired tap must still reach a distinct frame.
         offset = log.stat().st_size

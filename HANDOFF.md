@@ -35,7 +35,7 @@ git archive "$H" HANDOFF.md review/dev40 | tar -x -C "$T"
 D="$T/review/dev40"
 (cd "$T" && sha256sum --quiet -c review/dev40/SHA256SUMS)
 git log --all --oneline --grep='Dev37' -i -n 12
-git rev-parse --verify 'aa3ab01^{commit}' || echo "请查找原云端 Dev37 或 GPU Kit 源码包" || echo "请查找原云端 Dev37 或 GPU Kit 源码包"
+git rev-parse --verify 'aa3ab01^{commit}' || echo "请查找原云端 Dev37 或 GPU Kit 源码包"
 ```
 
 优先找回原云端 Dev37。也可从原有 `zPlayer-Dev37-GPU-Kit.zip` 内的 `Dev37/zPlayer/source.zip` 还原到独立空目录，该源码包 SHA-256 为 `4df80e944693d9b2f0ace111beb49c0984315c22f6a6778c7b25fe11da59bf3e`。如从源码包恢复，先在空目录初始化 Git 并提交该基线，再从该提交执行下列步骤。原仓库若有更新工作，先在独立 worktree 复核，再把经过审查的改动移植到真实开发分支。若基线缺失，先做补丁及证据审查并说明缺口，不要凭空补齐 Dev37，或把公开 main 当作该基线。

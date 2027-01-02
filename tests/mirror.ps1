@@ -90,6 +90,18 @@ try {
     if ($checks -or $primaryChecks -ne 2) { throw 'GitHub selection leaked to mirror' }
     $mirrorModulus = ''
     Blocked { Get-VerifiedUpdate '1.5.1' $cache }
+    $env:ZP_CURRENT = '1.5.1'
+    $env:ZP_MODE = 'fetch'
+    $env:ZP_PROGRESS = '1'
+    $env:ZP_SOURCE = 'gitee'
+    $env:LOCALAPPDATA = $work
+    $stdout = [Console]::Out
+    $lines = [IO.StringWriter]::new()
+    try {
+        [Console]::SetOut($lines)
+        Invoke-ZPlayerUpdate
+    } finally { [Console]::SetOut($stdout) }
+    if ($lines.ToString().Trim() -cne 'M') { throw 'Missing mirror failure indication' }
     $offline = $false
     $fault = 'timeout'
     $gitee.tag_name = 'v1.5.1'

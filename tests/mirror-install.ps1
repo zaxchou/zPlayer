@@ -1,6 +1,6 @@
 # Run in a fresh Windows PowerShell 5.1 process. No repository writes or real keys.
 # Only the signed metadata fixture is supplied by the test in live mode.
-param([switch]$Live, [switch]$SourceHelper)
+param([switch]$Live, [switch]$SourceHelper, [switch]$GiteeOnly)
 $ErrorActionPreference = 'Stop'
 $env:ZP_ARCH = 'x64'
 $env:ZP_PREVIEW = '0'
@@ -39,13 +39,23 @@ try {
     }
     if (!$deny.IsBypassed([uri]'https://gitee.com/')) { throw 'Proxy blocked Gitee' }
     [Net.WebRequest]::DefaultWebProxy = $deny
-    $mirrorModulus = [Convert]::ToBase64String($pair.ExportParameters($false).Modulus)
     if ($Live) {
         $env:ZP_CURRENT = '1.5.1'
         $version = '1.5.2'
         $hash = 'd2647d0c72021a8dae3d7c39dba01122d49ef5b38d3cc6a89ad34631a2f10202'
         $armHash = 'fb65eff0d3c9728e0c86e7ba444fd0c544a38f20c7baef7596de8e80c747df6a'
-        $env:ZP_SOURCE = 'auto'
+        $env:ZP_SOURCE = if ($GiteeOnly) { 'gitee' } else { 'auto' }
+        # Exercise the unmodified latest endpoint with the actual embedded trust
+        # policy first. Only a recognized validation failure is a valid negative.
+        $raw = $null
+        try {
+            $raw = Read-MirrorRelease
+            $null = Get-MirrorItem $raw '0.0.0'
+            Write-Host "Production latest signature verified: $($raw.tag_name)"
+        } catch {
+            if ($_.Exception.Message -notin @('Expected a public stable mirror','No trusted mirror release','Expected one signed update record')) { throw }
+            Write-Host "Production latest rejected before download: $($_.Exception.Message)"
+        }
         for ($attempt=1; $attempt -le 3; $attempt++) {
             try {
                 $liveRelease = Microsoft.PowerShell.Utility\Invoke-RestMethod -UseBasicParsing -Uri 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases/tags/v1.5.2' -Headers @{'User-Agent'='zPlayer-Updater'} -TimeoutSec 30
@@ -72,6 +82,7 @@ try {
             [IO.File]::Copy($zipPath, $destination)
         }
     }
+    $mirrorModulus = [Convert]::ToBase64String($pair.ExportParameters($false).Modulus)
     $message = "zPlayer-windows-v1 v$version $hash $armHash"
     $sig = [Convert]::ToBase64String($pair.SignData([Text.Encoding]::ASCII.GetBytes($message),
         [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1))
@@ -98,7 +109,7 @@ try {
         Invoke-ZPlayerUpdate
     } finally { [Console]::SetOut($stdout) }
     $receipt = ($lines.ToString().Trim() -split '\n')[-1].Trim()
-    if ($blocked -ne [int]($Live.IsPresent) -or $lookups -ne 1 -or $receipt -cne "$version $hash") { throw "Unexpected update route or receipt: $receipt" }
+    if ($blocked -ne [int]($env:ZP_SOURCE -eq 'auto') -or $lookups -ne 1 -or $receipt -cne "$version $hash") { throw "Unexpected update route or receipt: $receipt" }
     $env:ZP_MODE = 'install'
     $env:ZP_VERSION = $version
     $env:ZP_HASH = $hash

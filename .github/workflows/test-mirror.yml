@@ -39,4 +39,6 @@ jobs:
       - name: Test anonymous Gitee package with GitHub blocked
         if: inputs.live_mirror
         shell: powershell
-        run: ./tests/mirror-install.ps1 -Live -SourceHelper
+        run: |
+          ./tests/mirror-install.ps1 -Live -SourceHelper
+          ./tests/mirror-install.ps1 -Live -SourceHelper -GiteeOnly

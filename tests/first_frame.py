@@ -30,11 +30,15 @@ destroy = bind(lib.XDestroyImage, None, ptr)
 
 
 def sees_video():
-    # This point lies inside the first red band of the testsrc2 pattern.
-    image = get_image(display, root, 230, 200, 1, 1, 0xffffffff, 2)
-    color = pixel(image, 0, 0)
-    destroy(image)
-    return color >> 16 > 160 and color & 255 < 65
+    # Probe the same red band at the old and the adaptive window size.
+    # Exclude desktop pixels and do not use the presence of a window as a frame.
+    for x in (230, 355):
+        image = get_image(display, root, x, 200, 1, 1, 0xffffffff, 2)
+        color = pixel(image, 0, 0)
+        destroy(image)
+        if color >> 16 > 160 and color & 255 < 65:
+            return True
+    return False
 
 
 def measure(file, binary):

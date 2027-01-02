@@ -1,12 +1,17 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod capture;
 mod folder;
+mod gesture;
 mod i18n;
 mod mpv;
+mod online;
 mod platform;
 mod playback;
 mod playlist;
 mod seek;
 mod settings;
+mod shortcuts;
+mod tracks;
 mod ui;
 #[cfg(windows)]
 mod update;
@@ -26,6 +31,8 @@ struct Options {
     speed: Option<f64>,
     software: bool,
     new_window: bool,
+    #[cfg(windows)]
+    quick_reopen: bool,
     #[cfg(any(windows, test))]
     quality: bool,
     adapter: Option<String>,
@@ -41,6 +48,24 @@ struct Options {
 }
 
 impl Options {
+    #[cfg(windows)]
+    fn reusable(&self) -> bool {
+        !(self.new_window
+            || !self.rest.is_empty()
+            || self.quality
+            || self.adapter.is_some()
+            || self.measure
+            || self.probe
+            || self.software
+            || self.auto_hwdec
+            || self.zero_copy.is_some()
+            || self.low_latency
+            || self.speed.is_some()
+            || self.sub_codepage.is_some()
+            || self.fuzzy_subs
+            || self.sub.is_some())
+    }
+
     // Resolve once before creating the device. All subsequent tracks must use
     // the same policy as the renderer, including the software path under Wine.
     #[cfg(any(windows, test))]
@@ -102,6 +127,8 @@ impl Options {
                     );
                 }
                 "--new-window" => o.new_window = true,
+                #[cfg(windows)]
+                "--quick-reopen" => o.quick_reopen = true,
                 "--software" => o.software = true,
                 "--zero-copy" | "--no-zero-copy" => {
                     let enabled = arg == "--zero-copy";
@@ -166,6 +193,15 @@ impl Options {
                 _ => return Err(format!("无法识别的参数 {arg}")),
             }
         }
+        #[cfg(windows)]
+        if o.quick_reopen
+            && (!o.reusable()
+                || o.file.as_deref().is_none_or(|f| {
+                    f.is_empty() || f.contains("://") || f.starts_with(r"\\") || f.starts_with("//")
+                }))
+        {
+            return Err("--quick-reopen 仅支持单窗口默认播放".into());
+        }
         if o.software && o.auto_hwdec {
             return Err("--software 和 --auto-hwdec 不能同时使用".into());
         }
@@ -210,7 +246,13 @@ impl Startup {
     }
 }
 
-fn setup(o: &Options, start: Instant, trace: &mut Startup, _direct: bool) -> Result<Mpv, String> {
+fn setup(
+    geometry: Option<window::Bounds>,
+    o: &Options,
+    start: Instant,
+    trace: &mut Startup,
+    _direct: bool,
+) -> Result<Mpv, String> {
     let lib = mpv::library()?;
     if o.probe {
         trace.library = start.elapsed();
@@ -226,6 +268,10 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup, _direct: bool) -> Res
     for (k, v) in [
         (c"config", c"no"),
         (c"load-scripts", c"no"),
+        // Dense key down/up pairs can queue behind a single UHD decode.
+        // Bound input backlog without dropping a short reversal burst.
+        (c"input-key-fifo-size", c"64"),
+        (c"input-doubleclick-time", c"260"),
         (c"input-default-bindings", c"no"),
         (c"input-vo-keyboard", c"yes"),
         (c"idle", c"yes"),
@@ -235,7 +281,11 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup, _direct: bool) -> Res
             if o.file.is_some() { c"no" } else { c"yes" },
         ),
         (c"title", c"${?filename:${filename}  ·  }zPlayer"),
-        (c"autofit", c"85%x85%"),
+        // The native frame is freely resizable. Letterbox the video inside it.
+        (c"keepaspect-window", c"no"),
+        (c"keepaspect", c"yes"),
+        (c"autofit", window::initial_fit(o.file.is_none())),
+        (c"screenshot-png-compression", c"1"),
         (c"cache", c"auto"),
         (c"hr-seek", c"absolute"),
         (c"audio-pitch-correction", c"yes"),
@@ -249,6 +299,11 @@ fn setup(o: &Options, start: Instant, trace: &mut Startup, _direct: bool) -> Res
         (c"osd-margin-y", c"26"),
     ] {
         m.option(k, v)?
+    }
+    if let Some(b) = geometry {
+        m.option_text(c"geometry", &b.size())?;
+    } else if o.file.is_none() {
+        m.option_text(c"geometry", &window::default_home_size())?;
     }
     // Let mpv find language-qualified siblings in a single directory walk.
     // No recursive search and no second file scan by the UI.
@@ -340,6 +395,25 @@ fn toast(m: &Mpv, s: &str) {
     let _ = m.cmd(&["show-text", s, "1450"]);
 }
 impl Ui {
+    fn auto_folder(&mut self, m: &Mpv) {
+        if self.siblings.is_none() && m.read_number(c"playlist-count") == 1. {
+            self.siblings = folder::Pending::start(m.get(c"path"));
+            self.auto_scan = self.siblings.is_some();
+        }
+    }
+    fn notice(&self, m: &Mpv, text: &str) {
+        if self.prefs.feedback != 0 {
+            let _ = m.cmd(&[
+                "show-text",
+                text,
+                if self.prefs.feedback == 1 {
+                    "780"
+                } else {
+                    "1200"
+                },
+            ]);
+        }
+    }
     fn leave_mini(&mut self, m: &Mpv) -> Result<(), String> {
         if let Some(saved) = &self.mini {
             saved.restore(m)?;
@@ -375,6 +449,13 @@ impl Ui {
             self.close_about();
         }
         match action {
+            Action::PickSubtitle(index) if menu == Menu::Online => {
+                self.menu = Menu::Online;
+                if let Some(session) = &mut self.online {
+                    session.pick(index, m.read_number(c"duration"));
+                }
+            }
+            Action::PickSubtitle(_) => (),
             Action::Language(lang) => {
                 self.language_focus = None;
                 self.setting_focus = Some("language");
@@ -392,7 +473,7 @@ impl Ui {
             }
             Action::Speed(speed) => {
                 m.cmd(&["set", "speed", &speed.to_string()])?;
-                toast(m, &format!("{speed}×"));
+                self.notice(m, &format!("{speed}×"));
             }
             Action::Track(prop, id) => {
                 if prop == "sid" && id == 0 {
@@ -407,6 +488,9 @@ impl Ui {
                     if prop == "sid" {
                         m.cmd(&["set", "sub-visibility", "yes"])?;
                     }
+                }
+                if self.prefs.behavior.tracks {
+                    tracks::store(m, prop == "sid", id);
                 }
             }
             Action::Seek(percent) => {
@@ -479,6 +563,7 @@ impl Ui {
                     if m.read_number(c"playlist-count") != 1. {
                         toast(m, self.prefs.lang.tr("请先单独打开一个文件"));
                     } else {
+                        self.auto_scan = false;
                         self.siblings = folder::Pending::start(m.get(c"path"));
                         if self.siblings.is_none() {
                             toast(m, self.prefs.lang.tr("无法读取文件夹"));
@@ -640,7 +725,33 @@ impl Ui {
                         _ => "s5",
                     });
                 }
+                "more-settings" | "behavior-settings" if self.settings => self.navigate(key),
+                "extra-back" | "escape" if self.picking.is_some() && self.binding_editor() => {
+                    self.navigate("extra-back")
+                }
+                "extra-back" | "escape" if self.settings && !self.extra.is_empty() => {
+                    self.navigate("extra-back")
+                }
+                k if self.binding_editor() && self.pick_input(m, k) => (),
+                k if (self.settings || self.binding_editor()) && self.extra_action(k) => {
+                    if k == "max-volume" {
+                        let cap = self.prefs.max_volume;
+                        m.cmd(&["set", "volume-max", &cap.to_string()])?;
+                        if m.controls.volume > cap as f64 {
+                            m.cmd(&["set", "volume", &cap.to_string()])?;
+                        }
+                    }
+                    if k == "folder_auto" && self.prefs.behavior.folder && !self.idle {
+                        self.auto_folder(m);
+                    }
+                    if k == "window-mode" {
+                        window::policy(m, self.prefs.window_mode);
+                    }
+                    self.save(m);
+                }
                 "settings" => {
+                    self.extra = "";
+                    self.picking = None;
                     #[cfg(windows)]
                     {
                         self.gpu_settings = false;
@@ -649,15 +760,19 @@ impl Ui {
                     self.help = false;
                     self.visible = false;
                 }
-                "keys-basic" | "keys-more" | "keys-app" if self.help => {
-                    self.key_page = match key {
+                "keys-basic" | "keys-more" | "keys-app" | "key-settings" | "mouse-settings"
+                    if self.help =>
+                {
+                    self.shortcut_tab(match key {
                         "keys-basic" => 0,
                         "keys-more" => 1,
-                        _ => 2,
-                    }
+                        "keys-app" => 2,
+                        "key-settings" => 3,
+                        _ => 4,
+                    });
                 }
                 "help" => {
-                    self.key_page = 0;
+                    self.shortcut_tab(0);
                     self.help = !self.help;
                     self.settings = false;
                     self.visible = false;
@@ -680,15 +795,21 @@ impl Ui {
                         );
                     }
                 }
+                "view-mode" if self.idle => {
+                    self.prefs.full_view = !self.prefs.full_view;
+                    self.save(m);
+                }
                 "language" => {
                     self.language_focus = Some(self.language_index());
                     self.setting_focus = None;
                 }
-                "text-small" | "text-normal" | "text-large" | "compact" | "comfortable"
-                | "light" | "dark" | "s3" | "s5" | "s10" | "s30" | "repeat" | "resume"
-                | "remember-volume" => {
+                "text-small" | "text-90" | "text-normal" | "text-115" | "text-large"
+                | "compact" | "comfortable" | "light" | "dark" | "s3" | "s5" | "s10" | "s30"
+                | "repeat" | "resume" | "remember-volume" => {
                     match key {
                         "text-small" => self.prefs.font_size = settings::FontSize::Small,
+                        "text-90" => self.prefs.font_size = settings::FontSize::Smaller,
+                        "text-115" => self.prefs.font_size = settings::FontSize::Bigger,
                         "text-normal" => self.prefs.font_size = settings::FontSize::Normal,
                         "text-large" => self.prefs.font_size = settings::FontSize::Large,
                         "compact" | "comfortable" => self.prefs.compact = key == "compact",
@@ -697,7 +818,12 @@ impl Ui {
                             #[cfg(windows)]
                             platform::instance::title_theme(self.prefs.light);
                         }
-                        "resume" => self.prefs.resume = !self.prefs.resume,
+                        "resume" => {
+                            self.prefs.resume = !self.prefs.resume;
+                            if let Some(s) = &mut self.online {
+                                s.remember_groups = self.prefs.resume;
+                            }
+                        }
                         "repeat" => {
                             let repeat = !self.prefs.repeat;
                             if repeat && self.list.looping {
@@ -710,14 +836,21 @@ impl Ui {
                         "remember-volume" => {
                             self.prefs.remember_volume = !self.prefs.remember_volume;
                             self.prefs.volume = if self.prefs.remember_volume {
-                                m.controls.volume.round().clamp(0., 100.) as u8
+                                m.controls
+                                    .volume
+                                    .round()
+                                    .clamp(0., self.prefs.max_volume as f64)
+                                    as u8
                             } else {
                                 100
                             };
                         }
                         _ => self.prefs.jump = key[1..].parse().unwrap_or(5),
                     }
-                    if matches!(key, "text-small" | "text-normal" | "text-large") {
+                    if matches!(
+                        key,
+                        "text-small" | "text-90" | "text-normal" | "text-115" | "text-large"
+                    ) {
                         self.sync_osd_text(m);
                     }
                     self.save(m);
@@ -777,6 +910,7 @@ impl Ui {
                     self.info = false;
                     self.visible = false;
                     self.idle = true;
+                    window::return_home(m);
                 }
                 "play" => {
                     if m.yes(c"eof-reached") {
@@ -784,6 +918,128 @@ impl Ui {
                         m.cmd(&["set", "pause", "no"])?;
                     } else {
                         m.cmd(&["cycle", "pause"])?
+                    }
+                    if self.prefs.feedback == 2 {
+                        self.notice(
+                            m,
+                            self.prefs.lang.tr(if m.yes(c"pause") {
+                                "已暂停"
+                            } else {
+                                "正在播放"
+                            }),
+                        );
+                    }
+                }
+                "online" | "online-retry" | "online-title"
+                    if !self.idle
+                        && !self.page_open()
+                        && (key == "online" || menu == Menu::Online) =>
+                {
+                    self.visible = true;
+                    self.menu = Menu::Online;
+                    let session = self.online.get_or_insert_with(Default::default);
+                    session.remember_groups = self.prefs.resume;
+                    if key == "online" && !session.rows.is_empty() && !session.busy() {
+                        session.message = None;
+                        session.more = false;
+                    } else {
+                        let source = if key == "online-title" && !session.query.is_empty() {
+                            online::SearchMode::Title
+                        } else {
+                            online::SearchMode::Fingerprint
+                        };
+                        session.search(
+                            m.get(c"path"),
+                            source,
+                            self.prefs.lang.code(),
+                            &m.display_tag(c"metadata/by-key/title"),
+                            &m.display_tag(c"metadata/by-key/date"),
+                        );
+                    }
+                }
+                "online-more" if menu == Menu::Online && self.misses.offer_more() => {
+                    self.menu = Menu::Online;
+                    if let Some(session) = &mut self.online
+                        && !session.busy()
+                    {
+                        session.more = true;
+                    }
+                }
+                "online-web" | "online-other" if menu == Menu::Online => {
+                    self.menu = Menu::Online;
+                    if let Some(session) = &self.online
+                        && !session.busy()
+                        && (key == "online-web" || session.more)
+                        && let Some(url) = session.web_search(key == "online-other")
+                        && !platform::open_page(&url)
+                    {
+                        toast(m, self.prefs.lang.tr("无法打开浏览器"));
+                    }
+                }
+                "escape" | "online-back" if menu == Menu::Online => {
+                    self.visible = true;
+                    self.menu = Menu::Subs;
+                    if let Some(session) = &mut self.online {
+                        if session.more || session.message.is_some() && !session.rows.is_empty() {
+                            session.dismiss();
+                            self.menu = Menu::Online;
+                        } else if session.busy() {
+                            session.back();
+                        }
+                    }
+                }
+                "online-next" | "online-prev" if menu == Menu::Online => {
+                    self.menu = Menu::Online;
+                    if let Some(session) = &mut self.online {
+                        session.page = if key == "online-next" {
+                            session.page + 1
+                        } else {
+                            session.page.saturating_sub(1)
+                        };
+                    }
+                }
+                "context" if !self.idle && !self.page_open() => {
+                    self.pointer(m);
+                    self.anchor = self.mouse;
+                    self.menu = Menu::Context;
+                    self.visible = true;
+                }
+                "capture-menu" => self.menu = Menu::Capture,
+                "capture-format" => {
+                    self.prefs.jpeg = !self.prefs.jpeg;
+                    self.save(m);
+                    self.menu = Menu::Capture;
+                }
+                "capture-choose" => {
+                    if let Some(dir) = capture::choose() {
+                        self.prefs.screenshot_dir = Some(dir);
+                        self.save(m);
+                    }
+                }
+                "capture-folder" => {
+                    if capture::folder(&self.prefs)
+                        .and_then(|p| {
+                            std::fs::create_dir_all(&p)?;
+                            ui::skin::reveal(p)
+                        })
+                        .is_err()
+                    {
+                        toast(m, self.prefs.lang.tr("无法读取文件夹"));
+                    }
+                }
+                "snapshot" | "snapshot-sub" | "copy-frame" => {
+                    if self.capture.is_some() || self.copying.is_some() {
+                        toast(m, self.prefs.lang.tr("正在截图"))
+                    } else {
+                        match capture::start(
+                            m,
+                            key == "snapshot-sub",
+                            key == "copy-frame",
+                            &self.prefs,
+                        ) {
+                            Ok(job) => self.capture = Some(job),
+                            Err(_) => toast(m, self.prefs.lang.tr("截图失败")),
+                        }
                     }
                 }
                 "default-speed" => self.menu = Menu::DefaultSpeed,
@@ -812,15 +1068,23 @@ impl Ui {
                     self.action(m, Action::Speed(speed))?;
                 }
                 "time-mode" => self.remaining = !self.remaining,
-                "mute" => m.cmd(&["cycle", "mute"])?,
+                "mute" => {
+                    m.cmd(&["cycle", "mute"])?;
+                    self.volume_notice(m);
+                }
                 "louder" | "quieter" => {
-                    m.cmd(&["set", "mute", "no"])?;
-                    m.cmd(&["add", "volume", if key == "louder" { "5" } else { "-5" }])?;
+                    self.change_volume(m, if key == "louder" { 5 } else { -5 })?;
                 }
                 "back" | "forward" => {
                     let step = i32::from(self.prefs.jump);
                     self.seeks
                         .step(m, if key == "forward" { step } else { -step })?;
+                    if self.prefs.feedback == 2
+                        && let Some(t) =
+                            self.seeks.exit_target(Instant::now(), || m.yes(c"seeking"))
+                    {
+                        self.notice(m, &ui::clock(t));
+                    }
                 }
                 "restart" if m.yes(c"seekable") => self.action(m, Action::Seek(0.))?,
                 "frame-prev" | "frame-next" if m.read_number(c"width") > 0. => {
@@ -885,6 +1149,17 @@ impl Ui {
                         }
                     }
                     sync_second(m)?;
+                    if self.prefs.behavior.tracks {
+                        tracks::store(
+                            m,
+                            true,
+                            if m.yes(c"sub-visibility") {
+                                m.selected_track_id(true)
+                            } else {
+                                0
+                            },
+                        );
+                    }
                 }
                 "nextsub" | "nextaudio" | "prevsub" | "prevaudio" => {
                     let sub = key.ends_with("sub");
@@ -903,12 +1178,15 @@ impl Ui {
                     }
                     m.cmd(&["cycle", prop, direction])?;
                     let id = m.selected_track_id(sub);
+                    if self.prefs.behavior.tracks {
+                        tracks::store(m, sub, id.max(0));
+                    }
                     if id > 0 {
                         if sub {
                             m.cmd(&["set", "sub-visibility", "yes"])?;
                         }
                         let name = m.selected_label(kind, id).unwrap_or_default();
-                        toast(
+                        self.notice(
                             m,
                             &format!("{}  {id}  {}", self.prefs.lang.tr(title), ui::plain(&name)),
                         );
@@ -922,7 +1200,7 @@ impl Ui {
                     }
                 }
                 "second-earlier" | "second-later" => {
-                    if m.get(c"secondary-sub-delay").is_empty() {
+                    if m.text_is(c"secondary-sub-delay", b"") {
                         toast(m, self.prefs.lang.tr("独立偏移需要 mpv 0.38+"));
                     } else if m.read_number(c"secondary-sid") > 0. {
                         let step = if key == "second-later" { 1. } else { -1. };
@@ -942,6 +1220,7 @@ impl Ui {
                     }
                 }
                 "earlier" | "later" => {
+                    self.audio_sync = None;
                     let delay =
                         m.read_number(c"sub-delay") + if key == "later" { 0.1 } else { -0.1 };
                     let delay = (delay * 10.).round() as i32;
@@ -961,10 +1240,11 @@ impl Ui {
                     );
                 }
                 "sub-reset" => {
+                    self.audio_sync = None;
                     m.cmd(&["set", "file-local-options/sub-delay", "0"])?;
                     m.cmd(&["set", "file-local-options/sub-scale", "1"])?;
                     set_box(m, false)?;
-                    if !m.get(c"secondary-sub-delay").is_empty() {
+                    if !m.text_is(c"secondary-sub-delay", b"") {
                         m.cmd(&["set", "file-local-options/secondary-sub-delay", "0"])?;
                     }
                     toast(m, self.prefs.lang.tr("重置字幕"));
@@ -973,6 +1253,32 @@ impl Ui {
                 _ => (),
             },
         }
+        Ok(())
+    }
+    fn mouse_action(&mut self, m: &Mpv, index: usize) -> Result<(), String> {
+        let key = self.prefs.mouse.action(index);
+        if key == "none" {
+            return Ok(());
+        }
+        if matches!(key, "speed" | "context" | "subs") {
+            self.visible = true;
+        }
+        self.action(m, Action::Key(key))
+    }
+    fn volume_notice(&self, m: &Mpv) {
+        if self.prefs.feedback == 0 {
+            return;
+        }
+        if m.yes(c"mute") {
+            self.notice(m, self.prefs.lang.tr("静音"))
+        } else {
+            self.notice(m, &format!("{:.0}%", m.read_number(c"volume")))
+        }
+    }
+    fn change_volume(&self, m: &Mpv, delta: i32) -> Result<(), String> {
+        m.cmd(&["set", "mute", "no"])?;
+        m.cmd(&["add", "volume", &delta.to_string()])?;
+        self.volume_notice(m);
         Ok(())
     }
     fn show_toolbar_for(&self, key: &str) -> bool {
@@ -988,7 +1294,31 @@ impl Ui {
     }
 
     fn input(&mut self, m: &Mpv, key: &str) -> Result<(), String> {
+        if let Some(letter) = key.strip_prefix("quick-") {
+            if self.help && self.extra == "keys" {
+                if let Some(i) = self.picking {
+                    if self.prefs.shortcuts.assign(i, letter) {
+                        self.navigate("extra-back");
+                        self.save(m);
+                    } else {
+                        toast(m, self.prefs.lang.tr("快捷键已占用"));
+                    }
+                }
+            } else if !self.page_open()
+                && !self.confirming()
+                && let Some(command) = self.prefs.shortcuts.lookup(letter)
+            {
+                return self.input(m, command);
+            }
+            return Ok(());
+        }
         self.hint_input(key);
+        if matches!(key, "click" | "leave" | "cancel-button" | "double") {
+            let consumed = self.gesture.end(m)?;
+            if key == "click" && consumed {
+                return Ok(());
+            }
+        }
         #[cfg(windows)]
         if self.confirming() {
             return self.prompt_input(m, key);
@@ -1004,15 +1334,27 @@ impl Ui {
         if self.settings && self.language_focus.is_some() {
             return self.language_input(m, key);
         }
+        if self.scroll_input(m, key) {
+            return Ok(());
+        }
         if matches!(key, "tab" | "prev-tab") {
             if self.help {
-                self.key_page = (self.key_page + if key == "tab" { 1 } else { 2 }) % 3;
+                let reverse = key == "prev-tab";
+                let order = self.extra_order();
+                let edge = if reverse { order.first() } else { order.last() };
+                if self.binding_editor()
+                    && (self.picking.is_some() || self.setting_focus != edge.copied())
+                {
+                    self.tab_setting(reverse);
+                } else {
+                    self.shortcut_tab((self.key_page + if reverse { 4 } else { 1 }) % 5);
+                }
             } else if self.settings {
                 self.tab_setting(key == "prev-tab");
             }
             return Ok(());
         }
-        if self.settings
+        if (self.settings || self.binding_editor())
             && matches!(key, "enter" | "space")
             && let Some(action) = self.setting_focus
         {
@@ -1029,6 +1371,14 @@ impl Ui {
             "enter" => "full",
             _ => key,
         };
+        if self.volume_drag {
+            if matches!(key, "move" | "click") {
+                self.pointer(m);
+                self.volume_drag = key == "move";
+                return self.set_slider(m);
+            }
+            self.volume_drag = false;
+        }
         if self.dragging {
             match key {
                 "move" => {
@@ -1037,14 +1387,25 @@ impl Ui {
                     if let Some(percent) = self.drag_preview(now) {
                         let _ = self.seeks.drag(m, percent);
                     }
+                    // Even a motion suppressed by the preview throttle changes
+                    // the final subpixel target.
+                    self.seeks.schedule_scrub(
+                        now,
+                        m.controls.paused && !m.controls.ended,
+                        self.seek_percent(),
+                    );
                     return Ok(());
                 }
                 "click" => {
                     self.pointer(m);
                     self.dragging = false;
+                    self.seeks.cancel_scrub();
                     return self.action(m, Action::Seek(self.seek_percent()));
                 }
-                "leave" => return Ok(()),
+                "leave" => {
+                    self.seeks.cancel_scrub();
+                    return Ok(());
+                }
                 _ => self.dragging = false,
             }
         }
@@ -1060,8 +1421,30 @@ impl Ui {
         }
         self.visible = self.show_toolbar_for(key);
         match key {
-            "wheel-up" => self.action(m, Action::Key("louder"))?,
-            "wheel-down" => self.action(m, Action::Key("quieter"))?,
+            "wheel-up" | "wheel-down" if !self.page_open() => {
+                let up = key == "wheel-up";
+                match self.prefs.mouse.0[7] {
+                    0 => {
+                        self.change_volume(m, if up { 1 } else { -1 } * self.prefs.mouse.step())?
+                    }
+                    1 => self.action(m, Action::Key(if up { "forward" } else { "back" }))?,
+                    2 => self.action(m, Action::Key(if up { "faster" } else { "slower" }))?,
+                    _ => (),
+                }
+            }
+            "middle-button" | "right-button" | "side-back" | "side-forward"
+                if !self.page_open() && !self.idle =>
+            {
+                self.mouse_action(
+                    m,
+                    match key {
+                        "middle-button" => 3,
+                        "right-button" => 4,
+                        "side-back" => 5,
+                        _ => 6,
+                    },
+                )?;
+            }
             "press" => {
                 self.dragged_window = false;
                 #[cfg(windows)]
@@ -1069,6 +1452,10 @@ impl Ui {
                     self.pressed_before_ready = !self.updater.ready();
                 }
                 self.pointer(m);
+                if self.hit() == Some(Action::Key("volume-slider")) {
+                    self.volume_drag = true;
+                    return self.set_slider(m);
+                }
                 if self.title_drag() && !m.yes(c"fullscreen") {
                     // Supported by the packaged Windows backend. A legacy
                     // backend can decline without breaking ordinary clicks.
@@ -1076,6 +1463,13 @@ impl Ui {
                         self.dragged_window = true;
                         return Ok(());
                     }
+                }
+                if self.hit().is_none()
+                    && !self.idle
+                    && !self.page_open()
+                    && self.menu == Menu::Closed
+                {
+                    self.gesture.down(self.prefs.mouse.0[2]);
                 }
                 if matches!(self.hit(), Some(Action::Seek(_))) && m.controls.duration > 0. {
                     self.dragging = true;
@@ -1101,8 +1495,14 @@ impl Ui {
                     return Ok(());
                 }
                 if key == "double" {
-                    if hit.is_none() {
-                        self.action(m, Action::Key("full"))?
+                    if hit.is_none()
+                        && !self.page_open()
+                        && self.menu == Menu::Closed
+                        && !self.idle
+                        && self.prefs.mouse.action(1) != "none"
+                    {
+                        self.gesture.double();
+                        self.mouse_action(m, 1)?
                     }
                 } else if let Some(action) = hit {
                     self.action(m, action)?
@@ -1116,7 +1516,11 @@ impl Ui {
                 } else if self.menu != Menu::Closed {
                     self.menu = Menu::Closed
                 } else if !self.idle {
-                    self.action(m, Action::Key("play"))?
+                    if self.prefs.mouse.action(1) == "none" {
+                        self.mouse_action(m, 0)?
+                    } else {
+                        self.gesture.single();
+                    }
                 }
             }
             _ => self.action(m, Action::Key(key))?,
@@ -1149,7 +1553,7 @@ fn sync_second(m: &Mpv) -> Result<(), String> {
 
 fn set_box(m: &Mpv, on: bool) -> Result<(), String> {
     // Older libmpv infers the box from the background alpha.
-    if !m.get(c"sub-border-style").is_empty() {
+    if !m.text_is(c"sub-border-style", b"") {
         m.cmd(&[
             "set",
             "file-local-options/sub-border-style",
@@ -1178,11 +1582,26 @@ fn subtitle_scale(value: f64, larger: bool) -> f64 {
 
 fn add_sub(m: &Mpv, path: &str) -> Result<(), String> {
     m.cmd(&["sub-add", path, "select"])?;
+    show_sub(m)
+}
+
+fn show_sub(m: &Mpv) -> Result<(), String> {
     clear_second(m)?;
     m.cmd(&["set", "sub-visibility", "yes"])
 }
 
+fn remember_window(m: &Mpv, ui: &Ui) {
+    if (ui.idle || ui.prefs.window_mode == 2)
+        && ui.mini.is_none()
+        && !m.controls.minimized
+        && !m.yes(c"fullscreen")
+        && !m.yes(c"window-maximized")
+    {
+        window::save(m, ui.idle);
+    }
+}
 fn save_session(m: &Mpv, ui: &Ui) {
+    remember_window(m, ui);
     let prefs = &ui.prefs;
     if !prefs.clear_playlist && playlist::save_session(m, ui.list.pending).is_err() {
         platform::error(prefs.lang.tr("无法保存播放列表"));
@@ -1191,11 +1610,9 @@ fn save_session(m: &Mpv, ui: &Ui) {
 
 fn remember(m: &Mpv, ui: &mut Ui, current_video: &mut Option<u64>, loaded: bool) {
     let prefs = &mut ui.prefs;
-    if loaded && prefs.resume && current_video.is_none() {
-        *current_video = settings::video_id(&m.get(c"path"));
-    }
-    if let Some(file) = current_video.take().filter(|_| loaded && prefs.resume) {
-        let pos = if let Some(target) = ui.seeks.exit_target(Instant::now()) {
+    let file = current_video.take();
+    if loaded && prefs.resume {
+        let pos = if let Some(target) = ui.seeks.exit_target(Instant::now(), || m.yes(c"seeking")) {
             target
         } else if m.yes(c"eof-reached") {
             0.
@@ -1204,11 +1621,14 @@ fn remember(m: &Mpv, ui: &mut Ui, current_video: &mut Option<u64>, loaded: bool)
         };
         let duration = m.read_number(c"duration");
         if duration > 0. {
-            let _ = settings::remember(file, pos, duration);
+            let _ = settings::remember(file, || settings::video_id(&m.get(c"path")), pos, duration);
         }
     }
     if prefs.remember_volume {
-        let volume = m.read_number(c"volume").round().clamp(0., 100.) as u8;
+        let volume = m
+            .read_number(c"volume")
+            .round()
+            .clamp(0., prefs.max_volume as f64) as u8;
         if volume != prefs.volume {
             prefs.volume = volume;
             let _ = prefs.save();
@@ -1218,22 +1638,10 @@ fn remember(m: &Mpv, ui: &mut Ui, current_video: &mut Option<u64>, loaded: bool)
 
 fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     #[cfg(windows)]
-    let reuse = !(opts.new_window
-        || !opts.rest.is_empty()
-        || opts.quality
-        || opts.adapter.is_some()
-        || opts.measure
-        || opts.probe
-        || opts.software
-        || opts.auto_hwdec
-        || opts.zero_copy.is_some()
-        || opts.low_latency
-        || opts.speed.is_some()
-        || opts.sub_codepage.is_some()
-        || opts.fuzzy_subs
-        || opts.sub.is_some());
+    let reuse = opts.reusable();
     #[cfg(windows)]
     if reuse
+        && !opts.quick_reopen
         && opts
             .file
             .as_deref()
@@ -1246,10 +1654,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     ui.idle = opts.file.is_none();
     #[cfg(windows)]
     let wine = platform::is_wine();
-    #[cfg(windows)]
     if ui.idle {
         // A window without a file creates its GPU context in initialize().
         ui.prefs = settings::Settings::load();
+        #[cfg(windows)]
         opts.saved_queue(ui.prefs.gpu_queue, wine);
     }
     #[cfg(windows)]
@@ -1259,7 +1667,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     #[cfg(not(windows))]
     let startup_direct = false;
     let mut trace = Startup::default();
-    let mut m = setup(&opts, start, &mut trace, startup_direct)?;
+    let mut bounds = if ui.idle { window::home_bounds() } else { None };
+    let mut m = setup(bounds, &opts, start, &mut trace, startup_direct)?;
     #[cfg(windows)]
     let inbox = if reuse {
         platform::instance::Inbox::open(&m)
@@ -1270,7 +1679,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         // With a direct open, force-window=no and the preloaded hook keep
         // the renderer unopened. Read preferences while the demuxer works,
         // then apply the user's mapper before releasing that hook.
-        if !cfg!(windows) || !ui.idle {
+        if !ui.idle {
             ui.prefs = settings::Settings::load();
             #[cfg(windows)]
             {
@@ -1289,6 +1698,15 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 m.enable_direct_sampling();
             }
         }
+        if !ui.idle {
+            bounds = window::load(ui.prefs.window_mode);
+            if let Some(b) = bounds {
+                let _ = m.cmd(&["set", "geometry", &b.size()]);
+            }
+        }
+        if ui.prefs.window_mode != 0 {
+            window::policy(&m, ui.prefs.window_mode);
+        }
         if ui.prefs.font_size != settings::FontSize::Normal
             || !matches!(
                 ui.prefs.lang,
@@ -1302,8 +1720,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         if ui.idle && !ui.prefs.clear_playlist && ui.list.restore_session(&m)? {
             ui.list.show(&m, true);
         }
-        if ui.prefs.remember_volume && ui.prefs.volume != 100 {
-            m.cmd(&["set", "volume", &ui.prefs.volume.to_string()])?;
+        if ui.prefs.max_volume != 100 {
+            m.cmd(&["set", "volume-max", &ui.prefs.max_volume.to_string()])?;
+        }
+        if ui.prefs.initial_volume() != 100 {
+            m.cmd(&["set", "volume", &ui.prefs.initial_volume().to_string()])?;
         }
         if ui.prefs.repeat {
             m.cmd(&["set", "loop-file", "inf"])?;
@@ -1339,6 +1760,12 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut motion = false;
     let mut frame_due = hide;
     let mut was_minimized = false;
+    let mut resume_on_restore = false;
+    let mut was_ended = false;
+    let mut first_video = interactive && ui.prefs.behavior.mini;
+    if interactive && ui.prefs.behavior.pin {
+        let _ = m.cmd(&["set", "ontop", "yes"]);
+    }
     let mut entering = false;
     let mut starting_file = opts.file.is_some();
     // A direct open has no window yet. Let demux and decoder initialization
@@ -1384,10 +1811,46 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 ui.updater.installing = false;
             }
         }
+        if ui.audio_sync.as_ref().is_some_and(online::Job::finished)
+            && let Some(job) = ui.audio_sync.take()
+            && job.apply(&m)
+        {
+            toast(&m, ui.prefs.lang.tr("字幕已自动同步"));
+            dirty = true;
+        }
+        if let Some(session) = &mut ui.online
+            && session.poll(
+                &mut ui.misses,
+                || m.get(c"path"),
+                |sub| {
+                    let Some(path) = sub.path.to_str() else {
+                        return false;
+                    };
+                    if m.cmd(&["sub-add", path, "select", &sub.title])
+                        .and_then(|_| show_sub(&m))
+                        .is_err()
+                    {
+                        return false;
+                    }
+                    ui.audio_sync = online::Job::start(&m, sub);
+                    let delay = sub.delay_ms as f64 / 1000.;
+                    let _ = m.cmd(&["set", "file-local-options/sub-delay", &delay.to_string()]);
+                    if sub.corrected {
+                        toast(&m, ui.prefs.lang.tr("字幕已自动同步"));
+                    }
+                    true
+                },
+            )
+        {
+            if session.source.is_none() && ui.menu == Menu::Online {
+                ui.menu = Menu::Closed;
+            }
+            dirty = true;
+        }
         if (opts.probe || opts.measure_seek) && now >= deadline {
             return Err("等待播放超时".into());
         }
-        if ui.visible && !ui.dragging && now >= hide && ui.menu == Menu::Closed {
+        if ui.visible && !ui.dragging && !ui.volume_drag && now >= hide && ui.menu == Menu::Closed {
             ui.visible = false;
             dirty = true;
         }
@@ -1395,8 +1858,25 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         // neither pointer samples nor progress redraws. Do not defer audio,
         // input, pending seeks, file changes or update deadlines.
         let minimized = m.controls.minimized;
+        if bounds.is_some()
+            && m.controls.width > 0.
+            && !minimized
+            && let Some(b) = bounds.take()
+        {
+            b.place();
+        }
         if minimized && !was_minimized && interactive {
+            resume_on_restore = ui.prefs.behavior.min_pause
+                && loaded
+                && !m.yes(c"pause")
+                && m.cmd(&["set", "pause", "yes"]).is_ok();
+            ui.gesture.reset(&m);
+            ui.dragging = false;
+            ui.volume_drag = false;
             ui.discard_overlay(&m)?;
+        }
+        if !minimized && was_minimized && std::mem::take(&mut resume_on_restore) && loaded {
+            let _ = m.cmd(&["set", "pause", "no"]);
         }
         was_minimized = minimized;
         if minimized {
@@ -1407,7 +1887,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         // message was queued. Sample it once per UI frame, even on a 1 kHz mouse.
         if motion && !entering && now >= frame_due {
             motion = false;
-            if ui.dragging {
+            if ui.dragging || ui.volume_drag || ui.scrolling() {
                 ui.input(&m, "move")?;
                 dirty = true;
             } else {
@@ -1455,13 +1935,34 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             let at = at.max(frame_due);
             wake = Some(wake.unwrap_or(at).min(at));
         }
+        if let Some(at) = ui.gesture.deadline() {
+            wake = Some(wake.unwrap_or(at).min(at));
+        }
+        if let Some(task) = ui.copying.take() {
+            if task.is_finished() {
+                if task.join().unwrap_or(false) {
+                    ui.notice(&m, ui.prefs.lang.tr("已复制截图"))
+                } else {
+                    toast(&m, ui.prefs.lang.tr("复制失败"))
+                }
+            } else {
+                ui.copying = Some(task);
+                let at = now + Duration::from_millis(50);
+                wake = Some(wake.unwrap_or(at).min(at));
+            }
+        }
         if let Some(at) = ui.seeks.due {
+            wake = Some(wake.unwrap_or(at).min(at));
+        }
+        if !ui.dragging || !m.controls.paused || m.controls.ended || minimized || entering {
+            ui.seeks.cancel_scrub();
+        } else if !motion && let Some(at) = ui.seeks.scrub_deadline() {
             wake = Some(wake.unwrap_or(at).min(at));
         }
         if !entering && (dirty || motion) && !opts.probe {
             wake = Some(wake.unwrap_or(frame_due).min(frame_due))
         }
-        if ui.visible && !ui.dragging && ui.menu == Menu::Closed {
+        if ui.visible && !ui.dragging && !ui.volume_drag && ui.menu == Menu::Closed {
             wake = Some(wake.unwrap_or(hide).min(hide))
         }
         #[cfg(windows)]
@@ -1495,6 +1996,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     wake = Some(wake.unwrap_or(at).min(at));
                     ui.siblings = Some(next);
                 }
+                Ok(None) if ui.auto_scan => ui.auto_scan = false,
+                Err(_) if ui.auto_scan => ui.auto_scan = false,
                 Ok(None) => {
                     ui.list.show(&m, true);
                     dirty = true;
@@ -1502,6 +2005,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 Err(reason) => toast(&m, ui.prefs.lang.tr(reason)),
             }
+        }
+        if ui.audio_sync.is_some() || ui.online.as_ref().is_some_and(|session| session.busy()) {
+            let at = Instant::now() + Duration::from_millis(80);
+            wake = Some(wake.unwrap_or(at).min(at));
         }
         let timeout = wake
             .map(|t| t.saturating_duration_since(Instant::now()).as_secs_f64())
@@ -1533,6 +2040,15 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
             Event::Shutdown if opts.probe || opts.measure => return Err("播放已中止".into()),
             Event::Shutdown => return Ok(()),
+            Event::Captured(ok) => {
+                if let Some(job) = ui.capture.take() {
+                    match job.finish(ok) {
+                        Ok(Some(task)) => ui.copying = Some(task),
+                        Ok(None) => ui.notice(&m, ui.prefs.lang.tr("截图已保存")),
+                        Err(_) => toast(&m, ui.prefs.lang.tr("截图失败")),
+                    }
+                }
+            }
             Event::DecoderChange(software) => {
                 ui.invalidate_metrics();
                 // The initial restart handles negotiation. On subsequent
@@ -1554,6 +2070,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::Start => {
+                resume_on_restore = false;
+                ui.gesture.reset(&m);
+                ui.audio_sync = None;
+                ui.online = None;
                 ui.invalidate_metrics();
                 ui.siblings = None;
                 #[cfg(windows)]
@@ -1568,7 +2088,13 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 ui.list.changed = true;
                 entering = true;
                 ui.dragging = false;
+                ui.volume_drag = false;
                 ui.visible = false;
+                if ui.idle && interactive {
+                    remember_window(&m, &ui);
+                    bounds = None;
+                    window::leave_home(&m, ui.prefs.window_mode);
+                }
                 ui.idle = false;
                 ui.hint_input("leave");
                 ui.close_about();
@@ -1580,6 +2106,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 dirty = true
             }
             Event::Unload(id) => {
+                ui.audio_sync = None;
+                ui.online = None;
                 // A drop or native close may unload the file while the
                 // decoder is still presenting a temporary preview frame.
                 remember(&m, &mut ui, &mut current_video, loaded);
@@ -1616,9 +2144,14 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         let _ = m.cmd(&["set", "file-local-options/start", &pos.to_string()]);
                     }
                 }
-                // Always unblock the core, including when stream hints are missing.
+                let video = tracks::startup(
+                    &m,
+                    interactive && ui.prefs.behavior.tracks,
+                    opts.sub.is_some(),
+                    current_video,
+                );
                 video_pixels =
-                    playback::tune_decoder(&m, &opts, pending_input, ui.prefs.default_speed);
+                    playback::tune_decoder(&m, &opts, pending_input, ui.prefs.default_speed, video);
                 m.resume(id)?;
                 if std::mem::take(&mut pending_input) {
                     bind_input(&m)?;
@@ -1629,15 +2162,15 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     trace.loaded = start.elapsed();
                 }
                 loaded = true;
-                if let Some(sub) = opts.sub.take() {
-                    if let Err(e) = add_sub(&m, &sub) {
-                        if opts.probe {
-                            return Err(e);
-                        }
-                        toast(&m, ui.prefs.lang.tr("无法载入字幕"));
+                if let Some(sub) = opts.sub.take()
+                    && let Err(e) = add_sub(&m, &sub)
+                {
+                    if opts.probe {
+                        return Err(e);
                     }
+                    toast(&m, ui.prefs.lang.tr("无法载入字幕"));
                 }
-                if !opts.probe && m.get(c"vid") == "no" {
+                if !opts.probe && m.text_is(c"vid", b"no") {
                     m.cmd(&["set", "force-window", "yes"])?;
                     pending_song = interactive;
                 }
@@ -1661,6 +2194,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 return Ok(());
             }
             event @ (Event::Change | Event::VideoChange | Event::Restart) => {
+                if !m.controls.paused || m.controls.ended || matches!(event, Event::VideoChange) {
+                    ui.seeks.forget_landing();
+                    ui.seeks.cancel_scrub();
+                }
                 if matches!(event, Event::VideoChange | Event::Restart) {
                     ui.invalidate_metrics();
                 }
@@ -1669,8 +2206,29 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     needs_icon = !platform::instance::apply_icon(ui.prefs.light);
                 }
                 if matches!(event, Event::Restart) {
-                    ui.seeks.restarted(|| m.time_pos());
+                    ui.seeks
+                        .restart_if_ready(|| m.yes(c"seeking"), || m.time_pos());
+                    if ui.dragging
+                        && let Some(deadline) = ui.preview_at
+                    {
+                        ui.preview_at = Some(ui.seeks.drag_after_restart(Instant::now(), deadline));
+                    }
                 }
+                let ended = m.controls.ended;
+                if ended
+                    && !was_ended
+                    && interactive
+                    && loaded
+                    && !entering
+                    && ui.prefs.behavior.end_home
+                    && !ui.prefs.repeat
+                    && !ui.list.looping
+                    && m.yes(c"eof-reached")
+                    && m.read_number(c"playlist-pos") + 1. >= m.read_number(c"playlist-count")
+                {
+                    let _ = ui.action(&m, Action::Key("close-media"));
+                }
+                was_ended = ended;
                 if opts.measure && !entering && started.is_some() && m.controls.ended {
                     let played = started.unwrap_or(now).elapsed().as_secs_f64();
                     #[cfg(windows)]
@@ -1741,10 +2299,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         }
                     }
                     ui.seeks
-                        .configure(video_pixels, || m.get(c"hwdec-current") == "no");
+                        .configure(video_pixels, || m.conservative_preview());
                     // After opening directly, retain a visible window for subsequent loads.
                     if starting_file {
-                        if m.get(c"current-vo").is_empty() {
+                        if m.text_is(c"current-vo", b"") {
                             return Err("无法创建视频窗口，请尝试 --software".into());
                         }
                         m.cmd(&["set", "force-window", "yes"])?;
@@ -1755,6 +2313,13 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                         append_tail(&m)?;
                     }
                     entering = false;
+                    if interactive && ui.prefs.behavior.folder {
+                        ui.auto_folder(&m);
+                    }
+                    if first_video && ui.song.is_none() && m.read_number(c"width") > 0. {
+                        first_video = false;
+                        let _ = ui.action(&m, Action::Key("mini"));
+                    }
                     // Keep startup free of toolbar font loading, subtitle movement
                     // and redraws until the user actually points at the video.
                     ui.visible = false;
@@ -1781,6 +2346,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
                 entering = false;
                 ui.idle = true;
+                window::return_home(&m);
                 ui.siblings = None;
                 ui.song = None;
                 ui.failure = true;
@@ -1792,20 +2358,58 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 hide = Instant::now() + Duration::from_millis(2300);
             }
             Event::Motion => (),
-            Event::Action(key, _) if key == "quit" => {
+            Event::Action(key, _) if matches!(key.as_ref(), "quit" | "close-window") => {
+                #[cfg(windows)]
+                if let Some(inbox) = &inbox {
+                    inbox.closing();
+                }
+                #[cfg(windows)]
+                let may_reopen = opts.quick_reopen
+                    && key == "close-window"
+                    && loaded
+                    && !entering
+                    && !wine
+                    && !ui.idle
+                    && ui.mini.is_none()
+                    && ui.capture.is_none()
+                    && ui.copying.is_none()
+                    && ui.online.is_none()
+                    && ui.audio_sync.is_none()
+                    && !ui.updater.installing
+                    && !ui.confirming()
+                    && !minimized
+                    && !ui.dragging
+                    && !m.yes(c"fullscreen")
+                    && m.text_is(c"hwdec-current", b"d3d11va");
                 if interactive {
                     save_session(&m, &ui);
                     remember(&m, &mut ui, &mut current_video, loaded);
                     loaded = false;
+                }
+                #[cfg(windows)]
+                if may_reopen && let Some(inbox) = &inbox {
+                    ui.siblings = None;
+                    use platform::instance::Reopen;
+                    match inbox.wait_for_reopen(&mut m) {
+                        Reopen::Shutdown => return Ok(()),
+                        Reopen::Quit => (),
+                        Reopen::File(path) => {
+                            ui.seeks = Default::default();
+                            ui.list.show(&m, false);
+                            playlist::load(&m, &[path], false)?;
+                            entering = true;
+                            continue;
+                        }
+                    }
                 }
                 m.cmd(&["quit"])?;
             }
             // Don't let key-up show the toolbar or bypass queued inputs.
             Event::ArrowUp => ui.seeks.key(false, Instant::now()),
             Event::Action(key, _) if key == "close-media" && (entering || !loaded) => (),
-            Event::Action(key, repeated) => {
+            Event::Action(key, state) => {
                 if matches!(key.as_ref(), "forward" | "back") {
-                    ui.seeks.key(repeated, Instant::now());
+                    ui.seeks.key(state == mpv::KeyState::Repeat, Instant::now());
                 }
                 // Clicks sample their own exact position. A queued motion must
                 // never re-open a toolbar hidden by a subsequent keyboard seek.
@@ -1815,7 +2419,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                     if let Err(e) = ui.seeks.flush(&m) {
                         toast(&m, &e);
                     }
-                    ui.seeks.clear();
+                    ui.seeks.clear_for_input(&key);
                 }
                 // A release can arrive between a resize and the next
                 // rate-limited paint. Never click a stale button or commit
@@ -1825,6 +2429,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 {
                     if m.controls.width < 1. || m.controls.height < 1. {
                         ui.dragging = false;
+                        ui.volume_drag = false;
                         continue;
                     }
                     refresh = now + ui.draw(&mut m)?;
@@ -1832,6 +2437,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 let was_visible = ui.visible || ui.list.open;
                 if let Err(e) = ui.input(&m, &key) {
                     toast(&m, &e)
+                } else if state == mpv::KeyState::Down {
+                    ui.seeks.wait_for_repeat();
                 }
                 if was_visible && !ui.visible && !ui.list.open {
                     // Clear the old overlay before the next seek restart, even when
@@ -1843,6 +2450,37 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             }
             // Drain queued input before committing the final position. A slow
             // preview can otherwise make the timer fire between queued keys.
+            Event::Idle if ui.gesture.deadline().is_some_and(|at| now >= at) => {
+                if ui.gesture.tick(&m, now) && !ui.idle && !ui.page_open() {
+                    if let Err(e) = ui.mouse_action(&m, 0) {
+                        toast(&m, &e)
+                    }
+                    dirty = true;
+                }
+            }
+            // Wait until queued input is drained. A late keyframe preview,
+            // resized window or changed pointer must not commit an old target.
+            Event::Idle
+                if !motion
+                    && ui.dragging
+                    && ui
+                        .seeks
+                        .scrub_deadline()
+                        .is_some_and(|at| Instant::now() >= at) =>
+            {
+                let duration = m.controls.duration;
+                if let Some(percent) = ui.seeks.take_scrub(Instant::now())
+                    && duration.is_finite()
+                    && duration > 0.
+                    && !ui.stale_pointer_layout(&m.controls)
+                    && ui.seek_percent() == percent
+                    && !m.yes(c"seeking")
+                    && m.yes(c"seekable")
+                    && ui.seeks.release(&m, duration * percent / 100.).is_ok()
+                {
+                    ui.preview_percent = Some(percent);
+                }
+            }
             Event::Idle if ui.seeks.due.is_some_and(|t| now >= t) => {
                 if let Err(e) = ui.seeks.flush(&m) {
                     toast(&m, &e);
@@ -1871,14 +2509,14 @@ fn main() {
     platform::init();
     let mut args = std::env::args().skip(1).peekable();
     #[cfg(windows)]
-    if args.len() == 1 {
-        if let Some(result) = platform::associations::cli(args.peek().unwrap()) {
-            if let Err(e) = result {
-                platform::error(&e);
-                std::process::exit(1)
-            }
-            return;
+    if args.len() == 1
+        && let Some(result) = platform::associations::cli(args.peek().unwrap())
+    {
+        if let Err(e) = result {
+            platform::error(&e);
+            std::process::exit(1)
         }
+        return;
     }
     let mut probe = false;
     let args = args
@@ -1957,6 +2595,29 @@ mod tests {
             }
         }
     }
+    #[test]
+    #[cfg(windows)]
+    fn quick_reopen_requires_an_interactive_reusable_window() {
+        assert!(!parse("film.mp4").unwrap().quick_reopen);
+        assert!(parse("--quick-reopen film.mp4").unwrap().quick_reopen);
+        assert!(parse("--quick-reopen").is_err());
+        assert!(parse("--quick-reopen https://example.org/test.mp4").is_err());
+        assert!(parse(r"--quick-reopen \\server\film.mp4").is_err());
+        for args in [
+            "--new-window a",
+            "--probe a",
+            "--measure a",
+            "--measure-seek a",
+            "--auto-hwdec a",
+            "--software a",
+            "--quality a",
+            "a b",
+            "--speed 2 a",
+        ] {
+            assert!(parse(&format!("--quick-reopen {args}")).is_err());
+        }
+    }
+
     #[test]
     fn queue_profile_never_overrides_explicit_backend_or_measurement() {
         for (profile, latency, lean) in [

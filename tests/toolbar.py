@@ -106,23 +106,23 @@ def check(binary, clip, work):
         if count != 3 or abs(float(match[1]) - 240 * 580 / 1020) > .05:
             raise RuntimeError(f'Drag emitted {count} previews and landed at {match[1]}')
         print('Eight pointer positions, three keyframes, exact release at', match[1])
-        # A 770x540 window maps to 856x600 logical units. The speed menu
+        # At 100% scale the 770x540 window uses native logical units. The speed menu
         # is right-aligned here. Its second row, second column is 1.5x.
         x('windowsize', win, 770, 540)
         time.sleep(.45)
-        move(664, 493)
+        move(652, 488)
         x('click', 1)
         # Set a default from the footer, then temporarily pick another rate.
-        move(556, 403)
+        move(550, 388)
         x('click', 1)
-        move(484, 312)
+        move(452, 287)
         start = log.stat().st_size
         x('click', 1)
         wait(r'Set property: speed=1[.]25', start)
         time.sleep(.2)
-        move(664, 493)
+        move(652, 488)
         x('click', 1)
-        move(560, 312)
+        move(536, 287)
         start = log.stat().st_size
         x('click', 1)
         wait(r'Set property: speed=1[.]5', start)
@@ -131,11 +131,11 @@ def check(binary, clip, work):
         wait(r'Set property: speed=1 ->', start)
         if 'default_speed=1.25' not in (prefs / 'settings.ini').read_text().splitlines():
             raise RuntimeError('Temporary rate or Backspace overwrote the default')
-        move(664, 493)
+        move(652, 488)
         x('click', 1)
-        move(556, 403)
+        move(550, 388)
         x('click', 1)
-        move(647, 403)
+        move(640, 388)
         x('click', 1)
         time.sleep(.25)
         if 'default_speed=' in (prefs / 'settings.ini').read_text():
@@ -144,7 +144,7 @@ def check(binary, clip, work):
         print('Compact picker saves and clears the default independently of temporary changes')
         # Grab the compact timeline, resize while held and release at
         # five pixels past the new midpoint, between keyframes. The video must stay paused.
-        move(200, 454)
+        move(200, 444)
         x('mousedown', 1)
         time.sleep(.15)
         x('windowsize', win, 1100, 680)

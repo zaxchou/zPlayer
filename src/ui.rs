@@ -1,19 +1,24 @@
 //! A single ASS overlay. Painting registers hit targets at the same coordinates.
 mod about;
+mod extra;
 mod home;
 mod icons;
 mod language;
 mod music;
+mod scroll;
+mod subtitles;
 pub use music::Song;
 #[cfg(windows)]
 mod prompt;
 #[cfg(windows)]
 pub use prompt::Prompt;
+mod context;
 mod queue;
-mod skin;
+pub(crate) mod skin;
 mod tips;
 #[cfg(windows)]
 mod updates;
+mod volume;
 use crate::mpv::Mpv;
 use crate::settings::Language;
 use skin::Paint::{self, *};
@@ -42,8 +47,11 @@ pub enum Menu {
     #[default]
     Closed,
     Speed,
+    Context,
+    Capture,
     DefaultSpeed,
     Subs,
+    Online,
     Audio,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,6 +62,7 @@ pub enum Action<'a> {
     Speed(f64),
     DefaultSpeed(f64),
     Item(usize, crate::playlist::Edit),
+    PickSubtitle(usize),
     Track(&'static str, i32),
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -114,11 +123,22 @@ fn logical_size(w: f64, h: f64, display_scale: f64, idle: bool) -> (i32, i32) {
     } else {
         1.
     };
-    // At 1100 logical pixels use the system scale. Let window width account
-    // for a third of the zoom so larger windows also gain usable space.
-    let scale = ((2. * dpi + w / 1100.) / 3.)
-        .min(w / 660.)
-        .min(h / if idle { 464. } else { 360. });
+    // Preserve DPI-sized controls while there is space. Shrink only once
+    // the reflowed content reaches its minimum logical footprint.
+    let (min_w, min_h) = if idle {
+        ((660. - (h / w - 0.8) * 350.).clamp(520., 660.), 464.)
+    } else {
+        (660., 360.)
+    };
+    let scale = dpi.min(w / min_w).min(h / min_h);
+    ((w / scale).round() as i32, (h / scale).round() as i32)
+}
+
+// At shallow aspect ratios a horizontal drop area needs much less height
+// than a settings form. Keep both axes in the same units to avoid distortion.
+fn idle_canvas(w: f64, h: f64, dpi: f64) -> (i32, i32) {
+    let dpi = if dpi.is_finite() && dpi > 0. { dpi } else { 1. };
+    let scale = dpi.min(w / 520.).min(h / 272.);
     ((w / scale).round() as i32, (h / scale).round() as i32)
 }
 
@@ -141,7 +161,7 @@ impl Layout {
         let compact = dense || w < 1000;
         let row = h - if dense { 41 } else { 52 };
         let widths = if compact {
-            [44, 44, 44, 44, 76, 44]
+            [if w >= 718 { 94 } else { 44 }, 44, 44, 44, 76, 44]
         } else {
             [94, 102, 102, 102, 84, 44]
         };
@@ -224,14 +244,25 @@ impl Telemetry {
 
 #[derive(Default)]
 pub struct Ui {
+    scroll: scroll::Scroll,
     telemetry: Option<Telemetry>,
     pub list: crate::playlist::Playlist,
+    pub auto_scan: bool,
     pub siblings: Option<crate::folder::Pending>,
     pub menu: Menu,
+    pub anchor: (i32, i32),
+    pub copying: Option<std::thread::JoinHandle<bool>>,
+    pub capture: Option<crate::capture::Job>,
+    pub online: Option<Box<crate::online::Session>>,
+    pub misses: crate::online::Misses,
+    pub audio_sync: Option<crate::online::Job>,
     pub visible: bool,
     pub dragging: bool,
+    pub volume_drag: bool,
+    volume_open: bool,
     pub borderless: bool,
     pub mini: Option<crate::window::Mini>,
+    pub gesture: crate::gesture::Press,
     pub dragged_window: bool,
     pub remaining: bool,
     pub song: Option<Song>,
@@ -241,6 +272,8 @@ pub struct Ui {
     skin: OnceCell<skin::Skin>,
     pub prefs: crate::settings::Settings,
     pub settings: bool,
+    pub extra: &'static str,
+    pub picking: Option<usize>,
     about: Option<about::Page>,
     checked_version: bool,
     show_release_link: bool,
@@ -265,7 +298,7 @@ pub struct Ui {
     #[cfg(windows)]
     pub resources: Option<(f64, f64)>,
     size: (i32, i32),
-    mouse: (i32, i32),
+    pub mouse: (i32, i32),
     targets: Vec<(Rect, Action<'static>)>,
     ass: String,
     last: String,
@@ -529,6 +562,10 @@ impl Ui {
         );
     }
     fn panel(&mut self, Rect(x, y, w, h): Rect, r: i32, color: Paint, alpha: u8) {
+        if w < 1 || h < 1 {
+            return;
+        }
+        let r = r.min(w.min(h) / 2);
         let color = self.color(color);
         let (u, v) = (w - r, h - r);
         let t = (r * 45 + 50) / 100;
@@ -790,7 +827,6 @@ impl Ui {
         self.icon(panel.0 + 38, y, Accent, icon);
         let title_width = match action {
             "playlist" => 98, // count chip
-            "help" => panel.2 - 404,
             "settings" => panel.2 - 136 - Self::settings_actions_width(panel.2),
             _ => panel.2 - 136,
         };
@@ -799,12 +835,83 @@ impl Ui {
         self.panel(Rect(panel.0 + 26, y + 27, panel.2 - 52, 1), 0, Edge, 0);
     }
 
+    pub(crate) fn shortcut_tab(&mut self, index: u8) {
+        self.setting_focus = None;
+        self.picking = None;
+        self.key_page = index;
+        self.extra = match index {
+            3 => "keys",
+            4 => "mouse",
+            _ => "",
+        };
+    }
+
+    pub(crate) fn binding_editor(&self) -> bool {
+        self.help && matches!(self.extra, "keys" | "mouse")
+    }
+
+    fn shortcut_header(&mut self, panel: Rect) {
+        if self.idle {
+            self.home_surface(panel, 16);
+        } else {
+            self.floating(panel, 16);
+        }
+        self.targets.push((panel, Action::Key("close")));
+        let y = panel.1 + 28;
+        let mut left = panel.0 + 14;
+        if panel.2 >= 780 && self.sidebar() == 0 {
+            self.icon(left + 21, y, Accent, icons::KEYBOARD);
+            self.heading(left + 44, y, "快捷键", 110);
+            left += 158;
+        }
+        let width = (panel.0 + panel.2 - left - 58).min(720);
+        // Separate the reference pages from the two input editors. Preserve
+        // one type size even if the translated names differ in length.
+        let short = width < 570;
+        let reference = [
+            ("常用", "keys-basic", self.key_page == 0),
+            ("更多", "keys-more", self.key_page == 1),
+            ("应用", "keys-app", self.key_page == 2),
+        ];
+        let edit = [
+            (
+                if short { "键盘" } else { "键盘设置" },
+                "key-settings",
+                self.key_page == 3,
+            ),
+            (
+                if short { "鼠标" } else { "鼠标操作" },
+                "mouse-settings",
+                self.key_page == 4,
+            ),
+        ];
+        let gap = if short { 10 } else { 20 };
+        let a = (width - gap) * 53 / 100;
+        let b = width - gap - a;
+        let fs = self.group_size(
+            20,
+            reference
+                .iter()
+                .map(|(name, ..)| (*name, a / 3 - 10))
+                .chain(edit.iter().map(|(name, ..)| (*name, b / 2 - 10))),
+        );
+        self.preferences_row(fs, Rect(left, y - 19, a, 38), &reference);
+        self.preferences_row(fs, Rect(left + a + gap, y - 19, b, 38), &edit);
+        self.dismiss(panel.0 + panel.2 - 28, y, "help");
+        self.panel(Rect(panel.0 + 16, y + 26, panel.2 - 32, 1), 0, Edge, 0);
+    }
+
     fn shortcuts(&mut self) {
+        if self.binding_editor() {
+            return self.extra_sheet();
+        }
         let x = self.page_center();
         let width = self.page_width();
         let half = width / 2;
-        let pitch = ((self.size.1 - if self.idle { 242 } else { 136 }) / 8).clamp(
-            27,
+        let stacked = width < 600 && self.page_available(16) >= 566;
+        let rows = if stacked { 16 } else { 8 };
+        let pitch = ((self.page_available(16) - 120) / rows).clamp(
+            25,
             if self.prefs.compact {
                 35
             } else if self.idle {
@@ -813,21 +920,13 @@ impl Ui {
                 43
             },
         );
-        let height = 120 + pitch * 8;
+        let height = 120 + pitch * rows;
         let top = self.page_top(height);
         let panel = Rect(x - half, top, width, height);
-        self.sheet_header(panel, icons::KEYBOARD, "键盘快捷键", "help");
-        let tabs = Rect(x + half - 328, top + 10, 262, 36);
-        self.preferences_row(
-            21,
-            tabs,
-            &[
-                ("常用", "keys-basic", self.key_page == 0),
-                ("更多", "keys-more", self.key_page == 1),
-                ("应用", "keys-app", self.key_page == 2),
-            ],
-        );
-        self.panel(Rect(x, top + 70, 1, height - 132), 0, Edge, 0);
+        self.shortcut_header(panel);
+        if !stacked {
+            self.panel(Rect(x, top + 70, 1, height - 132), 0, Edge, 0);
+        }
         let bindings = if self.key_page == 2 {
             [
                 ("快捷键", "F1", ""),
@@ -862,10 +961,10 @@ impl Ui {
                 ("下一显示器", "F10", ""),
                 #[cfg(not(windows))]
                 ("刷新配色", "F6", ""),
-                ("全屏", "F11", ""),
+                ("保存画面", "S", ""),
                 ("静音切换", "M", ""),
-                ("恢复原速", "Z", ""),
-                ("设置", "F4", ""),
+                ("复制画面", "Ctrl+C", ""),
+                ("保存含字幕画面", "Shift+S", ""),
                 ("字幕显隐", "V", ""),
                 ("第二字幕", "Ctrl+J", ""),
                 ("副字幕偏移", "Ctrl+Shift+← →", ""),
@@ -895,7 +994,7 @@ impl Ui {
                 ("播放信息", "I", ""),
             ]
         };
-        let offset = half - 144;
+        let offset = if stacked { width - 154 } else { half - 144 };
         let label_size = self.group_size(21, bindings.iter().map(|(name, ..)| (*name, offset - 9)));
         let key_height = (pitch - 5).min(27);
         let cap_size = self.group_size(
@@ -905,8 +1004,8 @@ impl Ui {
                 .map(|(_, key, second)| (*key, if second.is_empty() { 98 } else { 42 })),
         );
         for (i, (name, key, second)) in bindings.into_iter().enumerate() {
-            let x = x - half + 26 + (i as i32 / 8) * (half - 12);
-            let y = top + 62 + pitch / 2 + (i as i32 % 8) * pitch;
+            let x = x - half + 26 + (i as i32 / rows) * (half - 12);
+            let y = top + 62 + pitch / 2 + (i as i32 % rows) * pitch;
             self.left(x, y, label_size, Text, name);
             let mut cap = |offset, width, text: &str| {
                 self.panel(
@@ -944,6 +1043,9 @@ impl Ui {
     }
 
     fn setting_order(&self) -> &'static [&'static str] {
+        if !self.extra.is_empty() {
+            return self.extra_order();
+        }
         #[cfg(windows)]
         if self.gpu_settings {
             return &["zero-copy", "gpu-auto", "gpu-latency", "gpu-lean"];
@@ -953,7 +1055,9 @@ impl Ui {
             "dark",
             "light",
             "text-small",
+            "text-90",
             "text-normal",
+            "text-115",
             "text-large",
             "compact",
             "comfortable",
@@ -975,7 +1079,7 @@ impl Ui {
             #[cfg(windows)]
             "update",
             "edit-skin",
-            "reload-skin",
+            "more-settings",
         ]
     }
 
@@ -1050,13 +1154,13 @@ impl Ui {
 
     // Preserve a label column for the heading on narrow video overlays.
     fn settings_actions_width(width: i32) -> i32 {
-        (width - 280).min(308)
+        (width - 280).clamp(220, 308)
     }
 
     fn settings_actions(&mut self, panel: Rect) {
         let actions = [
             ("配色目录", "edit-skin", icons::COLOR),
-            ("刷新", "reload-skin", icons::ARROW_SYNC),
+            ("更多", "more-settings", icons::CHEVRON_RIGHT),
         ];
         let width = Self::settings_actions_width(panel.2);
         let header = panel.1 + 28;
@@ -1084,6 +1188,9 @@ impl Ui {
     }
 
     fn preferences(&mut self) {
+        if !self.extra.is_empty() {
+            return self.extra_sheet();
+        }
         use crate::settings::FontSize;
         let x = self.page_center();
         let width = self.page_width();
@@ -1136,10 +1243,10 @@ impl Ui {
             );
             return;
         }
-        let available = self.size.1 - if self.idle { 122 } else { 24 };
+        let available = self.page_available(24);
         let rows = if cfg!(windows) { 9 } else { 8 };
         let compact = self.prefs.compact;
-        let large = self.prefs.font_size == FontSize::Large;
+        let large = matches!(self.prefs.font_size, FontSize::Large | FontSize::Bigger);
         // Pair the four appearance controls. Reserve both caption bands
         // before dividing the space on short video overlays.
         let caption = if large { 30 } else { 26 };
@@ -1148,19 +1255,16 @@ impl Ui {
         } else {
             (rows, 0, 46)
         };
-        // Fill the home page between the navigation header and the footer.
-        // Over video keep the controls close together to expose the picture.
+        // Cap row spacing on tall screens. The surface ends after its last
+        // control even when the idle window is maximized.
         let max_pitch = if compact {
             if large { 42 } else { 38 }
         } else {
             56
         };
         let space = available - 68 - extra;
-        let space = if self.idle {
-            space
-        } else {
-            space.min(max_pitch * lines)
-        };
+        let cap = if self.idle && !compact { 66 } else { max_pitch };
+        let space = space.min(cap * lines);
         let pitch = space / lines;
         let cell_h = (pitch - 2).min(max_cell);
         let height = 68 + space + extra;
@@ -1185,7 +1289,7 @@ impl Ui {
                 let span = if compact && width >= 840 {
                     right - x - 14
                 } else {
-                    (width - 278).min(458)
+                    (width - 278).clamp(265, 458)
                 };
                 Rect(right - span, y, span, cell_h)
             }
@@ -1293,7 +1397,9 @@ impl Ui {
             control(2),
             &[
                 ("80%", "text-small", font == FontSize::Small),
+                ("90%", "text-90", font == FontSize::Smaller),
                 ("100%", "text-normal", font == FontSize::Normal),
+                ("115%", "text-115", font == FontSize::Bigger),
                 ("130%", "text-large", font == FontSize::Large),
             ],
         );
@@ -1366,7 +1472,9 @@ impl Ui {
             );
             self.update_settings(Rect(left, row - cell_h / 2, right - left, cell_h));
         }
-        self.language_dropdown(control(0));
+        if !self.scroll.drawing {
+            self.language_dropdown(control(0));
+        }
     }
 
     // The sampling deadline and the diagnostic paint must agree, even
@@ -1673,14 +1781,25 @@ impl Ui {
         );
         let compact = layout.compact;
         let muted = m.controls.muted;
-        let volume = if compact {
-            String::new()
+        let mut digits = [0; 4];
+        let volume = if tools[0].2 < 80 {
+            ""
         } else if muted {
-            self.prefs.lang.tr("静音").to_owned()
+            self.prefs.lang.tr("静音")
         } else {
-            format!("{:.0}%", m.controls.volume)
+            volume::percent(&mut digits, m.controls.volume)
         };
-        let rate = format!("{speed}×");
+        let other;
+        let rate = match SPEEDS.iter().position(|&v| v == speed) {
+            Some(i) => [
+                "0.25×", "0.5×", "0.75×", "1×", "1.25×", "1.5×", "1.75×", "2×", "2.5×", "3×",
+                "3.5×", "4×",
+            ][i],
+            None => {
+                other = format!("{speed}×");
+                &other
+            }
+        };
         let jumps = layout.jumps(duration >= 3600.).filter(|_| seekable);
         if let Some([back, ahead]) = jumps {
             self.panel(Rect(back.0 - 9, row - 10, 1, 20), 0, Edge, 0);
@@ -1712,18 +1831,18 @@ impl Ui {
                 } else {
                     icons::SPEAKER_2
                 },
-                volume.as_str(),
+                volume,
             ),
             (tools[1], "open", icons::FOLDER_OPEN, "打开"),
             (tools[2], "audio", icons::HEADPHONES, "音轨"),
             (tools[3], "subs", icons::CLOSED_CAPTION, "字幕"),
-            (tools[4], "speed", "", rate.as_str()),
+            (tools[4], "speed", "", rate),
             (tools[5], "full", icons::FULL_SCREEN_MAXIMIZE, ""),
         ] {
             let selected = matches!(
                 (self.menu, key),
                 (Menu::Speed | Menu::DefaultSpeed, "speed")
-                    | (Menu::Subs, "subs")
+                    | (Menu::Subs | Menu::Online, "subs")
                     | (Menu::Audio, "audio")
             );
             let middle = rect.0 + rect.2 / 2;
@@ -1748,7 +1867,7 @@ impl Ui {
             };
             if key == "speed" {
                 self.label(middle, row, 22, color, title);
-            } else if compact || title.is_empty() {
+            } else if (compact && key != "mute") || title.is_empty() {
                 self.icon(middle, row, color, icon);
             } else {
                 self.icon(middle - 24, row, color, icon);
@@ -1759,6 +1878,11 @@ impl Ui {
                 }
             }
         }
+        self.volume_slider(
+            tools[0],
+            m.controls.volume,
+            f64::from(self.prefs.max_volume),
+        );
         // Hovering controls should never replace the clock or its hit target.
         self.timestamp(&layout, pos, duration, preview);
         match self.menu {
@@ -1766,6 +1890,8 @@ impl Ui {
             Menu::Speed | Menu::DefaultSpeed => {
                 self.speed_menu(&layout, speed);
             }
+            Menu::Context | Menu::Capture => self.context(),
+            Menu::Online => self.online_menu(&layout),
             Menu::Subs | Menu::Audio => self.tracks(m, &layout),
         }
         let clock = if preview {
@@ -1878,10 +2004,11 @@ impl Ui {
         let mut items = vec![];
         if sub {
             items.push(("＋  载入外挂字幕".into(), Action::Key("addsub"), false));
+            items.push(("在线搜索字幕".into(), Action::Key("online"), false));
             items.push(("关闭字幕".into(), Action::Track(prop, 0), current == 0));
         }
         let (_, h) = self.size;
-        let limit = ((h - 146 - (h / 6).max(60)) / 44).max(3) as usize;
+        let limit = ((h - 146 - (h / 6).max(60)) / 44).max(if sub { 4 } else { 3 }) as usize;
         // Only materialize the visible rows and one overflow entry. The
         // selection can change independently of the track metadata.
         let revision = m.controls.track_revision;
@@ -1896,10 +2023,11 @@ impl Ui {
             kind,
             limit,
             revision,
-            rows: m.track_labels(kind, limit - items.len()),
+            rows: m.track_labels(kind, limit - items.len() + 1),
         });
+        let overflow = cached.rows.len() > limit - items.len();
         for (id, desc) in &cached.rows {
-            if items.len() == limit - 1 {
+            if overflow && items.len() == limit - 1 {
                 items.push((
                     "循环切换全部轨道".into(),
                     Action::Key(if sub { "nextsub" } else { "nextaudio" }),
@@ -1978,13 +2106,22 @@ impl Ui {
     // exceptional overlays and on minimize, without a periodic GC timer.
     pub fn discard_overlay(&mut self, m: &Mpv) -> Result<(), String> {
         m.cmd(&["osd-overlay", "1", "none", ""])?;
-        self.last.clear();
+        self.release_sheet();
+        Ok(())
+    }
+
+    // A minimized player can stay open for hours. Only ordinary toolbar
+    // auto-hide keeps the paint buffers warm. Preserve the scroll position
+    // and selected row when releasing a potentially large playlist sheet.
+    fn release_sheet(&mut self) {
+        self.last = String::new();
+        self.ass = String::new();
         self.tips = Default::default();
         self.track_menu = None;
-        self.targets.clear();
+        self.targets = Vec::new();
+        self.list.names = Vec::new();
+        self.list.changed = true;
         self.invalidate_metrics();
-        self.trim_hidden_overlay();
-        Ok(())
     }
 
     fn trim_hidden_overlay(&mut self) {
@@ -2007,6 +2144,10 @@ impl Ui {
         if !self.visible || !matches!(self.menu, Menu::Audio | Menu::Subs) {
             self.track_menu = None;
         }
+        if !self.visible {
+            self.volume_open = false;
+            self.volume_drag = false;
+        }
         self.home_animating = false;
         if !self.metrics_visible() {
             self.invalidate_metrics();
@@ -2024,7 +2165,11 @@ impl Ui {
             m.watch_display_scale()?;
             self.sub_pos = 100;
         }
-        let size = logical_size(w, h, m.controls.display_scale, self.idle);
+        let size = if self.idle && !self.confirming() {
+            idle_canvas(w, h, m.controls.display_scale)
+        } else {
+            logical_size(w, h, m.controls.display_scale, self.idle)
+        };
         let resized = self.size != size;
         let viewport_changed = resized || self.pixels != (w, h);
         let switched = self.painted_scale != m.controls.display_scale;
@@ -2064,17 +2209,15 @@ impl Ui {
         if self.confirming() {
             #[cfg(windows)]
             self.draw_prompt();
-        } else if let Some(page) = self.about {
-            self.draw_about(page);
         } else if self.list.open {
             self.queue(m);
-        } else if self.settings {
-            self.preferences();
-            self.setting_ring();
-        } else if self.help {
-            self.shortcuts();
-        } else if self.metrics_visible() {
-            self.metrics(m);
+        } else if self.settings || self.help || self.about_open() {
+            self.draw_page();
+        } else {
+            self.reset_scroll();
+            if self.metrics_visible() {
+                self.metrics(m);
+            }
         }
         self.paint_hint(&m.controls);
         let sub_pos = if self.visible && !self.idle {
@@ -2122,7 +2265,7 @@ mod tests {
             (true, (1920, 1080)),
         ] {
             for compact in [false, true] {
-                for font in [Small, Normal, Large] {
+                for font in [Small, Smaller, Normal, Bigger, Large] {
                     let mut ui = Ui {
                         idle,
                         size,
@@ -2151,7 +2294,14 @@ mod tests {
                     };
                     if idle {
                         let panel = rect("close");
-                        assert_eq!((panel.1, panel.1 + panel.3), (76, size.1 - 46));
+                        assert_eq!(panel.1, 76);
+                        assert!(panel.1 + panel.3 <= size.1 - 46);
+                        if size.1 >= 680 && compact {
+                            assert!(panel.3 < 450)
+                        }
+                        if size.1 >= 1080 {
+                            assert!(panel.3 <= 68 + 9 * 66)
+                        }
                         let last = rect(if cfg!(windows) {
                             "update"
                         } else {
@@ -2227,7 +2377,7 @@ mod tests {
         let mut ui = Ui::default();
         for lang in Language::ALL {
             ui.prefs.lang = lang;
-            for font in [Small, Normal, Large] {
+            for font in [Small, Smaller, Normal, Bigger, Large] {
                 ui.prefs.font_size = font;
                 for width in [616, 630, 779, 780, 860, 1100] {
                     ui.ass.clear();
@@ -2236,7 +2386,7 @@ mod tests {
                     let mut end = width - 66 - Ui::settings_actions_width(width);
                     assert_eq!(ui.targets.len(), 2);
                     assert!(!ui.targets.iter().any(|(_, a)| *a == Action::Key("about")));
-                    for ((r, _), label) in ui.targets.iter().zip(["配色目录", "刷新"]) {
+                    for ((r, _), label) in ui.targets.iter().zip(["配色目录", "更多"]) {
                         let text = lang.tr(label);
                         let line = ui
                             .ass
@@ -2298,7 +2448,13 @@ mod tests {
             sizes[0]
         }
         for size in [(660, 464), (870, 520), (1100, 680), (1920, 1080)] {
-            for font in [FontSize::Small, FontSize::Normal, FontSize::Large] {
+            for font in [
+                FontSize::Small,
+                FontSize::Smaller,
+                FontSize::Normal,
+                FontSize::Bigger,
+                FontSize::Large,
+            ] {
                 for compact in [true, false] {
                     let mut ui = Ui {
                         idle: true,
@@ -2351,7 +2507,7 @@ mod tests {
                             &["Home", "Playlist", "Shortcuts", "Settings", "About"],
                             font.adjust(21),
                         );
-                        assert_eq!(nav, body, "sidebar vs settings at {size:?} {font:?}");
+                        assert_eq!(nav, body, "tabs vs settings at {size:?} {font:?}");
                         assert_eq!(
                             body,
                             font.adjust(ui.body_size()),
@@ -2364,7 +2520,9 @@ mod tests {
                                 "Dark",
                                 "Light",
                                 "80%",
+                                "90%",
                                 "100%",
+                                "115%",
                                 "130%",
                                 "Compact",
                                 "Comfortable",
@@ -2375,7 +2533,7 @@ mod tests {
                     }
                     same_size(
                         &ui.ass[panel_start..],
-                        &["Skin folder", "Reload"],
+                        &["Skin folder", "More"],
                         font.adjust(19),
                     );
                     #[cfg(windows)]
@@ -2399,7 +2557,13 @@ mod tests {
                     ui.prefs.lang = lang;
                     ui.shortcuts();
                     assert!(ui.ass.contains("Ctrl + O"));
-                    for key in ["keys-basic", "keys-more", "keys-app"] {
+                    for key in [
+                        "keys-basic",
+                        "keys-more",
+                        "keys-app",
+                        "key-settings",
+                        "mouse-settings",
+                    ] {
                         let &(Rect(x, y, w, h), action) = ui
                             .targets
                             .iter()
@@ -2413,6 +2577,8 @@ mod tests {
                     ui.key_page = 1;
                     ui.shortcuts();
                     for key in [
+                        "Shift+S",
+                        "Ctrl+C",
                         "Ctrl+J",
                         "Ctrl+B",
                         "Ctrl+Shift+L",
@@ -2460,6 +2626,28 @@ mod tests {
         assert!(!ui.metrics_visible());
         ui.menu = Menu::Closed;
         assert!(ui.metrics_visible());
+    }
+
+    #[test]
+    fn released_sheet_rebuilds_the_same_queue_without_retaining_buffers() {
+        let mut ui = Ui::default();
+        ui.list.open = true;
+        ui.list.first = 93;
+        ui.list.current = Some(94);
+        ui.list.names = vec!["x".repeat(60); 30];
+        ui.last.reserve(24000);
+        ui.ass.reserve(20000);
+        ui.targets.reserve(32);
+        ui.release_sheet();
+        assert_eq!(
+            ui.last.capacity()
+                + ui.ass.capacity()
+                + ui.targets.capacity()
+                + ui.list.names.capacity(),
+            0
+        );
+        assert!(ui.list.open && ui.list.changed);
+        assert_eq!((ui.list.first, ui.list.current), (93, Some(94)));
     }
 
     #[test]
@@ -2602,7 +2790,7 @@ mod tests {
                 for idle in [false, true] {
                     let size = logical_size(width.into(), height.into(), dpi, idle);
                     let (w, h) = size;
-                    assert!(w >= 660 && h >= if idle { 464 } else { 360 });
+                    assert!(w >= if idle { 520 } else { 660 } && h >= if idle { 464 } else { 360 });
                     let mut ui = Ui {
                         size,
                         idle,
@@ -2660,14 +2848,14 @@ mod tests {
             ..Default::default()
         };
         ui.home();
-        ui.mouse = (400, 24);
+        ui.mouse = (120, 24);
         assert!(ui.title_drag());
-        ui.mouse = (1020, 34);
+        ui.mouse = (1057, 34);
         assert!(!ui.title_drag());
         ui.mouse = (400, 500);
         assert!(!ui.title_drag());
         ui.borderless = false;
-        ui.mouse = (400, 24);
+        ui.mouse = (120, 24);
         assert!(!ui.title_drag());
     }
     #[test]

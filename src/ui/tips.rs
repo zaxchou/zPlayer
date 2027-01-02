@@ -79,6 +79,14 @@ impl Ui {
         }
         Some(match action {
             Key("home") if !self.wide_home() || self.prefs.compact => ("主页", ""),
+            Key("view-mode") => (
+                if self.prefs.full_view {
+                    "紧凑模式"
+                } else {
+                    "完整模式"
+                },
+                "",
+            ),
             Key("help") => ("快捷键", "F1"),
             Key("defaults") => ("关联格式", "F2"),
             Key("keyboard-toolbar") if !self.help => ("按键时隐藏工具栏", "F3"),
@@ -134,7 +142,12 @@ impl Ui {
         if self.tips.source == Source::Off {
             return;
         }
-        if self.dragging || self.dragged_window || c.minimized || self.language_focus.is_some() {
+        if self.volume_open
+            || self.dragging
+            || self.dragged_window
+            || c.minimized
+            || self.language_focus.is_some()
+        {
             self.tips = Hints::default();
             return;
         }
@@ -177,7 +190,9 @@ impl Ui {
             && natural > 440
             && let Some((a, b)) = balanced_lines(label)
         {
-            let width = (self.text_width(19, a).max(self.text_width(19, b)) + 32).min(510);
+            let width = (self.text_width(19, a).max(self.text_width(19, b)) + 32)
+                .min(510)
+                .min(self.size.0 - 24);
             let size = self.group_size(19, [(a, width - 32), (b, width - 32)]);
             let line = self.prefs.font_size.adjust(size);
             let tip = self.hint_bounds(r, width, 2 * line + 16);
@@ -187,7 +202,7 @@ impl Ui {
             self.left_content(tip.0 + 16, y + line, size, Text, b);
             return;
         }
-        let width = natural.clamp(64, self.size.0 - 24);
+        let width = natural.max(64).min(self.size.0 - 24);
         let height = self.prefs.font_size.adjust(19) + 16;
         let tip = self.hint_bounds(r, width, height);
         self.floating(tip, 8);
@@ -207,16 +222,10 @@ impl Ui {
 
     fn hint_bounds(&self, r: Rect, w: i32, h: i32) -> Rect {
         let (width, height) = self.size;
-        let x = (r.0 + (r.2 - w) / 2).clamp(8, width - w - 8);
-        // The vertical rail has another action directly above and below.
-        if self.wide_home() && r.0 + r.2 <= self.rail_width() {
-            return Rect(
-                self.rail_width() + 4,
-                (r.1 + (r.3 - h) / 2).clamp(8, height - h - 8),
-                w,
-                h,
-            );
-        }
+        // An intermediate resize can be narrower than the wrapped hint.
+        let w = w.min((width - 16).max(1));
+        let h = h.min((height - 16).max(1));
+        let x = (r.0 + (r.2 - w) / 2).clamp(8, (width - w - 8).max(8));
         // Keep the clock, seek bar and the hovered control visible.
         let top = if self.visible && !self.idle && r.1 >= height - 80 {
             height - if self.prefs.compact { 96 } else { 116 }
@@ -230,13 +239,27 @@ impl Ui {
         } else {
             above
         };
-        Rect(x, y.clamp(8, height - h - 8), w, h)
+        Rect(x, y.clamp(8, (height - h - 8).max(8)), w, h)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wrapped_hints_stay_on_screen_through_narrow_resizes() {
+        for size in [(320, 180), (480, 272), (520, 272), (760, 416)] {
+            let ui = Ui {
+                size,
+                ..Default::default()
+            };
+            for r in [Rect(0, 0, 40, 40), Rect(size.0 - 40, size.1 - 40, 40, 40)] {
+                let Rect(x, y, w, h) = ui.hint_bounds(r, 510, 72);
+                assert!(x >= 8 && y >= 8 && x + w <= size.0 - 8 && y + h <= size.1 - 8);
+            }
+        }
+    }
 
     #[test]
     fn hovering_schedules_one_deadline_and_moving_to_another_restarts_it() {
@@ -282,13 +305,14 @@ mod tests {
                 assert!(ui.hint_deadline().is_none());
                 assert_eq!(ui.hit(), Some(action));
                 if ui.wide_home() {
-                    assert!(ui.hint_bounds(r, 160, 40).0 > ui.rail_width());
+                    assert!(ui.hint_bounds(r, 160, 40).1 >= r.1 + r.3);
                 }
                 ui.hint_input("leave");
                 assert!(ui.tips.target.is_none());
                 ui.targets.clear();
                 ui.ass.clear();
                 ui.settings = true;
+                ui.navigate("more-settings");
                 ui.preferences();
                 assert!(!ui.ass.contains("}F6"));
                 ui.setting_focus = Some("reload-skin");

@@ -3,13 +3,12 @@ use std::{env, path::PathBuf, process::Command};
 // Cargo can find MSVC from an ordinary PowerShell session even when rc.exe
 // is absent from PATH. Look for the Windows 10/11 SDK alongside MSVC.
 fn resource_compiler() -> PathBuf {
-    if let Some(paths) = env::var_os("PATH") {
-        if let Some(rc) = env::split_paths(&paths)
+    if let Some(paths) = env::var_os("PATH")
+        && let Some(rc) = env::split_paths(&paths)
             .map(|p| p.join("rc.exe"))
             .find(|p| p.is_file())
-        {
-            return rc;
-        }
+    {
+        return rc;
     }
     let root = PathBuf::from(env::var_os("ProgramFiles(x86)").unwrap_or_default())
         .join("Windows Kits/10/bin");
@@ -46,6 +45,7 @@ fn main() {
     .expect("write embedded helper");
     println!("cargo:rerun-if-changed=assets/windows.rc");
     println!("cargo:rerun-if-changed=assets/zplayer.ico");
+    println!("cargo:rerun-if-changed=assets/media");
     let msvc = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
     let out =
         PathBuf::from(env::var_os("OUT_DIR").unwrap()).join(if msvc { "app.res" } else { "app.o" });

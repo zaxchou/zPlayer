@@ -32,8 +32,10 @@ def check(args, root):
             data = bytearray()
             while player.poll() is None and time.monotonic() < deadline:
                 data.extend(trace.read())
-                opened = data.find(b'Opening done: ' + os.fsencode(path))
-                if opened >= 0 and b'playback restart complete' in data[opened:]:
+                # mpv may have opened the next file before the key press.
+                # Require selection of the exact file and a subsequent restart.
+                selected = data.find(b'[cplayer] Playing: ' + os.fsencode(path) + b'\n')
+                if selected >= 0 and b'[cplayer] playback restart complete' in data[selected:]:
                     return
                 time.sleep(.02)
             raise RuntimeError(f'No restart for {path}: {data[-500:]}')

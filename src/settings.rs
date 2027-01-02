@@ -4,6 +4,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
+const PROFILE: &str = if cfg!(feature = "dev-preview") {
+    "zPlayer-Dev"
+} else {
+    "zPlayer"
+};
+
 pub fn directory() -> io::Result<PathBuf> {
     let base = if cfg!(windows) {
         std::env::var_os("APPDATA").map(PathBuf::from)
@@ -14,14 +20,14 @@ pub fn directory() -> io::Result<PathBuf> {
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
     };
     base.filter(|p| p.is_absolute())
-        .map(|p| p.join("zPlayer"))
+        .map(|p| p.join(PROFILE))
         .ok_or_else(|| io::Error::other("missing config directory"))
 }
 
 // Normal settings fit in 512 bytes, and 128 saved positions in 4 KiB.
 // Avoid sizing allocations from file metadata, especially for redirected
 // AppData. Detect overflow instead of accepting a partial final record.
-fn read_small(path: &Path, limit: usize) -> io::Result<String> {
+pub(crate) fn read_small(path: &Path, limit: usize) -> io::Result<String> {
     use io::Read;
     let file = fs::File::open(path)?;
     let mut data = String::with_capacity(limit.min(512));
@@ -35,6 +41,9 @@ fn read_small(path: &Path, limit: usize) -> io::Result<String> {
 // Only consulted on the first usable home screen. Opening a media file
 // directly never waits for a release check or writes to the profile here.
 pub(crate) fn new_release() -> bool {
+    if cfg!(feature = "dev-preview") {
+        return false;
+    }
     let Ok(root) = directory() else { return false };
     let marker = root.join("seen-version");
     let previous = read_small(&marker, 64).ok();
@@ -110,8 +119,10 @@ pub const SPEEDS: [f64; 12] = [
 #[derive(Default, Debug, Clone, Copy, PartialEq)]
 pub enum FontSize {
     Small,
+    Smaller,
     #[default]
     Normal,
+    Bigger,
     Large,
 }
 
@@ -119,7 +130,9 @@ impl FontSize {
     fn percent(self) -> i32 {
         match self {
             Self::Small => 80,
+            Self::Smaller => 90,
             Self::Normal => 100,
+            Self::Bigger => 115,
             Self::Large => 130,
         }
     }
@@ -134,12 +147,47 @@ impl FontSize {
     }
 }
 
+#[derive(Debug, Default, PartialEq)]
+pub struct Behavior {
+    pub folder: bool,
+    pub min_pause: bool,
+    pub pin: bool,
+    pub mini: bool,
+    pub end_home: bool,
+    pub tracks: bool,
+}
+impl Behavior {
+    pub fn keys(&self) -> [(&'static str, bool); 6] {
+        [
+            ("folder_auto", self.folder),
+            ("min_pause", self.min_pause),
+            ("pin", self.pin),
+            ("mini", self.mini),
+            ("end_home", self.end_home),
+            ("remember_tracks", self.tracks),
+        ]
+    }
+    pub fn toggle(&mut self, key: &str) -> bool {
+        let target = match key {
+            "folder_auto" => &mut self.folder,
+            "min_pause" => &mut self.min_pause,
+            "pin" => &mut self.pin,
+            "mini" => &mut self.mini,
+            "end_home" => &mut self.end_home,
+            "remember_tracks" => &mut self.tracks,
+            _ => return false,
+        };
+        *target = !*target;
+        true
+    }
+}
 #[derive(Debug, PartialEq)]
 pub struct Settings {
     pub lang: Language,
     pub follow_system: bool,
     pub font_size: FontSize,
     pub compact: bool,
+    pub full_view: bool,
     pub light: bool,
     pub keyboard_toolbar: bool,
     pub resume: bool,
@@ -151,6 +199,15 @@ pub struct Settings {
     pub zero_copy: bool,
     pub remember_volume: bool,
     pub volume: u8,
+    pub start_volume: u8,
+    pub max_volume: u8,
+    pub feedback: u8,
+    pub behavior: Behavior,
+    pub shortcuts: crate::shortcuts::Keys,
+    pub window_mode: u8,
+    pub mouse: crate::gesture::Map,
+    pub jpeg: bool,
+    pub screenshot_dir: Option<PathBuf>,
     pub jump: u8,
     // None keeps mpv's live speed across files, as in older profiles.
     pub default_speed: Option<f64>,
@@ -162,23 +219,40 @@ impl Default for Settings {
             follow_system: true,
             font_size: FontSize::Normal,
             compact: false,
+            full_view: false,
             light: false,
             keyboard_toolbar: false,
             resume: true,
             repeat: false,
             clear_playlist: true,
-            auto_update: true,
+            auto_update: !cfg!(feature = "dev-preview"),
             auto_restart: false,
             gpu_queue: 0,
             zero_copy: false,
             remember_volume: true,
             volume: 100,
+            start_volume: 100,
+            max_volume: 100,
+            feedback: 1,
+            shortcuts: Default::default(),
+            behavior: Behavior::default(),
+            window_mode: 0,
+            mouse: Default::default(),
+            jpeg: false,
+            screenshot_dir: None,
             jump: 5,
             default_speed: None,
         }
     }
 }
 impl Settings {
+    pub fn initial_volume(&self) -> u8 {
+        if self.remember_volume {
+            self.volume.min(self.max_volume)
+        } else {
+            self.start_volume
+        }
+    }
     pub fn set_language(&mut self, choice: Option<Language>) {
         self.follow_system = choice.is_none();
         self.lang = choice.unwrap_or_else(Language::system);
@@ -188,9 +262,19 @@ impl Settings {
         let mut language = None;
         for (key, v) in data.lines().filter_map(|l| l.split_once('=')) {
             match (key, v) {
+                ("screenshot_format", "jpg") => s.jpeg = true,
+                ("screenshot_dir", path) if Path::new(path).is_absolute() => {
+                    s.screenshot_dir = Some(path.into())
+                }
+                ("window_mode", "1" | "2" | "3") => s.window_mode = v.parse().unwrap_or(0),
+                ("mouse", value) => s.mouse.read(value),
+                ("shortcuts", skeys) => s.shortcuts = crate::shortcuts::Keys::read(skeys),
                 ("language", code) => language = Language::parse(code),
+                ("font_size", "90") => s.font_size = FontSize::Smaller,
+                ("font_size", "115") => s.font_size = FontSize::Bigger,
                 ("font_size", "small") => s.font_size = FontSize::Small,
                 ("font_size", "large") => s.font_size = FontSize::Large,
+                ("full_view", "true") => s.full_view = true,
                 ("density", "compact") => s.compact = true,
                 ("theme", "light") => s.light = true,
                 ("keyboard_toolbar", "true") => s.keyboard_toolbar = true,
@@ -199,6 +283,7 @@ impl Settings {
                 ("gpu_queue", "2") => s.gpu_queue = 2,
                 ("zero_copy", "true") => s.zero_copy = true,
                 ("auto_update", "false") => s.auto_update = false,
+                ("auto_update", "true") => s.auto_update = true,
                 ("auto_restart", "true") => s.auto_restart = true,
                 ("clear_playlist", "false") => s.clear_playlist = false,
                 ("repeat", "true") => s.repeat = true,
@@ -206,11 +291,23 @@ impl Settings {
                 ("default_speed", n) => {
                     s.default_speed = n.parse().ok().filter(|rate| SPEEDS.contains(rate));
                 }
-                ("volume", n) => s.volume = n.parse::<u8>().unwrap_or(100).min(100),
+                ("folder_auto", "true") => s.behavior.folder = true,
+                ("min_pause", "true") => s.behavior.min_pause = true,
+                ("pin", "true") => s.behavior.pin = true,
+                ("mini", "true") => s.behavior.mini = true,
+                ("remember_tracks", "true") => s.behavior.tracks = true,
+                ("end_home", "true") => s.behavior.end_home = true,
+                ("feedback", "0" | "2") => s.feedback = v.parse().unwrap_or(1),
+                ("volume", n) => s.volume = n.parse::<u8>().unwrap_or(100),
+                ("max_volume", "125" | "150" | "200") => s.max_volume = v.parse().unwrap_or(100),
+                ("start_volume", "0" | "20" | "40" | "60" | "80") => {
+                    s.start_volume = v.parse().unwrap_or(100)
+                }
                 ("jump", "3" | "5" | "10" | "30") => s.jump = v.parse().unwrap_or(5),
                 _ => (),
             }
         }
+        s.volume = s.volume.min(s.max_volume);
         s.set_language(language);
         s
     }
@@ -230,7 +327,9 @@ impl Settings {
     fn encode(&self) -> String {
         let font = match self.font_size {
             FontSize::Small => "small",
+            FontSize::Smaller => "90",
             FontSize::Normal => "normal",
+            FontSize::Bigger => "115",
             FontSize::Large => "large",
         };
         let density = if self.compact {
@@ -258,6 +357,39 @@ impl Settings {
             self.zero_copy,
             self.gpu_queue
         );
+        data.push_str(&format!(
+            "max_volume={}\nstart_volume={}\n",
+            self.max_volume, self.start_volume
+        ));
+        data.push_str(&format!("feedback={}\n", self.feedback));
+        for (key, on) in self.behavior.keys() {
+            if on {
+                data.push_str(&format!("{key}=true\n"));
+            }
+        }
+        if self.shortcuts != Default::default() {
+            data.push_str(&format!("shortcuts={}\n", self.shortcuts.encode()))
+        }
+        if self.full_view {
+            data.push_str("full_view=true\n");
+        }
+        if self.window_mode != 0 {
+            data.push_str(&format!("window_mode={}\n", self.window_mode))
+        }
+        if self.mouse != Default::default() {
+            data.push_str(&format!("mouse={}\n", self.mouse.encode()))
+        }
+        if self.jpeg {
+            data.push_str("screenshot_format=jpg\n");
+        }
+        if let Some(dir) = self
+            .screenshot_dir
+            .as_ref()
+            .and_then(|d| d.to_str())
+            .filter(|s| !s.contains(['\n', '\r']) && s.len() < 8192)
+        {
+            data.push_str(&format!("screenshot_dir={dir}\n"));
+        }
         if let Some(rate) = self.default_speed {
             use std::fmt::Write;
             let _ = writeln!(data, "default_speed={rate}");
@@ -341,30 +473,73 @@ fn resumable(pos: f64, duration: f64) -> bool {
         && pos >= 3.
         && pos < duration - (duration * 0.05).min(10.)
 }
-pub fn remember(id: u64, pos: f64, duration: f64) -> io::Result<()> {
+pub fn remember(
+    known_id: Option<u64>,
+    resolve: impl FnOnce() -> Option<u64>,
+    pos: f64,
+    duration: f64,
+) -> io::Result<()> {
     let path = directory()?.join("positions");
     let data = match read_small(&path, HISTORY_LIMIT) {
         Ok(data) => data,
         Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e),
     };
-    let mut entries: Vec<_> = records(&data).collect();
-    let before = entries.len();
-    entries.retain(|r| r.0 != id);
-    if resumable(pos, duration) {
-        entries.insert(0, (id, pos));
-    } else if before == entries.len() {
-        return Ok(());
+    if let Some(next) = update_history(&data, known_id, resolve, pos, duration) {
+        write(&path, &next)?;
     }
-    let mut text = String::new();
-    for (key, time) in entries.into_iter().take(128) {
-        use std::fmt::Write;
+    Ok(())
+}
+
+fn update_history(
+    data: &str,
+    known_id: Option<u64>,
+    resolve: impl FnOnce() -> Option<u64>,
+    pos: f64,
+    duration: f64,
+) -> Option<String> {
+    use std::fmt::Write;
+    let save = resumable(pos, duration);
+    // A quick preview with no previous history cannot add or remove a row.
+    // Don't reopen the media file just to calculate a key we won't use.
+    if !save && data.is_empty() {
+        return None;
+    }
+    let id = known_id.or_else(resolve)?;
+    if !save && !records(data).any(|(key, _)| key == id) {
+        return None;
+    }
+    let mut text = String::with_capacity(data.len().min(4096) + 32);
+    if save {
+        let _ = writeln!(text, "{id:016x} {pos:.3}");
+    }
+    // Stream the retained rows instead of allocating and reshuffling a Vec.
+    for (key, time) in records(data)
+        .filter(|r| r.0 != id)
+        .take(128 - usize::from(save))
+    {
         let _ = writeln!(text, "{key:016x} {time:.3}");
     }
-    if data == text {
-        return Ok(());
-    }
-    write(&path, &text)
+    (data != text).then_some(text)
+}
+
+#[test]
+fn rapid_switches_skip_identity_but_still_clear_finished_history() {
+    assert_eq!(update_history("", None, || unreachable!(), 1., 90.), None);
+    let data = "0000000000000007 42.000\n";
+    assert_eq!(
+        update_history(data, None, || Some(7), 0., 90.).as_deref(),
+        Some("")
+    );
+    assert_eq!(
+        update_history(data, Some(7), || unreachable!(), 42., 90.),
+        None
+    );
+    let full: String = (0..128).map(|i| format!("{i:016x} 4.000\n")).collect();
+    let next = update_history(&full, None, || Some(500), 55., 90.).unwrap();
+    assert_eq!(records(&next).count(), 128);
+    assert_eq!(records(&next).next(), Some((500, 55.)));
+    assert_eq!(records(&next).last(), Some((126, 4.)));
 }
 
 #[cfg(test)]
@@ -416,7 +591,9 @@ mod tests {
 
     #[test]
     fn empty_history_defers_identity_until_unload() {
-        let path = file!();
+        // Standalone Windows test binaries may run outside the source tree.
+        let exe = std::env::current_exe().unwrap();
+        let path = exe.to_str().unwrap();
         assert_eq!(resume_point(path, ""), (None, None));
         let id = video_id(path).unwrap();
         assert_eq!(
@@ -436,6 +613,15 @@ mod tests {
     }
 
     #[test]
+    fn preview_has_a_private_profile_and_requires_update_opt_in() {
+        let preview = cfg!(feature = "dev-preview");
+        assert_eq!(PROFILE, if preview { "zPlayer-Dev" } else { "zPlayer" });
+        assert_eq!(Settings::default().auto_update, !preview);
+        assert!(Settings::parse("auto_update=true").auto_update);
+        assert!(!Settings::parse("auto_update=false").auto_update);
+    }
+
+    #[test]
     fn version_watermark_uses_numeric_components_and_ignores_rollback() {
         assert_eq!(newer("1.4.10", "1.4.9"), Some(true));
         assert_eq!(newer("1.4.2", "1.4.2\n"), Some(false));
@@ -449,7 +635,7 @@ mod tests {
     fn text_scale_is_proportional_and_rounded_once() {
         use FontSize::*;
         assert_eq!([Small, Normal, Large].map(|f| f.adjust(21)), [17, 21, 27]);
-        for font in [Small, Normal, Large] {
+        for font in [Small, Smaller, Normal, Bigger, Large] {
             for base in 14..=32 {
                 for limit in 14..=42 {
                     let fit = font.fit(base, limit);
@@ -475,7 +661,13 @@ mod tests {
         assert!(!old.compact);
         assert!(!old.auto_restart);
         for lang in Language::ALL {
-            for font_size in [FontSize::Small, FontSize::Normal, FontSize::Large] {
+            for font_size in [
+                FontSize::Small,
+                FontSize::Smaller,
+                FontSize::Normal,
+                FontSize::Bigger,
+                FontSize::Large,
+            ] {
                 for compact in [false, true] {
                     let prefs = Settings {
                         lang,
@@ -497,9 +689,26 @@ mod tests {
             follow_system: false,
             font_size: FontSize::Large,
             compact: true,
+            full_view: true,
             light: true,
             resume: false,
+            window_mode: 2,
+            mouse: crate::gesture::Map([0, 1, 2, 3, 4, 5, 2, 1, 3]),
+            jpeg: true,
+            screenshot_dir: Some(std::env::temp_dir()),
             volume: 42,
+            start_volume: 60,
+            max_volume: 150,
+            feedback: 2,
+            shortcuts: crate::shortcuts::Keys::read("1d----3---"),
+            behavior: Behavior {
+                folder: true,
+                min_pause: true,
+                pin: true,
+                mini: true,
+                end_home: true,
+                tracks: true,
+            },
             jump: 10,
             default_speed: Some(1.5),
             repeat: true,

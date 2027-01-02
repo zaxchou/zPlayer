@@ -65,7 +65,7 @@ pub fn configure(m: &Mpv, o: &Options) -> Result<(), String> {
                 // The decoder's own reference surface pool stays automatic.
                 m.option(c"swapchain-depth", c"1")?;
             }
-            if o.lean_gpu {
+            if o.lean_gpu && !o.quality {
                 // Bound only *extra* decoder surfaces on the opt-in path.
                 // The codec's reference pool and normal playback are untouched.
                 m.option(c"hwdec-extra-frames", c"5")?;
@@ -176,27 +176,96 @@ fn uhd_threads(pixels: f64, cores: usize, h264: bool, lean: bool) -> &'static st
 }
 
 #[cfg(any(windows, test))]
-fn trim_latency_pool(pixels: f64, rate: f64, lean: bool, latency: bool, quality: bool) -> bool {
-    // A depth-one swapchain, one decode worker and no interpolation.
-    // Do not constrain the reference frames required by the codec itself.
-    latency
-        && !lean
-        && !quality
-        && pixels.is_finite()
-        && pixels >= 3840. * 2160.
+fn compact_hevc(v: &crate::mpv::VideoHint, rate: f64) -> bool {
+    // Limit both source and effective rates. Slowing a 60 fps clip down
+    // must not opt it into the small pool on open.
+    v.codec == crate::mpv::VideoCodec::Hevc
+        && v.width > 0.
+        && v.height > 0.
+        && (3840. * 2160. ..=f64::MAX).contains(&(v.width * v.height))
+        && v.fps > 0.
+        && v.fps <= 30.
         && rate > 0.
-        && rate <= 32.
+        && rate <= 30.
 }
 
 #[cfg(any(windows, test))]
-fn d3d_threads(rate: f64, low_latency: bool) -> &'static str {
-    if low_latency {
-        "1"
-    } else if rate > 0. && rate <= 32. {
-        "2"
-    } else {
-        "4"
+fn file_spares(
+    v: &crate::mpv::VideoHint,
+    rate: f64,
+    applied: bool,
+    low_latency: bool,
+    lean: bool,
+    quality: bool,
+) -> Option<&'static str> {
+    if !applied || quality {
+        return None;
     }
+    if compact_hevc(v, rate) {
+        // Keep the verified 2+2 policy except for an explicit lean,
+        // single-slot presentation queue. Never trim codec references.
+        return Some(if lean && low_latency { "1" } else { "2" });
+    }
+    let pixels = v.width * v.height;
+    if !low_latency
+        || v.codec == crate::mpv::VideoCodec::Hevc
+        || !(v.width > 0.
+            && v.height > 0.
+            && pixels.is_finite()
+            && v.fps > 0.
+            && v.fps <= 32.
+            && rate > 0.
+            && rate <= 32.)
+    {
+        return None;
+    }
+    // On the measured AVC path the second worker accounted for two
+    // surfaces. Recover those from spares only, never from concurrency.
+    if v.codec == crate::mpv::VideoCodec::H264 {
+        if pixels >= 3840. * 2160. {
+            return Some("3");
+        }
+        if pixels >= 1920. * 1080. {
+            return Some("4");
+        }
+    }
+    (!lean && pixels >= 3840. * 2160.).then_some("5")
+}
+
+#[cfg(any(windows, test))]
+fn d3d_threads(rate: f64) -> &'static str {
+    // A single worker can return the last frame before the next HEVC
+    // keyframe on a backwards seek, even with the automatic surface pool.
+    // Presentation depth must not pick decoder threading. This also covers
+    // missing codec hints and track changes within a file.
+    if rate > 0. && rate <= 32. { "2" } else { "4" }
+}
+
+#[cfg(any(windows, test))]
+fn short_read_ahead(v: &crate::mpv::VideoHint, rate: f64, fixed: impl FnOnce() -> bool) -> bool {
+    // Avoid speculative compressed packets on heavy, long-GOP local seeks.
+    // Keep the 12 MiB ceiling available for bursts and large packets.
+    v.width * v.height >= 7680. * 4320. && compact_hevc(v, rate) && fixed()
+}
+
+#[cfg(windows)]
+fn fixed_drive(path: &str) -> bool {
+    use std::path::{Component, Prefix};
+    use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+    let path = std::path::Path::new(path);
+    if !path.is_absolute() {
+        return false;
+    }
+    let Some(Component::Prefix(p)) = path.components().next() else {
+        return false;
+    };
+    let Prefix::Disk(drive) = p.kind() else {
+        return false;
+    };
+    let root = [u16::from(drive), 58, 92, 0];
+    // SAFETY: NUL-terminated drive root, live throughout the call.
+    // DRIVE_FIXED = 3. Exclude removable, remote and unknown volumes.
+    unsafe { GetDriveTypeW(root.as_ptr()) == 3 }
 }
 
 fn threads(pixels: f64, fps: f64, speed: f64, h264: bool, lean: bool) -> &'static str {
@@ -227,7 +296,13 @@ fn decode_speed(first: bool, initial: Option<f64>, live: impl FnOnce() -> f64) -
     if first { initial.unwrap_or(1.) } else { live() }
 }
 
-pub fn tune_decoder(m: &Mpv, _opts: &Options, first: bool, default_speed: Option<f64>) -> f64 {
+pub fn tune_decoder(
+    m: &Mpv,
+    _opts: &Options,
+    first: bool,
+    default_speed: Option<f64>,
+    video: Option<crate::mpv::VideoHint>,
+) -> f64 {
     // Apply the saved rate before audio or video starts. Explicit --speed
     // takes precedence for this run. A failed set must never block loading.
     let applied = default_speed.filter(|rate| {
@@ -235,7 +310,6 @@ pub fn tune_decoder(m: &Mpv, _opts: &Options, first: bool, default_speed: Option
     });
     // Reuse metadata and the playback rate for both paths. Set both policies
     // before opening the decoder so a fallback never inherits the GPU limit.
-    let video = m.video_hint();
     // mpv creates the audio-only window before notifying FILE_LOADED.
     // Request it while on_preloaded still holds the core, otherwise audio
     // may reach PLAYBACK_RESTART before a current-vo exists.
@@ -254,28 +328,43 @@ pub fn tune_decoder(m: &Mpv, _opts: &Options, first: bool, default_speed: Option
         && (!_opts.quality || _opts.low_latency)
     {
         let rate = video.as_ref().map_or(0., |v| v.fps * speed);
-        if let Some(v) = &video
-            && trim_latency_pool(
-                v.width * v.height,
+        // Keep normal presentation depth. Older DLLs may lack hwdec-threads,
+        // so retain automatic buffering if they reject the new policy.
+        let applied = m
+            .cmd(&["set", "file-local-options/hwdec-threads", d3d_threads(rate)])
+            .is_ok();
+        if let Some(extra) = video.as_ref().and_then(|v| {
+            file_spares(
+                v,
                 rate,
-                _opts.lean_gpu,
+                applied,
                 _opts.low_latency,
+                _opts.lean_gpu,
                 _opts.quality,
             )
-        {
+        }) {
             // Restore auto on unload, even if an incoming track lacks metadata.
-            // Avoid toggling global options on the active decoder.
-            let _ = m.cmd(&["set", "file-local-options/hwdec-extra-frames", "5"]);
+            let _ = m.cmd(&["set", "file-local-options/hwdec-extra-frames", extra]);
+            if video
+                .as_ref()
+                .is_some_and(|v| short_read_ahead(v, rate, || fixed_drive(&m.get(c"path"))))
+            {
+                let _ = m.cmd(&["set", "file-local-options/demuxer-readahead-secs", "0.125"]);
+            }
         }
-        // Optional on older DLLs. Reset for each new file, including unknown rates.
-        let _ = m.cmd(&["set", "hwdec-threads", d3d_threads(rate, _opts.low_latency)]);
     }
     #[cfg(windows)]
     let lean = _opts.lean_gpu && !_opts.quality && !_opts.headless;
     #[cfg(not(windows))]
     let lean = false;
     let choice = video.as_ref().map_or("0", |v| {
-        threads(v.width * v.height, v.fps, speed, v.h264, lean)
+        threads(
+            v.width * v.height,
+            v.fps,
+            speed,
+            v.codec == crate::mpv::VideoCodec::H264,
+            lean,
+        )
     });
     let _ = m.cmd(&["set", "vd-lavc-threads", choice]);
     video.map_or(0., |v| v.width * v.height)
@@ -284,8 +373,6 @@ pub fn tune_decoder(m: &Mpv, _opts: &Options, first: bool, default_speed: Option
 // Measure exact positioning separately from keyboard repeat and UI timing.
 // The player is paused, so time-pos is stable at each playback restart.
 pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
-    use crate::mpv::Event;
-    use std::time::{Duration, Instant};
     let duration = m.read_number(c"duration");
     if !duration.is_finite()
         || duration <= 0.
@@ -294,8 +381,40 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
     {
         return Err("需要可定位且时长已知的视频".into());
     }
-    for fraction in [0.7, 0.2, 0.6] {
-        let target = duration * fraction;
+    let targets = [0.7, 0.2, 0.6].map(|fraction| duration * fraction);
+    #[cfg(feature = "dev-preview")]
+    if let Ok(list) = std::env::var("ZPLAYER_REPLAY_SEEKS") {
+        // Replay the same absolute requests even if keyboard rounding changes.
+        let replay = replay_targets(&list, duration)?;
+        return measure_targets(m, &replay, true);
+    }
+    measure_targets(m, &targets, false)
+}
+
+#[cfg(feature = "dev-preview")]
+fn replay_targets(list: &str, duration: f64) -> Result<Vec<f64>, String> {
+    let mut targets = Vec::new();
+    for value in list.split(',') {
+        let target = value
+            .parse::<f64>()
+            .ok()
+            .filter(|t| (0. ..duration).contains(t))
+            .ok_or("Invalid seek replay")?;
+        if targets.len() >= 128 {
+            return Err("Invalid seek replay".into());
+        }
+        targets.push(target);
+    }
+    Ok(targets)
+}
+
+fn measure_targets(m: &mut Mpv, targets: &[f64], replay: bool) -> Result<(), String> {
+    use crate::mpv::Event;
+    use std::time::{Duration, Instant};
+    for &target in targets {
+        if replay {
+            std::thread::sleep(Duration::from_millis(75));
+        }
         let start = Instant::now();
         m.seek_exact(target)?;
         loop {
@@ -321,7 +440,9 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
                 }
                 Event::Shutdown | Event::Unload(_) => return Err("定位测试中止".into()),
                 Event::Failed(error) => return Err(error),
-                Event::Action(key, _) if key == "quit" => return Err("定位测试中止".into()),
+                Event::Action(key, _) if matches!(key.as_ref(), "quit" | "close-window") => {
+                    return Err("定位测试中止".into());
+                }
                 _ => (),
             }
         }
@@ -336,6 +457,26 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[cfg(feature = "dev-preview")]
+    fn preview_replay_validates_the_entire_sequence() {
+        assert_eq!(
+            replay_targets("9.483154,6.508219", 24.).unwrap(),
+            [9.483154, 6.508219]
+        );
+        for bad in [
+            "",
+            "1,",
+            "-1",
+            "0,NaN",
+            "inf",
+            "24",
+            &("1,".repeat(128) + "1"),
+        ] {
+            assert!(replay_targets(bad, 24.).is_err());
+        }
+    }
+
     #[test]
     fn first_direct_open_skips_speed_query_but_later_files_follow_live_speed() {
         assert_eq!(decode_speed(true, None, || unreachable!()), 1.);
@@ -370,22 +511,105 @@ mod tests {
     }
 
     #[test]
-    fn depth_one_uhd_pool_is_opt_in_and_rate_limited() {
-        let p = 3840. * 2160.;
-        for (size, rate, expect) in [
-            (p, 24., true),
-            (p * 4., 32., true),
-            (p, 60., false),
-            (p, 0., false),
-            (p / 4., 30., false),
-            (f64::INFINITY, 24., false),
-            (p, f64::NAN, false),
+    fn compact_decoder_requires_known_low_rate_uhd_hevc() {
+        use crate::mpv::{VideoCodec::*, VideoHint};
+        let eligible = |width, height, fps, speed, codec| {
+            let v = VideoHint {
+                width,
+                height,
+                fps,
+                codec,
+            };
+            compact_hevc(&v, fps * speed)
+        };
+        assert!(eligible(3840., 2160., 30., 1., Hevc));
+        assert!(eligible(7680., 4320., 24., 1.25, Hevc));
+        assert!(!eligible(1920., 1080., 24., 1., Hevc));
+        assert!(!eligible(f64::INFINITY, 2160., 24., 1., Hevc));
+        for (fps, speed, codec) in [
+            (24., 1., H264),
+            (24., 1., Other),
+            (60., 0.5, Hevc),
+            (24., 2., Hevc),
+            (0., 1., Hevc),
+            (f64::NAN, 1., Hevc),
+            (24., 0., Hevc),
+            (24., f64::NAN, Hevc),
         ] {
-            assert_eq!(trim_latency_pool(size, rate, false, true, false), expect);
-            assert!(!trim_latency_pool(size, rate, false, false, false));
-            assert!(!trim_latency_pool(size, rate, true, true, false));
-            assert!(!trim_latency_pool(size, rate, false, true, true));
+            assert!(!eligible(3840., 2160., fps, speed, codec));
         }
+    }
+
+    #[test]
+    fn file_pool_never_bypasses_rate_or_worker_checks() {
+        use crate::mpv::{VideoCodec::*, VideoHint};
+        let mut v = VideoHint {
+            width: 3840.,
+            height: 2160.,
+            fps: 24.,
+            codec: Hevc,
+        };
+        for (latency, lean) in [(false, false), (true, false), (true, true)] {
+            assert_eq!(
+                file_spares(&v, 24., true, latency, lean, false),
+                Some(if lean { "1" } else { "2" })
+            );
+            assert_eq!(file_spares(&v, 24., false, latency, lean, false), None);
+            assert_eq!(file_spares(&v, 24., true, latency, lean, true), None);
+            assert_eq!(file_spares(&v, 31., true, latency, lean, false), None);
+        }
+        for codec in [Hevc, H264, Other] {
+            v.codec = codec;
+            for fps in [0., 60., f64::NAN] {
+                v.fps = fps;
+                assert_eq!(file_spares(&v, 30., true, true, false, false), None);
+            }
+        }
+        v.fps = 32.;
+        assert_eq!(file_spares(&v, 32., true, true, false, false), Some("5"));
+        assert_eq!(file_spares(&v, 32., false, true, false, false), None);
+        assert_eq!(file_spares(&v, 32., true, false, false, false), None);
+        assert_eq!(file_spares(&v, 32., true, true, true, false), None);
+        for pixels in [0., 1920., f64::INFINITY, f64::NAN] {
+            v.width = pixels;
+            assert_eq!(file_spares(&v, 32., true, true, false, false), None);
+        }
+    }
+
+    #[test]
+    fn lean_pool_never_changes_worker_count_or_fast_source_limits() {
+        use crate::mpv::{VideoCodec::*, VideoHint};
+        let mut v = VideoHint {
+            codec: Hevc,
+            width: 7680.,
+            height: 4320.,
+            fps: 24.,
+        };
+        for rate in [24., 30.] {
+            assert_eq!(d3d_threads(rate), "2");
+            assert_eq!(file_spares(&v, rate, true, true, true, false), Some("1"));
+            assert_eq!(file_spares(&v, rate, true, true, false, false), Some("2"));
+            assert_eq!(file_spares(&v, rate, true, false, true, false), Some("2"));
+            assert!(short_read_ahead(&v, rate, || true));
+            assert!(!short_read_ahead(&v, rate, || false));
+        }
+        assert!(!short_read_ahead(&v, 36., || panic!()));
+        v.fps = 60.;
+        assert_eq!(file_spares(&v, 30., true, true, true, false), None);
+        assert!(!short_read_ahead(&v, 30., || panic!()));
+        v.fps = 24.;
+        v.width = 3840.;
+        v.height = 2160.;
+        assert!(!short_read_ahead(&v, 24., || panic!()));
+        v.codec = H264;
+        assert_eq!(file_spares(&v, 24., true, true, false, false), Some("3"));
+        assert_eq!(file_spares(&v, 24., true, false, false, false), None);
+        v.width = 1920.;
+        v.height = 1080.;
+        assert_eq!(file_spares(&v, 24., true, true, true, false), Some("4"));
+        assert_eq!(file_spares(&v, 24., false, true, true, false), None);
+        v.fps = 60.;
+        assert_eq!(file_spares(&v, 30., true, true, true, false), None);
     }
 
     #[test]
@@ -395,11 +619,12 @@ mod tests {
             (0., "4"),
             (24., "2"),
             (30., "2"),
+            (32., "2"),
+            (32.01, "4"),
             (60., "4"),
             (f64::NAN, "4"),
         ] {
-            assert_eq!(d3d_threads(fps, false), native);
-            assert_eq!(d3d_threads(fps, true), "1");
+            assert_eq!(d3d_threads(fps), native);
         }
         assert_eq!(uhd_threads(uhd, 4, false, false), "3");
         assert_eq!(uhd_threads(uhd * 4., 4, true, false), "3");

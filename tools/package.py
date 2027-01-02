@@ -66,19 +66,68 @@ def pack_tree(portable, base, paths, seven_zip):
                 print(f'{name} bytes={info.file_size} deflated={info.compress_size}')
 
 
-def notices(folder, windows):
+def notices(folder, windows, arch):
     registry = Path(os.getenv('CARGO_HOME', Path.home() / '.cargo')) / 'registry/src'
     lock = tomllib.loads((ROOT / 'Cargo.lock').read_text(encoding='utf-8'))
     folder.mkdir(parents=True, exist_ok=True)
+    # Cargo.lock can include optional dependencies not fetched by cargo build.
+    # Only collect the runtime dependencies for the platform being packaged.
+    cpu = 'aarch64' if arch == 'arm64' else 'x86_64'
+    target = cpu + ('-pc-windows-msvc' if windows else '-unknown-linux-gnu')
+    tree = subprocess.check_output(['cargo', 'tree', '--locked', '--prefix', 'none',
+                                   '--edges', 'normal', '--target', target], cwd=ROOT, encoding='utf-8')
+    used = {tuple(line.split()[:2]) for line in tree.splitlines()}
     for package in lock['package']:
         name, ver = package['name'], package['version']
-        if 'source' not in package or (windows and name == 'cfg-if'):
-            continue
-        if not windows and name.startswith('windows-'):
+        if 'source' not in package or (name, 'v' + ver) not in used:
             continue
         dep = next(registry.glob(f'*/{name}-{ver}'))
-        notice = next(p for p in dep.iterdir() if p.name.lower() in ('license-mit', 'license'))
+        notice = next(p for p in dep.iterdir() if p.name.lower() in ('license-mit', 'license', 'license.md'))
         shutil.copyfile(notice, folder / f'{name}.txt')
+
+
+def source_files(root):
+    # Use the index in a checkout (including linked worktrees), so local
+    # samples, generated fixtures and credentials cannot enter a release.
+    # A source.zip extracted without Git can still be repackaged offline.
+    roots = ('src', 'tools', 'assets', 'tests')
+    fixed = ('Cargo.toml', 'Cargo.lock', 'build.rs', 'LICENSE', 'README.md',
+             'docs/guide.md', 'docs/online-subtitles.md')
+    tracked = (root / '.git').exists()
+    if tracked:
+        raw = subprocess.check_output(['git', 'ls-files', '-z', '--', *fixed, *roots], cwd=root)
+        paths = [root / name.decode('utf-8') for name in raw.split(b'\0') if name]
+    else:
+        paths = [root / name for name in fixed]
+        paths.extend(p for name in roots for p in (root / name).rglob('*') if p.is_file())
+    for path in paths:
+        rel = path.relative_to(root)
+        if any((root / part).is_symlink() for part in (rel, *rel.parents)):
+            raise ValueError(f'Linked source path: {rel}')
+        if not tracked and rel.as_posix() not in fixed:
+            if rel.as_posix() not in ('assets/skin.ini', 'tests/benchmark.csv', 'tests/resolutions.csv') and (
+                path.suffix.lower() not in {'.ass', '.cjs', '.conf', '.desktop', '.ico', '.nsi',
+                                            '.patch', '.ps1', '.py', '.rc', '.rs', '.sh', '.svg', '.tsv', '.txt'}
+                or '__pycache__' in rel.parts
+            ):
+                continue
+        if tracked and not path.is_file():
+            raise ValueError(f'Missing tracked source: {rel}')
+        yield path
+
+
+def verify_setup(setup, stage, seven_zip):
+    # Verify both architectures without executing the installer. Keep the
+    # same five files as the portable package, including source and notices.
+    names = ['zPlayer.exe', 'libmpv-2.dll', 'README.md', 'source.zip', 'licenses.zip']
+    if sorted(item.name for item in stage.iterdir()) != sorted(names):
+        raise ValueError('Unexpected portable package contents')
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run([seven_zip, 'x', '-bso0', f'-o{folder}', str(setup), *names], check=True)
+        for name in names:
+            with (Path(folder) / name).open('rb') as packed, (stage / name).open('rb') as original:
+                if digest(packed) != digest(original):
+                    raise ValueError(f'Setup and portable payload differ for {name}')
 
 
 def build(exe, archive, dest, arch, seven_zip, makensis, legacy):
@@ -107,14 +156,11 @@ def build(exe, archive, dest, arch, seven_zip, makensis, legacy):
         if not licenses.is_dir():
             raise ValueError("Missing libmpv license notices")
         shutil.move(tmp / 'BUILDINFO.txt', licenses / 'BUILDINFO.txt')
-        notices(licenses / 'rust', True)
+        notices(licenses / 'rust', True, arch)
         shutil.copyfile(ROOT / 'LICENSE', licenses / 'zPlayer.txt')
         shutil.copyfile(ROOT / 'assets/Fluent-LICENSE.txt', licenses / 'Fluent-System-Icons.txt')
         pack_tree(stage / 'licenses.zip', licenses, licenses.rglob('*'), seven_zip)
-        files = [ROOT / name for name in ('Cargo.toml', 'Cargo.lock', 'build.rs', 'LICENSE', 'README.md', 'docs/guide.md')]
-        for name in ['src', 'tools', 'assets', 'tests']:
-            files.extend(p for p in (ROOT / name).rglob('*') if '__pycache__' not in p.parts)
-        pack_tree(stage / 'source.zip', ROOT, files, seven_zip)
+        pack_tree(stage / 'source.zip', ROOT, source_files(ROOT), seven_zip)
         guide = (ROOT / 'docs/guide.md').read_text(encoding='utf-8')
         home = (ROOT / 'README.md').read_text(encoding='utf-8')
         (stage / 'README.md').write_text(guide + '\n' + home[home.index('## 参考与许可'):], encoding='utf-8')
@@ -123,6 +169,7 @@ def build(exe, archive, dest, arch, seven_zip, makensis, legacy):
         args = dict(VERSION=VERSION, ARCH=arch, OUT=setup, STAGE=stage, ICON=ROOT / 'assets/zplayer.ico')
         subprocess.run([makensis, flag + 'V2', *[f'{flag}D{k}={v}' for k, v in args.items()],
                         str(ROOT / 'tools/setup.nsi')], check=True)
+        verify_setup(setup, stage, seven_zip)
         if legacy:
             # Old x64 updaters insist that two exact paths exist before installing.
             # Empty markers replace the old fonts, no font data is distributed.

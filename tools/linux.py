@@ -28,7 +28,7 @@ def package(exe, dest, arch):
         tree = base / 'deb'
         share = tree / 'usr/share'
         doc = share / 'doc/zplayer'
-        notices(doc / 'licenses', False)
+        notices(doc / 'licenses', False, arch)
         shutil.copyfile(ROOT / 'assets/Fluent-LICENSE.txt', doc / 'licenses/Fluent-System-Icons.txt')
         shutil.copyfile(ROOT / 'LICENSE', doc / 'copyright')
         shutil.copyfile(ROOT / 'docs/guide.md', doc / 'README.md')
@@ -70,6 +70,7 @@ Maintainer: zPlayer contributors <zaxchou@users.noreply.github.com>
 Homepage: https://github.com/zaxchou/zPlayer
 Installed-Size: {size}
 Depends: libc6 (>= 2.35), libgcc-s1, libmpv2, zenity
+Suggests: curl
 Description: Lightweight local video player with playlists and subtitles
  Rust desktop player using the distribution's libmpv and system fonts.
 """, encoding="utf-8")

@@ -134,10 +134,16 @@ impl Language {
 
 const LANGS: usize = Language::ALL.len();
 const TEXT: &str = include_str!("strings.tsv");
-const SLOTS: usize = 272;
+const SLOTS: usize = 424;
 // Empty buckets terminate probing. All indices are UTF-8 byte offsets.
 const MAX_KEY: usize = 256;
-type Row = [u16; LANGS + 1];
+// The complete table exceeds 64 KiB, but each individual line is short.
+// Keep one absolute offset and store only relative column ends per bucket.
+#[derive(Clone, Copy)]
+struct Row {
+    start: u32,
+    ends: [u16; LANGS],
+}
 
 const fn slot(bytes: &[u8], begin: usize, end: usize) -> usize {
     let mut h = 0usize;
@@ -151,37 +157,42 @@ const fn slot(bytes: &[u8], begin: usize, end: usize) -> usize {
 
 static INDEX: [Row; SLOTS] = {
     let data = TEXT.as_bytes();
-    assert!(data.len() < u16::MAX as usize);
-    let mut index = [[0; LANGS + 1]; SLOTS];
-    let mut row = [0u16; LANGS + 1];
-    let mut column = 1;
+    assert!(data.len() < u32::MAX as usize);
+    let mut index = [Row {
+        start: 0,
+        ends: [0; LANGS],
+    }; SLOTS];
+    let mut start = 0;
+    let mut ends = [0; LANGS];
+    let mut column = 0;
     let mut count = 0;
     let mut i = 0;
     while i < data.len() {
-        if data[i] == b'\t' {
-            assert!(column < LANGS);
-            row[column] = i as u16;
+        if data[i] == b'\t' || data[i] == b'\n' {
+            let crlf = data[i] == b'\n' && i > start && data[i - 1] == b'\r';
+            let end = i - start - crlf as usize;
+            assert!(end <= u16::MAX as usize && column < LANGS);
+            ends[column] = end as u16;
             column += 1;
-        } else if data[i] == b'\n' {
+        }
+        if data[i] == b'\n' {
             assert!(column == LANGS && count < SLOTS * 3 / 4);
-            assert!((row[1] - row[0]) as usize <= MAX_KEY);
-            row[LANGS] = (if i > 0 && data[i - 1] == b'\r' {
-                i - 1
-            } else {
-                i
-            }) as u16;
-            let mut at = slot(data, row[0] as usize, row[1] as usize);
-            while index[at][LANGS] != 0 {
+            assert!(ends[0] > 0 && ends[0] as usize <= MAX_KEY);
+            let mut at = slot(data, start, start + ends[0] as usize);
+            while index[at].ends[0] != 0 {
                 at = (at + 1) % SLOTS;
             }
-            index[at] = row;
-            row[0] = (i + 1) as u16;
-            column = 1;
+            index[at] = Row {
+                start: start as u32,
+                ends,
+            };
+            start = i + 1;
+            column = 0;
             count += 1;
         }
         i += 1;
     }
-    assert!(row[0] as usize == data.len());
+    assert!(start == data.len());
     index
 };
 
@@ -193,12 +204,13 @@ impl Language {
         let mut at = slot(text.as_bytes(), 0, text.len());
         loop {
             let row = &INDEX[at];
-            if row[LANGS] == 0 {
+            if row.ends[0] == 0 {
                 return text;
             }
-            if &TEXT[row[0] as usize..row[1] as usize] == text {
+            let base = row.start as usize;
+            if &TEXT[base..base + row.ends[0] as usize] == text {
                 let col = self as usize;
-                return &TEXT[row[col] as usize + 1..row[col + 1] as usize];
+                return &TEXT[base + row.ends[col - 1] as usize + 1..base + row.ends[col] as usize];
             }
             at = (at + 1) % SLOTS;
         }

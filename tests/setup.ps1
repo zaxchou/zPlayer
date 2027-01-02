@@ -66,7 +66,8 @@ function Test-PlayerTypes {
     $types = Get-Item "$caps\FileAssociations"
     if ($types.ValueCount -ne 43) { throw 'Missing extensions' }
     foreach ($ext in '.mp3','.m4a','.flac','.wav','.wma','.mp4','.mkv','.mov') {
-        $prog = if ($ext -in '.mp4','.mkv','.mov') { 'zplayer.Video' } else { 'zplayer.Audio' }
+        $prog = if ($ext -eq '.wma') { 'zplayer.Audio' } else { 'zplayer' + $ext.ToUpperInvariant() }
+        if ((Get-Item "$classes\$prog\DefaultIcon").GetValue('') -notmatch '",-2\d\d$') { throw "Bad media icon $ext" }
         if ($types.GetValue($ext) -ne $prog -or
             (Get-Item "$classes\$prog\shell\open\command").GetValue('') -ne $cmd -or
             (Get-Item "$classes\$ext\OpenWithProgids").GetValueNames() -notcontains $prog -or
@@ -81,7 +82,7 @@ Remove-ItemProperty "$caps\FileAssociations" -Name '.mp3'
 Set-PlayerTypes '--register'
 Test-PlayerTypes
 Set-PlayerTypes '--unregister'
-if ((Test-Path $caps) -or (Test-Path "$classes\zplayer.Audio") -or (Test-Path "$classes\zplayer.Video")) {
+if ((Test-Path $caps) -or (Test-Path "$classes\zplayer.Audio") -or (Test-Path "$classes\zplayer.MP4") -or (Test-Path "$classes\zplayer.MP3") -or (Test-Path "$classes\zplayer.Video")) {
     throw 'Association removal failed'
 }
 Set-PlayerTypes '--register'
@@ -92,6 +93,6 @@ if ((Test-Path $key) -or (Test-Path "$folder\zPlayer.exe") -or !(Test-Path "$fol
     throw 'Incomplete or destructive uninstall'
 }
 
-if ((Test-Path $caps) -or (Test-Path "$classes\zplayer.Audio") -or (Test-Path "$classes\zplayer.Video")) {
+if ((Test-Path $caps) -or (Test-Path "$classes\zplayer.Audio") -or (Test-Path "$classes\zplayer.MP4") -or (Test-Path "$classes\zplayer.MP3") -or (Test-Path "$classes\zplayer.Video")) {
     throw 'Uninstall left associations behind'
 }

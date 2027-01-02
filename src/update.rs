@@ -36,6 +36,14 @@ fn helper(mode: &str) -> io::Result<Command> {
         )
         .env("ZP_CURRENT", env!("CARGO_PKG_VERSION"))
         .env("ZP_MODE", mode)
+        .env(
+            "ZP_PREVIEW",
+            if cfg!(feature = "dev-preview") {
+                "1"
+            } else {
+                "0"
+            },
+        )
         .creation_flags(0x08000000) // CREATE_NO_WINDOW
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -320,11 +328,11 @@ impl Updater {
                 } else {
                     RETRY
                 };
-                if let Ok(age) = modified.elapsed() {
-                    if age < delay {
-                        self.next = Some(now + (delay - age));
-                        return None;
-                    }
+                if let Ok(age) = modified.elapsed()
+                    && age < delay
+                {
+                    self.next = Some(now + (delay - age));
+                    return None;
                 }
             }
         }
@@ -414,7 +422,11 @@ fn fetch_published_release() {
     }
     println!("Downloaded and verified zPlayer {version} from GitHub Releases");
     let path = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap())
-        .join("zPlayer/updates")
+        .join(if cfg!(feature = "dev-preview") {
+            "zPlayer-Dev/updates"
+        } else {
+            "zPlayer/updates"
+        })
         .join(format!("{hash}.zip"));
     assert!(path.metadata().unwrap().len() > 1_000_000);
     let sandbox = std::env::temp_dir().join(format!("zPlayer-install-test-{}", std::process::id()));

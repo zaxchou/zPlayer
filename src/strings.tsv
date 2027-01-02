@@ -194,3 +194,62 @@ D3D11 硬解	D3D11 硬解	D3D11 decoding	D3D11 デコード	D3D11 디코딩	Deco
 返回	返回	Back	戻る	뒤로	Volver	Zurück	Retour	Назад	Geri	Voltar	Назад	رجوع
 默认倍速	預設倍速	Default speed	既定の再生速度	기본 재생 속도	Velocidad predeterminada	Standardtempo	Vitesse par défaut	Скорость по умолчанию	Varsayılan hız	Velocidade padrão	Типова швидкість	السرعة الافتراضية
 清除默认倍速	清除預設倍速	Clear default speed	既定の速度を解除	기본 속도 해제	Quitar valor por defecto	Standardtempo löschen	Effacer la vitesse par défaut	Убрать настройку	Varsayılanı kaldır	Limpar velocidade padrão	Скинути типову швидкість	إلغاء السرعة الافتراضية
+在线搜索字幕	線上搜尋字幕	Find subtitles online	字幕をオンライン検索	온라인 자막 검색	Buscar subtítulos en línea	Online-Untertitel suchen	Sous-titres en ligne	Найти субтитры в сети	Çevrimiçi altyazı ara	Buscar legendas online	Знайти субтитри онлайн	البحث عن ترجمة عبر الإنترنت
+请打开本地视频	請開啟本機影片	Open a local video	ローカル動画を開いてください	로컬 동영상을 여세요	Abre un vídeo local	Lokales Video öffnen	Ouvrez une vidéo locale	Откройте локальное видео	Yerel bir video açın	Abra um vídeo local	Відкрийте локальне відео	افتح فيديو محليًا
+字幕服务不可用	字幕服務無法使用	Subtitle service unavailable	字幕サービスを利用できません	자막 서비스를 사용할 수 없습니다	Servicio de subtítulos no disponible	Untertiteldienst nicht verfügbar	Service de sous-titres indisponible	Сервис субтитров недоступен	Altyazı servisi kullanılamıyor	Serviço de legendas indisponível	Сервіс субтитрів недоступний	خدمة الترجمة غير متاحة
+没有匹配的字幕	沒有相符的字幕	No matching subtitles	一致する字幕がありません	일치하는 자막 없음	No hay subtítulos coincidentes	Keine passenden Untertitel	Aucun sous-titre correspondant	Нет подходящих субтитров	Eşleşen altyazı yok	Nenhuma legenda correspondente	Немає відповідних субтитрів	لم يتم العثور على ترجمة مطابقة
+正在找字幕…	正在找字幕…	Finding subtitles…	字幕を検索中…	자막 검색 중…	Buscando subtítulos…	Untertitel werden gesucht…	Recherche de sous-titres…	Поиск субтитров…	Altyazı aranıyor…	Buscando legendas…	Пошук субтитрів…	جارٍ البحث عن ترجمة…
+试试更多方式	試試其他方法	Try other ways	他の方法を試す	다른 방법 시도	Probar otras opciones	Weitere Wege ausprobieren	Essayer autrement	Другие способы	Diğer yolları dene	Tentar outras opções	Спробувати інші способи	جرّب طرقًا أخرى
+再试一次	再試一次	Try again	再試行	다시 시도	Reintentar	Erneut suchen	Réessayer	Повторить	Tekrar dene	Tentar de novo	Спробувати ще	حاول مجددًا
+用片名在网页上找 ↗	用片名在網頁上找 ↗	Search the web by title ↗	作品名でウェブ検索 ↗	제목으로 웹 검색 ↗	Buscar por título en la web ↗	Im Web nach Titel suchen ↗	Chercher le titre sur le Web ↗	Поиск по названию в сети ↗	Web’de ada göre ara ↗	Buscar título na web ↗	Шукати за назвою в мережі ↗	ابحث بالعنوان على الويب ↗
+按片名查找	按片名搜尋	Search by title	作品名で検索	제목으로 검색	Buscar por título	Nach Titel suchen	Chercher par titre	Искать по названию	Ada göre ara	Buscar por título	Шукати за назвою	ابحث بالعنوان
+本地字幕	本機字幕	Local subtitles	ローカル字幕	로컬 자막	Subtítulos locales	Lokale Untertitel	Sous-titres locaux	Локальные субтитры	Yerel altyazılar	Legendas locais	Локальні субтитри	ترجمة محلية
+字幕已自动同步	字幕已自動同步	Subtitles synced automatically	字幕を自動同期しました	자막 자동 동기화 완료	Subtítulos sincronizados automáticamente	Untertitel automatisch synchronisiert	Sous-titres synchronisés automatiquement	Субтитры синхронизированы автоматически	Altyazılar otomatik eşitlendi	Legendas sincronizadas automaticamente	Субтитри синхронізовано автоматично	تمت مزامنة الترجمة تلقائيًا
+截图失败	截圖失敗	Capture failed	保存できません	캡처 실패	Error de captura	Aufnahme fehlgeschlagen	Échec de la capture	Ошибка снимка	Yakalanamadı	Falha na captura	Помилка знімка	تعذّر الالتقاط
+截图已保存	已儲存截圖	Screenshot saved	保存しました	캡처 저장됨	Captura guardada	Bild gespeichert	Capture enregistrée	Снимок сохранён	Görüntü kaydedildi	Captura salva	Знімок збережено	تم حفظ الصورة
+已复制截图	已複製截圖	Frame copied	コピーしました	복사됨	Imagen copiada	Bild kopiert	Image copiée	Кадр скопирован	Kopyalandı	Imagem copiada	Кадр скопійовано	تم النسخ
+复制失败	複製失敗	Copy failed	コピー失敗	복사 실패	Error al copiar	Kopieren fehlgeschlagen	Échec de la copie	Ошибка копирования	Kopyalanamadı	Falha ao copiar	Помилка копіювання	تعذّر النسخ
+截图	截圖	Screenshot	スクリーンショット	화면 캡처	Captura	Screenshot	Capture	Снимок	Ekran görüntüsü	Captura	Знімок	لقطة شاشة
+保存画面	儲存畫面	Save frame	画像を保存	화면 저장	Guardar imagen	Bild speichern	Enregistrer	Сохранить кадр	Kareyi kaydet	Salvar quadro	Зберегти кадр	حفظ الإطار
+复制画面	複製畫面	Copy frame	画像をコピー	화면 복사	Copiar imagen	Bild kopieren	Copier l’image	Копировать кадр	Kareyi kopyala	Copiar quadro	Копіювати кадр	نسخ الإطار
+保存含字幕画面	含字幕截圖	Save with subtitles	字幕付きで保存	자막 포함 저장	Guardar con subtítulos	Mit Untertiteln speichern	Avec sous-titres	С субтитрами	Altyazılı kaydet	Salvar com legendas	Із субтитрами	حفظ مع الترجمة
+打开截图目录	開啟截圖資料夾	Open screenshot folder	保存先を開く	저장 폴더 열기	Abrir carpeta	Ordner öffnen	Ouvrir le dossier	Открыть папку	Klasörü aç	Abrir pasta	Відкрити теку	فتح المجلد
+更改保存位置	變更儲存位置	Change save folder	保存先を変更	저장 위치 변경	Cambiar carpeta	Ordner ändern	Changer de dossier	Изменить папку	Klasörü değiştir	Alterar pasta	Змінити теку	تغيير المجلد
+正在截图	正在截圖	Capturing…	保存中…	캡처 중…	Capturando…	Aufnahme läuft…	Capture en cours…	Сохранение…	Kaydediliyor…	Capturando…	Збереження…	جارٍ الالتقاط…
+鼠标操作	滑鼠操作	Mouse controls	マウス操作	마우스 조작	Ratón	Maus	Souris	Мышь	Fare	Mouse	Миша	الفأرة
+单击	按一下	Click	クリック	클릭	Clic	Klick	Clic	Щелчок	Tık	Clique	Клацання	نقرة
+双击	按兩下	Double-click	ダブルクリック	두 번 클릭	Doble clic	Doppelklick	Double clic	Двойной щелчок	Çift tık	Clique duplo	Подвійне клацання	نقر مزدوج
+长按	長按	Hold	長押し	길게 누르기	Mantener	Halten	Appui long	Удержание	Basılı tut	Manter	Утримання	ضغط مطوّل
+中键	中鍵	Middle button	中ボタン	가운데 버튼	Botón central	Mitteltaste	Bouton central	Средняя кнопка	Orta tuş	Botão central	Середня кнопка	الزر الأوسط
+右键	右鍵	Right click	右クリック	오른쪽 클릭	Clic derecho	Rechtsklick	Clic droit	Правая кнопка	Sağ tık	Clique direito	Права кнопка	زر الفأرة الأيمن
+后退	後退	Back	戻る	뒤로	Atrás	Zurück	Reculer	Назад	Geri	Voltar	Назад	رجوع
+前进	前進	Forward	進む	앞으로	Avanzar	Vorwärts	Avancer	Вперёд	İleri	Avançar	Уперед	تقدم
+滚轮	滾輪	Wheel	ホイール	휠	Rueda	Mausrad	Molette	Колесо	Tekerlek	Roda	Коліщатко	العجلة
+滚轮音量步长	滾輪音量間距	Volume per notch	音量の刻み	볼륨 간격	Paso de volumen	Lautstärkeschritt	Pas du volume	Шаг громкости	Ses adımı	Passo de volume	Крок гучності	خطوة الصوت
+播放菜单	播放選單	Playback menu	再生メニュー	재생 메뉴	Menú	Wiedergabemenü	Menu de lecture	Меню	Oynatma menüsü	Menu	Меню	قائمة التشغيل
+恢复默认	還原預設	Reset	初期化	초기화	Restablecer	Zurücksetzen	Réinitialiser	Сброс	Sıfırla	Restaurar	Скинути	إعادة الضبط
+窗口大小	視窗大小	Window size	ウィンドウサイズ	창 크기	Tamaño de ventana	Fenstergröße	Taille de fenêtre	Размер окна	Pencere boyutu	Tamanho da janela	Розмір вікна	حجم النافذة
+自动	自動	Automatic	自動	자동	Automático	Automatisch	Automatique	Автоматически	Otomatik	Automático	Автоматично	تلقائي
+保持大小	維持大小	Keep size	サイズを維持	크기 유지	Mantener tamaño	Größe beibehalten	Conserver	Сохранять размер	Boyutu koru	Manter tamanho	Зберігати розмір	تثبيت الحجم
+记住窗口	記住視窗	Remember window	前回のサイズ	창 기억	Recordar ventana	Fenster merken	Mémoriser	Запоминать окно	Pencereyi hatırla	Lembrar janela	Запам’ятати вікно	تذكّر النافذة
+适应视频	符合影片	Fit video	動画に合わせる	영상에 맞춤	Ajustar al vídeo	An Video anpassen	Adapter à la vidéo	По видео	Videoya sığdır	Ajustar ao vídeo	За відео	حسب الفيديو
+启动音量	啟動音量	Startup volume	起動時の音量	시작 음량	Volumen inicial	Startlautstärke	Volume au démarrage	Начальная громкость	Başlangıç sesi	Volume inicial	Початкова гучність	صوت البدء
+音量上限	音量上限	Volume limit	音量上限	최대 음량	Volumen máximo	Maximale Lautstärke	Volume maximal	Предел громкости	Ses sınırı	Volume máximo	Межа гучності	حد الصوت
+操作提示	操作提示	On-screen hints	操作表示	화면 안내	Avisos	Hinweise	Indications	Подсказки	Bildirimler	Avisos	Підказки	التنبيهات
+简短	簡短	Brief	簡易	간단히	Breves	Kurz	Brèves	Кратко	Kısa	Breves	Стислі	موجزة
+详细	詳細	Detailed	詳細	자세히	Detallados	Ausführlich	Détaillées	Подробно	Ayrıntılı	Detalhados	Докладні	مفصلة
+播放行为	播放行為	Playback behavior	再生動作	재생 동작	Reproducción	Wiedergabe	Lecture	Воспроизведение	Oynatma	Reprodução	Відтворення	التشغيل
+最小化时暂停	最小化時暫停	Pause on minimize	最小化で一時停止	최소화 시 일시정지	Pausar al minimizar	Bei Minimierung pausieren	Pause si réduit	Пауза при сворачивании	Küçültünce duraklat	Pausar ao minimizar	Пауза при згортанні	إيقاف مؤقت عند التصغير
+启动时置顶	啟動時置頂	Start on top	起動時に最前面	항상 위로 시작	Iniciar encima	Im Vordergrund starten	Démarrer au-dessus	Поверх окон при запуске	Üstte başlat	Iniciar no topo	Поверх вікон	البدء في المقدمة
+以迷你窗打开	以迷你窗開啟	Open in mini mode	ミニで開く	미니 창으로 열기	Abrir en miniatura	Im Minifenster öffnen	Ouvrir en mini	Открывать в мини-окне	Mini modda aç	Abrir em modo mini	Відкрити у міні-вікні	فتح في نافذة صغيرة
+播完返回主页	播完返回首頁	Home after playback	再生後ホームへ	종료 후 홈으로	Inicio al terminar	Nach Ende zur Startseite	Accueil à la fin	Домой после просмотра	Bitince ana sayfa	Início ao terminar	На початок після перегляду	العودة بعد التشغيل
+记住音轨和字幕	記住音軌和字幕	Remember tracks	音声と字幕を記憶	트랙 기억	Recordar pistas	Spuren merken	Mémoriser les pistes	Запоминать дорожки	Parçaları hatırla	Lembrar faixas	Запам’ятати доріжки	تذكّر المسارات
+快捷键已占用	快捷鍵已使用	Shortcut already in use	使用中のキーです	이미 사용 중인 키	Tecla en uso	Taste belegt	Touche déjà utilisée	Клавиша занята	Tuş kullanımda	Tecla em uso	Клавіша зайнята	المفتاح مستخدم
+键盘设置	鍵盤設定	Edit keys	キー設定	키 설정	Editar	Belegung	Modifier	Назначить	Tuş ayarı	Editar	Призначити	تخصيص
+键盘	鍵盤	Keyboard	キーボード	키보드	Teclado	Tastatur	Clavier	Клавиши	Klavye	Teclado	Клавіші	المفاتيح
+鼠标	滑鼠	Mouse	マウス	마우스	Ratón	Maus	Souris	Мышь	Fare	Mouse	Миша	الفأرة
+完整模式	完整模式	Full view	フル表示	전체 보기	Vista completa	Vollansicht	Vue complète	Полный вид	Tam görünüm	Modo completo	Повний вигляд	العرض الكامل
+紧凑模式	緊湊模式	Compact view	コンパクト	간단히 보기	Vista compacta	Kompaktansicht	Vue compacte	Компактный вид	Kompakt görünüm	Modo compacto	Стислий вигляд	عرض مضغوط
+暂停拖动时，停稳片刻即可预览精确位置。	暫停拖曳時，停穩片刻即可預覽精確位置。	Pause and hold the scrubber still for a precise preview.	一時停止中にシークバーを動かして止めると正確な位置を表示します。	일시 정지 중 탐색 막대를 잠시 멈추면 정확한 위치를 표시합니다.	En pausa, detén el deslizador para ver el punto exacto.	Bei Pause zeigt der ruhende Regler die genaue Position.	En pause, immobilisez le curseur pour un aperçu précis.	На паузе задержите ползунок для точного просмотра.	Duraklatınca hassas önizleme için sürgüyü sabit tutun.	Em pausa, pare o controle para ver a posição exata.	На паузі затримайте повзунок для точного перегляду.	عند الإيقاف المؤقت، ثبّت المؤشر لمعاينة الموضع الدقيق.
+定位还没完成时，再次快进会从目标位置算起。	定位還沒完成時，再次快轉會從目標位置算起。	While seeking, the next skip starts at your target.	移動中に再度スキップすると、移動先から進みます。	탐색 중에 다시 건너뛰면 목표 지점부터 이동합니다.	Durante un salto, el siguiente parte del destino.	Beim Spulen zählt der nächste Sprung ab dem Ziel.	Pendant un saut, le suivant part du point visé.	Следующий переход отсчитывается от намеченной позиции.	Arama sürerken sonraki atlama hedeften başlar.	Durante o salto, o próximo começa no ponto desejado.	Наступний перехід починається з вибраної позиції.	أثناء الانتقال يبدأ التخطي التالي من الموضع المطلوب.
+小窗口里也能看清当前是第几项。	小視窗裡也能看清目前是第幾項。	See your playlist position even in a narrow window.	狭い画面でも再生中の番号が見やすくなりました。	좁은 창에서도 현재 순서를 확인할 수 있습니다.	La posición se ve incluso en ventanas estrechas.	Die Position bleibt auch im schmalen Fenster lesbar.	La position reste lisible dans une fenêtre étroite.	Номер в списке виден даже в узком окне.	Dar pencerede de listedeki sıranızı görebilirsiniz.	Veja a posição na lista mesmo em janelas estreitas.	Номер у списку видно навіть у вузькому вікні.	يظهر رقم المقطع حتى في النافذة الضيقة.

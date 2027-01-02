@@ -13,6 +13,21 @@ const TYPES: &[(&str, &str, &[&str])] = &[
     ("zplayer.Video", "zPlayer Video", VIDEO),
     ("zplayer.Audio", "zPlayer Audio", AUDIO),
 ];
+// Stable resource IDs, independent of the order of icon groups in the PE.
+const FORMATS: &[(&str, &str, u16)] = &[
+    (".mp4", "zplayer.MP4", 203),
+    (".mkv", "zplayer.MKV", 204),
+    (".mov", "zplayer.MOV", 205),
+    (".avi", "zplayer.AVI", 206),
+    (".mp3", "zplayer.MP3", 207),
+    (".flac", "zplayer.FLAC", 208),
+    (".wav", "zplayer.WAV", 209),
+    (".aac", "zplayer.AAC", 210),
+    (".m4a", "zplayer.M4A", 211),
+];
+fn handler<'a>(ext: &str, generic: &'a str) -> &'a str {
+    FORMATS.iter().find(|f| f.0 == ext).map_or(generic, |f| f.1)
+}
 const APP: &str = r"Software\Classes\Applications\zPlayer.exe";
 const COMMAND: &str = r"shell\open\command";
 
@@ -97,9 +112,9 @@ fn update(register: bool) -> Result<(), String> {
     {
         return Err("发现其他同名应用，未修改关联格式。".into());
     }
-    // Validate both classes before making changes. An older installation
+    // Validate every class before making changes. An older installation
     // may have only the video ProgID. Allow relocating that installation.
-    for &(prog, _, _) in TYPES {
+    for prog in TYPES.iter().map(|v| v.0).chain(FORMATS.iter().map(|v| v.1)) {
         let key = format!(r"Software\Classes\{prog}\{COMMAND}");
         if let Some(old) = read(&key, "")? {
             if !old.eq_ignore_ascii_case(&cmd) {
@@ -143,21 +158,48 @@ fn update(register: bool) -> Result<(), String> {
     }
     let associations = format!(r"{CAP}\FileAssociations");
     let supported = format!(r"{APP}\SupportedTypes");
+    for &(ext, prog, id) in FORMATS {
+        let class = format!(r"Software\Classes\{prog}");
+        if register {
+            set(
+                &class,
+                "",
+                &format!("zPlayer {}", ext[1..].to_ascii_uppercase()),
+            )?;
+            set(
+                &format!(r"{class}\DefaultIcon"),
+                "",
+                &format!(r#""{exe}",-{id}"#),
+            )?;
+            set(&format!(r"{class}\{COMMAND}"), "", &cmd)?;
+        } else {
+            remove(&class, None)?;
+        }
+    }
     for &(prog, label, extensions) in TYPES {
         let class = format!(r"Software\Classes\{prog}");
         if register {
             set(&class, "", label)?;
-            set(&format!(r"{class}\DefaultIcon"), "", &icon)?;
+            let id = if prog == "zplayer.Video" { 201 } else { 202 };
+            set(
+                &format!(r"{class}\DefaultIcon"),
+                "",
+                &format!(r#""{exe}",-{id}"#),
+            )?;
             set(&format!(r"{class}\{COMMAND}"), "", &cmd)?;
         }
         for ext in extensions {
             let open_with = format!(r"Software\Classes\{ext}\OpenWithProgids");
-            if register {
-                set(&associations, ext, prog)?;
-                set(&supported, ext, "")?;
-                set(&open_with, prog, "")?;
-            } else {
+            let mapped = handler(ext, prog);
+            if mapped != prog {
                 remove(&open_with, Some(prog))?;
+            }
+            if register {
+                set(&associations, ext, mapped)?;
+                set(&supported, ext, "")?;
+                set(&open_with, mapped, "")?;
+            } else {
+                remove(&open_with, Some(mapped))?;
                 remove(&supported, Some(ext))?;
             }
         }
@@ -171,7 +213,7 @@ fn update(register: bool) -> Result<(), String> {
         // UserChoice. Read back the advertised capabilities before opening Settings.
         for &(prog, _, extensions) in TYPES {
             for ext in extensions {
-                if read(&associations, ext)?.as_deref() != Some(prog) {
+                if read(&associations, ext)?.as_deref() != Some(handler(ext, prog)) {
                     return Err(format!("无法确认关联格式：{ext}"));
                 }
             }

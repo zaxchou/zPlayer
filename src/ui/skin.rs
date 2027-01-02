@@ -117,11 +117,16 @@ pub(super) fn open_folder() -> io::Result<()> {
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => (),
         Err(e) => return Err(e),
     }
+    reveal(root)
+}
+pub(crate) fn reveal(root: std::path::PathBuf) -> io::Result<()> {
     #[cfg(windows)]
     let viewer =
         std::path::PathBuf::from(std::env::var_os("WINDIR").ok_or(io::ErrorKind::NotFound)?)
             .join("explorer.exe");
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let viewer = "open";
+    #[cfg(not(any(windows, target_os = "macos")))]
     let viewer = "xdg-open";
     let mut child = Command::new(viewer).arg(root).spawn()?;
     std::thread::spawn(move || {

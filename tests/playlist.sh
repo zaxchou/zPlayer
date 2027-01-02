@@ -61,7 +61,8 @@ wait_for '#EXTM3U' "$list"
 printf '%s\n' '#EXTM3U' "$tmp/A.mp4" "$tmp/B 2.mp4" "$tmp/B 2.mp4" "$tmp/C 中文.mp4" | diff - "$list"
 # Move the final item up and remove the duplicate without touching playback.
 eval "$(xdotool getwindowgeometry --shell "$win")"
-scale=$(( (2000 + WIDTH * 1000 / 1100) / 3 ))
+# Native DPI under Xvfb, bounded by the minimum control footprint.
+scale=1000
 if (( scale > WIDTH * 1000 / 660 )); then scale=$(( WIDTH * 1000 / 660 )); fi
 if (( scale > HEIGHT * 1000 / 360 )); then scale=$(( HEIGHT * 1000 / 360 )); fi
 # The floating list is pinned 20 logical pixels from the top right.
@@ -160,7 +161,7 @@ for round in idle idle_again button continue; do
         # At 1100x680 the logical scale is 1 and the restored list has 7 rows.
         xdotool windowsize --sync "$win" 1100 680
         sleep .3
-        xdotool mousemove --window "$win" 310 562 click 1
+        xdotool mousemove --window "$win" 110 562 click 1
         wait_for "Playing: $tmp/missing.mp4"
         wait_for 'playback restart complete'
     elif [[ "$round" == continue ]]; then

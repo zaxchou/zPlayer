@@ -5,7 +5,7 @@ use crate::playlist::Edit;
 const PLAYING: &str = "m 0 7 l 3 7 3 18 0 18 m 6 1 l 9 1 9 18 6 18 m 12 5 l 15 5 15 18 12 18";
 
 // Use the already sanitized row, without rescanning the original path.
-fn row_title(title: &str, budget: usize) -> std::borrow::Cow<'_, str> {
+pub(super) fn row_title(title: &str, budget: usize) -> std::borrow::Cow<'_, str> {
     let mut units = 0;
     let mut prefix = 0;
     for (i, c) in title.char_indices() {
@@ -29,7 +29,17 @@ fn row_title(title: &str, budget: usize) -> std::borrow::Cow<'_, str> {
 
 impl Ui {
     fn row_pitch(&self) -> i32 {
+        if self.idle && !self.prefs.compact {
+            let space = self.page_available(118) - 126;
+            if space < 224 {
+                // A one-row queue is still usable at minimum window height.
+                return (space / (space / 44).clamp(1, 4)).clamp(32, 56);
+            }
+        }
         if self.prefs.compact {
+            if self.idle && self.page_available(118) < 166 {
+                return (self.page_available(118) - 126).clamp(32, 36);
+            }
             if self.prefs.font_size == crate::settings::FontSize::Large {
                 40
             } else {
@@ -45,8 +55,10 @@ impl Ui {
 
     fn page_rows(&self) -> i32 {
         // Reserve room below the floating list for subtitles when possible.
-        let available = self.size.1 - if self.idle { 128 } else { 118 };
-        ((available - 126) / self.row_pitch()).clamp(4, 16)
+        if self.idle {
+            return ((self.page_available(118) - 126) / self.row_pitch()).clamp(1, 16);
+        }
+        ((self.page_available(118) - 126) / self.row_pitch()).clamp(4, 16)
     }
 
     pub(super) fn queue(&mut self, m: &Mpv) {
@@ -88,35 +100,44 @@ impl Ui {
         );
 
         let current = self.list.current;
-        let label = if let Some(i) = current {
-            format!("{} / {n}", i + 1)
-        } else {
-            n.to_string()
-        };
-        let count = Rect(x + 168, y + 11, 132, 34);
-        let hot = current.is_some() && count.has(self.mouse);
-        if current.is_some() {
-            self.targets.push((count, Action::Key("locate-current")));
+        let save_width = if width < 610 { 84 } else { 117 };
+        // On the shortest header, keep the index readable and the save
+        // action explicit. The + button still has its tooltip and shortcut.
+        let small = width < 552 && n > 0;
+        let add_width = if small { 40 } else { 96 };
+        let save_x = right - 90 - add_width - save_width;
+        if n > 0 {
+            let count_width = (save_x - x - 176).clamp(28, 132);
+            let label = match current {
+                Some(i) if count_width < 105 => format!("{}/{n}", i + 1),
+                Some(i) => format!("{} / {n}", i + 1),
+                None => n.to_string(),
+            };
+            let count = Rect(x + 168, y + 11, count_width, 34);
+            let hot = current.is_some() && count.has(self.mouse);
+            if current.is_some() {
+                self.targets.push((count, Action::Key("locate-current")));
+            }
+            self.panel(count, 9, if hot { Selected } else { Canvas }, 0);
+            self.fit_label(
+                count.0 + count.2 / 2,
+                y + 28,
+                18,
+                if hot { Accent } else { Muted },
+                &label,
+                count.2 - 8,
+            );
         }
-        self.panel(count, 9, if hot { Selected } else { Canvas }, 0);
-        self.fit_label(
-            x + 234,
-            y + 28,
-            18,
-            if hot { Accent } else { Muted },
-            if hot { "定位当前项" } else { &label },
-            122,
-        );
-        let header_size = self.group_size(22, [("保存列表", 105), ("添加", 62)]);
+        let header_size = self.group_size(22, [("保存列表", save_width - 12), ("添加", 62)]);
         if n > 0 {
             self.button(
-                Rect(right - 303, y + 10, 117, 36),
+                Rect(save_x, y + 10, save_width, 36),
                 "保存列表",
                 Action::Key("save-list"),
                 header_size,
             );
         }
-        let add = Rect(right - 174, y + 10, 96, 36);
+        let add = Rect(right - 78 - add_width, y + 10, add_width, 36);
         self.targets.push((add, Action::Key("append")));
         self.panel(
             add,
@@ -128,10 +149,22 @@ impl Ui {
             },
             0,
         );
-        self.icon(right - 151, y + 28, OnAccent, icons::ADD);
-        self.label(right - 113, y + 28, header_size, OnAccent, "添加");
+        if small {
+            self.icon(add.0 + add_width / 2, y + 28, OnAccent, icons::ADD);
+        } else {
+            self.icon(right - 151, y + 28, OnAccent, icons::ADD);
+            self.label(right - 113, y + 28, header_size, OnAccent, "添加");
+        }
         if n == 0 {
-            let mid = y + height / 2;
+            self.reset_scroll();
+            if height < 268 {
+                let mid = y + (height + 56) / 2;
+                self.icon(mid_x, mid - 30, Accent, icons::VIDEO_CLIP_MULTIPLE);
+                self.fit_label(mid_x, mid + 1, 23, Text, "列表为空", width - 40);
+                self.fit_label(mid_x, mid + 30, 19, Muted, "拖入文件或点击添加", width - 40);
+                return;
+            }
+            let mid = y + (height + 56) / 2;
             self.film_frame(mid_x, mid - 36, Folder);
             self.label(mid_x, mid + 44, 26, Text, "列表为空");
             self.label(mid_x, mid + 76, 21, Muted, "拖入文件或点击添加");
@@ -253,10 +286,9 @@ impl Ui {
         self.list.names = names;
         if n > page as usize {
             let track = page * pitch - 4;
-            let thumb = (track * page / (n as i32)).max(16);
-            let offset = (track - thumb) * self.list.first as i32 / (n as i32 - page);
-            self.panel(Rect(right - 12, y + 66, 4, track), 2, Edge, 0);
-            self.panel(Rect(right - 12, y + 66 + offset, 4, thumb), 2, Muted, 0);
+            self.queue_scrollbar(Rect(right - 18, y + 66, 16, track), page as usize, n);
+        } else {
+            self.reset_scroll();
         }
         let bottom = y + height - 52;
         self.panel(Rect(x + 26, bottom - 8, width - 52, 1), 0, Edge, 0);
@@ -325,6 +357,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn narrow_queue_keeps_index_visible_on_hover() {
+        for width in [520, 588, 596, 660, 820] {
+            let mut ui = Ui {
+                idle: true,
+                size: (width, 440),
+                ..Default::default()
+            };
+            ui.list.count = 512;
+            ui.list.current = Some(493);
+            ui.list.names = vec!["clip.mp4".into(); 4];
+            ui.queue_sheet(4, false);
+            let rect = |key| {
+                ui.targets
+                    .iter()
+                    .find(|(_, a)| *a == Action::Key(key))
+                    .unwrap()
+                    .0
+            };
+            let (index, save, add) = (rect("locate-current"), rect("save-list"), rect("append"));
+            assert!(index.2 >= 86 && index.0 + index.2 < save.0 && save.0 + save.2 < add.0);
+            ui.mouse = (index.0 + 1, index.1 + 1);
+            ui.ass.clear();
+            ui.queue_sheet(4, false);
+            assert!(ui.ass.contains("494") && ui.ass.contains("512"));
+        }
+    }
+
+    #[test]
     fn episode_and_literal_filename_survive_hover_in_english() {
         let mut ui = Ui {
             size: (1100, 680),
@@ -349,6 +409,45 @@ mod tests {
     }
 
     #[test]
+    fn resizing_a_queue_preserves_navigation_and_reachable_controls() {
+        for w in [520, 610, 760, 800, 960, 1210] {
+            for h in [272, 300, 345, 416, 440, 564, 590, 710, 1200] {
+                for compact in [false, true] {
+                    let mut ui = Ui {
+                        idle: true,
+                        size: (w, h),
+                        ..Default::default()
+                    };
+                    ui.prefs.compact = compact;
+                    ui.prefs.full_view = true;
+                    ui.list.open = true;
+                    ui.list.count = 200;
+                    let page = ui.page_rows();
+                    assert!(page > 0);
+                    ui.list.names = vec!["Episode.mp4".into(); page as usize];
+                    ui.home();
+                    let start = ui.targets.len();
+                    ui.queue_sheet(page, false);
+                    let mut plays = 0;
+                    for (r, action) in &ui.targets[start..] {
+                        assert!(
+                            r.0 >= ui.sidebar()
+                                && r.0 + r.2 <= w
+                                && r.1 >= ui.page_top(0)
+                                && r.1 + r.3 <= h - 36,
+                            "{w}×{h} {action:?} {r:?}"
+                        );
+                        if matches!(action, Action::Item(_, Edit::Play)) {
+                            plays += 1;
+                        }
+                    }
+                    assert_eq!(plays, page);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn density_changes_visible_capacity_at_the_same_window_size() {
         let mut ui = Ui {
             idle: true,
@@ -357,12 +456,12 @@ mod tests {
         };
         assert_eq!(
             (ui.page_width(), ui.row_pitch(), ui.page_rows()),
-            (860, 56, 7)
+            (1056, 56, 7)
         );
         ui.prefs.compact = true;
         assert_eq!(
             (ui.page_width(), ui.row_pitch(), ui.page_rows()),
-            (978, 36, 11)
+            (1056, 36, 12)
         );
         ui.prefs.font_size = crate::settings::FontSize::Large;
         assert_eq!((ui.row_pitch(), ui.page_rows()), (40, 10));

@@ -8,6 +8,7 @@ use std::{
     cell::RefCell,
     ffi::c_void,
     ptr::{null, null_mut},
+    time::{Duration, Instant},
 };
 use windows_sys::Win32::{
     Foundation::*,
@@ -87,8 +88,36 @@ pub fn apply_icon(light: bool) -> bool {
 
 const CHANNEL: usize = 0x5a503031;
 const CLASS: windows_sys::core::PCWSTR = windows_sys::w!("zplayer.open.v1");
+#[derive(Clone, Copy)]
+enum Gate {
+    Open,
+    Closing,
+    Ready(Instant),
+}
+
+struct Mailbox {
+    gate: Gate,
+    file: Option<String>,
+}
+
+impl Mailbox {
+    fn offer(&mut self, file: &str, now: Instant) -> bool {
+        if self.file.is_some()
+            || match self.gate {
+                Gate::Open => false,
+                Gate::Closing => true,
+                Gate::Ready(end) => now >= end,
+            }
+        {
+            return false;
+        }
+        self.file = Some(file.to_owned());
+        true
+    }
+}
+
 thread_local! {
-    static NEXT:RefCell<Option<String>>=const {RefCell::new(None)};
+    static NEXT:RefCell<Mailbox>=const {RefCell::new(Mailbox { gate: Gate::Open, file: None })};
 }
 
 // Only accept absolute local media paths. Neither URLs nor command strings
@@ -122,14 +151,15 @@ unsafe extern "system" fn receive(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
     if !local_media(file) {
         return 0;
     }
-    NEXT.with(|slot| slot.replace(Some(file.to_owned())));
-    1
+    // A negative reply leaves ownership with the launching process. Never
+    // acknowledge two files for one slot or accept before stop has drained.
+    NEXT.with(|slot| slot.borrow_mut().offer(file, Instant::now())) as LRESULT
 }
 
 pub fn forward(path: &str) -> bool {
     // A cold launch has no receiver. Skip path normalization and process
     // inspection until a player is actually waiting for a file.
-    let hwnd = unsafe { FindWindowExW(HWND_MESSAGE, null_mut(), CLASS, null()) };
+    let mut hwnd = unsafe { FindWindowExW(HWND_MESSAGE, null_mut(), CLASS, null()) };
     if hwnd.is_null() {
         return false;
     }
@@ -142,28 +172,32 @@ pub fn forward(path: &str) -> bool {
     let Ok(exe) = std::env::current_exe() else {
         return false;
     };
+    // A portable build, stable and Dev can all have receivers. Do not
+    // start another decoder just because an unrelated copy was first.
+    let mut buf = vec![0u16; exe.as_os_str().len() + 1];
     unsafe {
-        let mut pid = 0;
-        GetWindowThreadProcessId(hwnd, &mut pid);
-        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-        if process.is_null() {
-            return false;
-        }
-        // The receiver must have our exact image path. The byte length
-        // of a Windows OsStr bounds its UTF-16 length. A longer name is
-        // a mismatch, so a 64 KiB scratch buffer is unnecessary.
-        let mut buf = vec![0u16; exe.as_os_str().len() + 1];
-        let mut len = buf.len() as u32;
-        let ok = QueryFullProcessImageNameW(process, 0, buf.as_mut_ptr(), &mut len);
-        CloseHandle(process);
-        if ok == 0
-            || !exe
-                .as_os_str()
-                .encode_wide()
-                .eq(buf[..len as usize].iter().copied())
-        {
-            return false;
-        }
+        let pid = loop {
+            let mut pid = 0;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if !process.is_null() {
+                let mut len = buf.len() as u32;
+                let ok = QueryFullProcessImageNameW(process, 0, buf.as_mut_ptr(), &mut len);
+                CloseHandle(process);
+                if ok != 0
+                    && exe
+                        .as_os_str()
+                        .encode_wide()
+                        .eq(buf[..len as usize].iter().copied())
+                {
+                    break pid;
+                }
+            }
+            hwnd = FindWindowExW(HWND_MESSAGE, hwnd, CLASS, null());
+            if hwnd.is_null() {
+                return false;
+            }
+        };
         let data = COPYDATASTRUCT {
             dwData: CHANNEL,
             cbData: file.len() as u32,
@@ -191,6 +225,12 @@ unsafe extern "C" fn wake(thread: *mut c_void) {
         PostThreadMessageW(thread as u32, WM_APP, 0, 0);
     }
 }
+pub enum Reopen {
+    File(String),
+    Quit,
+    Shutdown,
+}
+
 pub struct Inbox(HWND);
 impl Inbox {
     pub fn open(m: &Mpv) -> Option<Self> {
@@ -226,6 +266,65 @@ impl Inbox {
             Some(Self(hw))
         }
     }
+    // Explicitly requested, short-lived Explorer browsing session. Stop tears
+    // down the decoder and file. force-window keeps the existing D3D device.
+    // Block on the normal message pump, with one absolute deadline.
+    pub fn closing(&self) {
+        NEXT.with(|slot| slot.borrow_mut().gate = Gate::Closing);
+    }
+
+    pub fn wait_for_reopen(&self, m: &mut Mpv) -> Reopen {
+        let hwnd = player_window();
+        let deadline = Instant::now() + Duration::from_secs(4);
+        if hwnd.is_null()
+            || unsafe { ShowWindowAsync(hwnd, SW_HIDE) } == 0
+            || m.cmd(&["stop"]).is_err()
+        {
+            return Reopen::Quit;
+        }
+        let mut stopped = false;
+        while let Some(wait) = deadline.checked_duration_since(Instant::now()) {
+            match self.wait(m, wait.as_secs_f64()) {
+                Event::Unload(id) => {
+                    if m.resume(id).is_err() {
+                        break;
+                    }
+                }
+                Event::Preloaded(id) => {
+                    let _ = m.resume(id);
+                    break;
+                }
+                Event::Open(path) => {
+                    NEXT.with(|slot| slot.borrow_mut().gate = Gate::Open);
+                    return Reopen::File(path);
+                }
+                Event::Shutdown => return Reopen::Shutdown,
+                Event::Failed(_) => break,
+                Event::Action(key, _) if matches!(key.as_ref(), "quit" | "close-window") => break,
+                _ => (),
+            }
+            // Force-window can reshow the idle window on resize. Don't
+            // accept a transfer until both the file and decoder are idle.
+            if stopped || m.yes(c"idle-active") {
+                let win = player_window();
+                if win.is_null() {
+                    break;
+                }
+                unsafe {
+                    if IsWindowVisible(win) != 0 && ShowWindowAsync(win, SW_HIDE) == 0 {
+                        break;
+                    }
+                }
+                if !stopped {
+                    stopped = true;
+                    NEXT.with(|slot| slot.borrow_mut().gate = Gate::Ready(deadline));
+                }
+            }
+        }
+        self.closing();
+        Reopen::Quit
+    }
+
     fn poll(&self, m: &mut Mpv) -> Event {
         unsafe {
             let mut msg = MSG::default();
@@ -238,10 +337,21 @@ impl Inbox {
                     DispatchMessageW(&msg);
                 }
             }
-            if let Some(path) = NEXT.with(|slot| slot.take()) {
-                let win = m.read_number(c"window-id") as usize as HWND;
+            if let Some((path, hidden)) = NEXT.with(|slot| {
+                let mut slot = slot.borrow_mut();
+                slot.file
+                    .take()
+                    .map(|path| (path, matches!(slot.gate, Gate::Ready(_))))
+            }) {
+                let win = if hidden {
+                    player_window()
+                } else {
+                    m.read_number(c"window-id") as usize as HWND
+                };
                 if !win.is_null() {
-                    if IsIconic(win) != 0 {
+                    if hidden {
+                        ShowWindowAsync(win, SW_SHOW);
+                    } else if IsIconic(win) != 0 {
                         ShowWindowAsync(win, SW_RESTORE);
                     }
                     SetForegroundWindow(win);
@@ -284,7 +394,25 @@ impl Drop for Inbox {
 
 #[cfg(test)]
 mod tests {
-    use super::local_media;
+    use super::*;
+    #[test]
+    fn busy_stopping_and_expired_transfers_stay_with_sender() {
+        let now = Instant::now();
+        let end = now + Duration::from_secs(4);
+        let mut slot = Mailbox {
+            gate: Gate::Closing,
+            file: None,
+        };
+        assert!(!slot.offer("early", now));
+        slot.gate = Gate::Ready(end);
+        assert!(slot.offer("first", now));
+        assert!(!slot.offer("second", now));
+        assert_eq!(slot.file.take().as_deref(), Some("first"));
+        assert!(!slot.offer("late", end));
+        slot.gate = Gate::Open;
+        assert!(slot.offer("normal", end));
+        assert!(!slot.offer("busy", end));
+    }
 
     #[test]
     fn forward_only_absolute_media_files() {

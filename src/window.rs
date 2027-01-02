@@ -1,7 +1,78 @@
-//! Window operations run only in response to a shortcut, never per frame.
+//! Geometry is chosen at startup and on mode changes, never per frame.
+// Client area in logical pixels. 76 header + 318 drop zone + 46 footer.
+// This is only an initial size, never an aspect constraint on manual resizes.
+pub const HOME_SIZE: (i32, i32) = (800, 440);
+
+pub fn default_home_size() -> String {
+    #[cfg(windows)]
+    let (w, h) = desktop::home_size();
+    #[cfg(not(windows))]
+    let (w, h) = HOME_SIZE;
+    format!("{w}x{h}")
+}
+
 #[cfg(any(windows, test))]
+fn fit_home(dpi: u32, work: (i32, i32)) -> (i32, i32) {
+    let (w, h) = HOME_SIZE;
+    let scale = (dpi.max(96) as f64 / 96.)
+        .min(work.0 as f64 * 0.9 / w as f64)
+        .min(work.1 as f64 * 0.85 / h as f64);
+    (
+        (w as f64 * scale).round() as i32,
+        (h as f64 * scale).round() as i32,
+    )
+}
+
+#[test]
+fn first_home_is_compact_and_fits_work_area() {
+    for dpi in [96, 120, 144, 192, 240, 288] {
+        assert_eq!(
+            fit_home(dpi, (3840, 2080)),
+            (800 * dpi as i32 / 96, 440 * dpi as i32 / 96)
+        );
+        for (w, h) in [(1280, 680), (768, 1024), (640, 440), (1920, 1040)] {
+            let (x, y) = fit_home(dpi, (w, h));
+            assert!(x <= w * 9 / 10 + 1 && y <= h * 85 / 100 + 1);
+            assert!((x * 11 - y * 20).abs() <= 16);
+        }
+    }
+}
+
+// mpv uses the active output, including when the primary is not the current screen.
+// Leave headroom for decorations, portrait sources and the taskbar.
+pub fn initial_fit(idle: bool) -> &'static std::ffi::CStr {
+    if idle { c"56%x72%" } else { c"60%x78%" }
+}
+
+#[test]
+fn opening_sizes_do_not_fill_the_desktop() {
+    for idle in [true, false] {
+        let opt = initial_fit(idle).to_str().unwrap();
+        let (x, y) = opt.split_once('x').unwrap();
+        let percent = |s: &str| s.trim_end_matches('%').parse::<i32>().unwrap();
+        for (w, h) in [
+            (1366, 768),
+            (1920, 1080),
+            (1080, 1920),
+            (3840, 2160),
+            (5120, 1440),
+        ] {
+            let work = Bounds {
+                x: 0,
+                y: 0,
+                w: w * percent(x) / 100,
+                h: h * percent(y) / 100,
+            };
+            for (vw, vh) in [(7680, 4320), (2160, 3840), (5000, 1080)] {
+                let b = work.fit(vw, vh);
+                assert!(b.w <= w * 60 / 100 && b.h <= h * 78 / 100);
+            }
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Bounds {
+pub struct Bounds {
     x: i32,
     y: i32,
     w: i32,
@@ -58,6 +129,13 @@ pub mod desktop {
             w: r.right - r.left,
             h: r.bottom - r.top,
         })
+    }
+    pub(super) fn home_size() -> (i32, i32) {
+        let monitor = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
+        let Some(work) = area(monitor) else {
+            return super::HOME_SIZE;
+        };
+        super::fit_home(unsafe { GetDpiForSystem() }, (work.w, work.h))
     }
     fn place(hwnd: HWND, b: Bounds) -> bool {
         unsafe {
@@ -277,4 +355,122 @@ mod tests {
             }
         }
     }
+}
+
+impl Bounds {
+    fn parse(s: &str) -> Option<Self> {
+        let mut values = s.split(',').map(|v| v.parse::<i32>().ok());
+        let b = Self {
+            x: values.next()??,
+            y: values.next()??,
+            w: values.next()??,
+            h: values.next()??,
+        };
+        (values.next().is_none()
+            && (-100000..=100000).contains(&b.x)
+            && (-100000..=100000).contains(&b.y)
+            && (240..=16384).contains(&b.w)
+            && (135..=16384).contains(&b.h))
+        .then_some(b)
+    }
+    pub fn size(self) -> String {
+        format!("{}x{}", self.w, self.h)
+    }
+    pub fn place(self) {
+        #[cfg(windows)]
+        desktop::restore(self);
+    }
+}
+pub fn home_bounds() -> Option<Bounds> {
+    read_bounds("home-window.ini")
+}
+
+pub fn load(mode: u8) -> Option<Bounds> {
+    if mode != 2 {
+        return None;
+    }
+    read_bounds("window.ini")
+}
+fn read_bounds(file: &str) -> Option<Bounds> {
+    let p = crate::settings::directory().ok()?.join(file);
+    Bounds::parse(&crate::settings::read_small(&p, 96).ok()?)
+}
+pub fn save(_m: &crate::mpv::Mpv, home: bool) {
+    #[cfg(windows)]
+    let Some(b) = desktop::capture() else { return };
+    #[cfg(not(windows))]
+    let b = Bounds {
+        x: 0,
+        y: 0,
+        w: _m.controls.width.round() as i32,
+        h: _m.controls.height.round() as i32,
+    };
+    let data = format!("{},{},{},{}", b.x, b.y, b.w, b.h);
+    if Bounds::parse(&data).is_some()
+        && let Ok(root) = crate::settings::directory()
+    {
+        let path = root.join(if home {
+            "home-window.ini"
+        } else {
+            "window.ini"
+        });
+        if crate::settings::read_small(&path, 96).ok().as_deref() != Some(data.as_str()) {
+            let _ = crate::settings::write(&path, &data);
+        }
+    }
+}
+#[test]
+fn portable_bounds_reject_minimized_and_corrupt_records() {
+    for bad in [
+        "0,0,1,0",
+        "0,0,0,360",
+        "1,2,3,4",
+        "2147483647,0,800,600",
+        "0,0,900,600,5",
+    ] {
+        assert!(Bounds::parse(bad).is_none());
+    }
+    assert_eq!(
+        Bounds::parse("-2048,-200,800,500").unwrap().size(),
+        "800x500"
+    );
+}
+// A remembered idle geometry must not stretch the first video or carry its
+// aspect into subsequent videos. Keep the decoded frame aspect untouched.
+pub fn leave_home(m: &crate::mpv::Mpv, mode: u8) {
+    let _ = m.cmd(&["set", "geometry", ""]);
+    policy(m, if mode == 3 { 3 } else { 0 });
+}
+pub fn return_home(m: &crate::mpv::Mpv) {
+    if let Some(b) = home_bounds() {
+        let _ = m.cmd(&["set", "geometry", &b.size()]);
+        b.place();
+    } else {
+        // The first launch can be a file association, before Home has ever
+        // been shown. Do not save the video's last size as a new preference.
+        let _ = m.cmd(&["set", "geometry", &default_home_size()]);
+    }
+}
+
+pub fn policy(m: &crate::mpv::Mpv, mode: u8) {
+    // Some older system mpv builds lack auto-window-resize. Keep video aspect
+    // correction enabled even when the outer window is independent.
+    let lock = matches!(mode, 1 | 2);
+    let _ = m.cmd(&["set", "auto-window-resize", if lock { "no" } else { "yes" }]);
+    // All four modes control initial size only, never the user’s drag ratio.
+    let _ = m.cmd(&[
+        "set",
+        "autofit",
+        if mode == 3 { "90%x88%" } else { "60%x78%" },
+    ]);
+}
+#[test]
+fn window_modes_cycle_and_do_not_change_other_prefs() {
+    let mut ui = crate::ui::Ui::default();
+    ui.navigate("more-settings");
+    for expected in [1, 2, 3, 0] {
+        assert!(ui.extra_action("window-mode"));
+        assert_eq!(ui.prefs.window_mode, expected);
+    }
+    assert_eq!(ui.prefs, Default::default())
 }

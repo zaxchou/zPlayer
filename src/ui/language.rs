@@ -55,10 +55,16 @@ impl Ui {
             return;
         };
         self.targets.clear();
-        let y = button.1 + button.3 + 4;
+        let y = (button.1 + button.3 + 4).min((self.size.1 - 216).max(8));
         let pitch =
             ((self.size.1 - y - 20) / ROWS as i32).min(if self.prefs.compact { 34 } else { 40 });
-        let menu = Rect(button.0, y, button.2.max(374), pitch * ROWS as i32 + 12);
+        let width = button.2.max(374);
+        let menu = Rect(
+            (button.0 + button.2 - width).max(8),
+            y,
+            width,
+            pitch * ROWS as i32 + 12,
+        );
         self.floating(menu, 12);
         let inner = menu.inset(6);
         let system = self.prefs.lang.tr("跟随系统");

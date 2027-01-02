@@ -2,18 +2,26 @@
 //! background check, a browser or a network request.
 use super::*;
 
-const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+#[cfg(feature = "dev-preview")]
+pub(super) const VERSION: &str = "Dev40 RC3";
+#[cfg(not(feature = "dev-preview"))]
+pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+
 const CHANGES: [(&str, &str, &str); 3] = [
     (
-        "默认倍速",
-        "右键打开倍速菜单，设置新文件的播放速度。",
+        "4K / 8K",
+        "暂停拖动时，停稳片刻即可预览精确位置。",
+        icons::VIDEO_CLIP,
+    ),
+    (
+        "快进",
+        "定位还没完成时，再次快进会从目标位置算起。",
         icons::FAST_FORWARD,
     ),
-    ("调整倍速", "临时调速不会改变默认值。", icons::PLAY),
     (
-        "清除默认倍速",
-        "清除后，切换文件会沿用当前速度。",
-        icons::ARROW_SYNC,
+        "播放列表",
+        "小窗口里也能看清当前是第几项。",
+        icons::VIDEO_CLIP_MULTIPLE,
     ),
 ];
 
@@ -123,8 +131,21 @@ impl Ui {
 
     pub(super) fn draw_about(&mut self, page: Page) {
         let width = self.page_width();
-        let available = self.size.1 - if self.idle { 122 } else { 24 };
-        let height = if self.idle {
+        let available = self.page_available(24);
+        let height = if page != Page::About {
+            // Size the release log to the translated copy. At default size
+            // three one-line entries and the Releases link fit without a scroll.
+            let wraps = CHANGES
+                .iter()
+                .any(|(_, body, _)| self.text_width(20, self.prefs.lang.tr(body)) > width - 120);
+            let line = self.prefs.font_size.adjust(20);
+            let pitch = if wraps {
+                38 + 2 * line
+            } else {
+                (line + 44).max(66)
+            };
+            available.min(118 + 3 * pitch)
+        } else if self.idle {
             available.min(642)
         } else {
             available.min(if self.prefs.compact { 410 } else { 508 })
@@ -142,7 +163,6 @@ impl Ui {
             self.floating(panel, 16);
         }
         self.targets.push((panel, Action::Key("close")));
-        // On the wide home screen the navigation already carries the title.
         let header = page != Page::About || !self.wide_home();
         if header {
             let mut start = left;
@@ -296,9 +316,15 @@ impl Ui {
                     self.panel(Rect(left + 18, row, width - 84, 1), 0, Edge, 0);
                 }
                 self.icon(left + 30, cy, Accent, icon);
-                self.left(left + 56, cy - body_height / 2, title_size, Text, name);
+                let lines = if self.text_width(size, self.prefs.lang.tr(body)) > span {
+                    2
+                } else {
+                    1
+                };
+                let text_h = (self.prefs.font_size.adjust(size) * lines + 4).min(body_height);
+                self.left(left + 56, cy - text_h / 2, title_size, Text, name);
                 self.flow_left(
-                    Rect(left + 56, cy + 14 - body_height / 2, span, body_height),
+                    Rect(left + 56, cy + 14 - text_h / 2, span, text_h),
                     size,
                     Muted,
                     body,
@@ -347,10 +373,34 @@ mod tests {
     }
 
     #[test]
+    fn short_release_notes_fit_the_default_home() {
+        let mut ui = Ui {
+            idle: true,
+            size: crate::window::HOME_SIZE,
+            ..Default::default()
+        };
+        ui.prefs.lang = Language::Hans;
+        ui.open_notes();
+        ui.home();
+        ui.draw_page();
+        let (button, _) = ui
+            .targets
+            .iter()
+            .find(|(_, a)| *a == Action::Key("releases"))
+            .unwrap();
+        assert_eq!(button.3, 42);
+        assert!(button.1 + button.3 <= ui.size.1 - 42);
+    }
+    #[test]
     fn release_summary_matches_this_build_and_is_translated() {
         // Update CHANGES and its translations together with each release.
         assert_eq!(
-            VERSION, "v1.4.4",
+            VERSION,
+            if cfg!(feature = "dev-preview") {
+                "Dev40 RC3"
+            } else {
+                "v1.5.0"
+            },
             "Refresh the in-app release summary before shipping"
         );
         for lang in Language::ALL.into_iter().skip(1) {

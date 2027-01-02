@@ -76,12 +76,33 @@ const WATCHED: &[(&CStr, c_int)] = &[
     (c"window-minimized", FLAG),
 ];
 
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+pub enum VideoCodec {
+    H264,
+    Hevc,
+    #[default]
+    Other,
+}
+
 #[derive(Default)]
 pub struct VideoHint {
     pub width: f64,
     pub height: f64,
     pub fps: f64,
-    pub h264: bool,
+    pub codec: VideoCodec,
+}
+
+// Some containers list a proxy before their default UHD video. During
+// preloading older mpv builds can still have no selected track.
+fn preferred_video(tracks: impl Iterator<Item = (bool, VideoHint)>) -> Option<VideoHint> {
+    let mut first = None;
+    for (selected, hint) in tracks {
+        if selected {
+            return Some(hint);
+        }
+        first.get_or_insert(hint);
+    }
+    first
 }
 
 impl Node {
@@ -184,23 +205,50 @@ impl Node {
         Some((id?, label))
     }
 
-    fn video(&self) -> Option<VideoHint> {
+    // No display labels or title allocations when validating remembered tracks.
+    fn embedded_id(&self) -> Option<(usize, i32)> {
+        let (mut kind, mut id, mut external) = (None, None, false);
+        // SAFETY: each union read is guarded by its mpv format.
+        self.fields(|key, node| unsafe {
+            match (key, node.format) {
+                (b"type", STRING) => {
+                    kind = match CStr::from_ptr(node.value.string).to_bytes() {
+                        b"audio" => Some(0),
+                        b"sub" => Some(1),
+                        _ => None,
+                    }
+                }
+                (b"id", INT) => id = i32::try_from(node.value.int64).ok(),
+                (b"external", FLAG) => external = node.value.flag != 0,
+                _ => (),
+            }
+        });
+        (!external).then_some((kind?, id?))
+    }
+    fn video(&self) -> Option<(bool, VideoHint)> {
         let mut hint = VideoHint::default();
-        let (mut video, mut cover) = (false, false);
+        let (mut video, mut cover, mut selected) = (false, false, false);
         // SAFETY: each access checks the mpv format before reading its union field.
         self.fields(|key, node| unsafe {
             let value = &node.value;
             match (key, node.format) {
                 (b"type", STRING) => video = CStr::from_ptr(value.string) == c"video",
                 (b"albumart", FLAG) => cover = value.flag != 0,
-                (b"codec", STRING) => hint.h264 = CStr::from_ptr(value.string) == c"h264",
+                (b"selected", FLAG) => selected = value.flag != 0,
+                (b"codec", STRING) => {
+                    hint.codec = match CStr::from_ptr(value.string).to_bytes() {
+                        b"h264" => VideoCodec::H264,
+                        b"hevc" => VideoCodec::Hevc,
+                        _ => VideoCodec::Other,
+                    };
+                }
                 (b"demux-w", INT) => hint.width = value.int64 as f64,
                 (b"demux-h", INT) => hint.height = value.int64 as f64,
                 (b"demux-fps", DOUBLE) => hint.fps = value.double,
                 _ => (),
             }
         });
-        (video && !cover).then_some(hint)
+        (video && !cover).then_some((selected, hint))
     }
 }
 
@@ -284,6 +332,13 @@ impl Controls {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum KeyState {
+    Press, // Atomic binding, no matching release.
+    Down,
+    Repeat,
+}
+
 pub enum Event {
     Idle,
     Shutdown,
@@ -297,11 +352,12 @@ pub enum Event {
     QueueChange,
     DecoderChange(bool),
     Motion,
-    Action(std::borrow::Cow<'static, str>, bool),
+    Action(std::borrow::Cow<'static, str>, KeyState),
     ArrowUp,
     #[cfg(windows)]
     Open(String),
     Failed(String),
+    Captured(bool),
     Other,
 }
 
@@ -315,7 +371,7 @@ fn binding(name: &CStr, state: &[u8]) -> Event {
             [b'u' | b'p', ..] => "click",
             _ => return Event::Other,
         };
-        return Event::Action(action.into(), false);
+        return Event::Action(action.into(), KeyState::Press);
     }
     let key = if name == c"zplayer-forward" {
         "forward"
@@ -326,9 +382,62 @@ fn binding(name: &CStr, state: &[u8]) -> Event {
     };
     match state {
         [_, _, b'c', ..] | [b'u', ..] => Event::ArrowUp,
-        [b'r', ..] => Event::Action(key.into(), true),
-        [b'd' | b'p', ..] => Event::Action(key.into(), false),
+        [b'r', ..] => Event::Action(key.into(), KeyState::Repeat),
+        [b'd', ..] => Event::Action(key.into(), KeyState::Down),
+        [b'p', ..] => Event::Action(key.into(), KeyState::Press),
         _ => Event::Other,
+    }
+}
+
+// The first playable file always uses the argv API. For a saved queue or
+// a long tail, amortize synchronous round trips to the playback thread.
+// Reuse one bounded buffer. Never feed arbitrary commands to the parser.
+#[derive(Default)]
+pub struct Appends {
+    line: String,
+    count: usize,
+}
+impl Appends {
+    fn eligible(path: &str) -> bool {
+        path.len() <= 1024
+            && std::path::Path::new(path).is_absolute()
+            && !path
+                .bytes()
+                .any(|c| matches!(c, 0..=31 | 127 | b'"' | b';' | b'$'))
+    }
+    pub fn push(&mut self, m: &Mpv, path: &str) -> Result<(), String> {
+        if !Self::eligible(path) {
+            self.flush(m)?;
+            return m.loadfile(path, true);
+        }
+        if self.count == 32 || self.line.len() + 2 * path.len() + 32 > 8192 {
+            self.flush(m)?;
+        }
+        if self.count != 0 {
+            self.line.push_str("; ");
+        }
+        self.line.push_str("raw loadfile \"");
+        for ch in path.chars() {
+            if ch == '\\' {
+                self.line.push('\\');
+            }
+            self.line.push(ch);
+        }
+        self.line.push_str("\" append");
+        self.count += 1;
+        Ok(())
+    }
+    pub fn flush(&mut self, m: &Mpv) -> Result<(), String> {
+        if self.count == 0 {
+            return Ok(());
+        }
+        self.line.push('\0');
+        // SAFETY: Only eligible paths and fixed literals are in the buffer.
+        // mpv_command_string consumes the NUL-terminated line synchronously.
+        let rc = unsafe { (m.command_string)(m.ctx, self.line.as_ptr().cast()) };
+        self.line.clear();
+        self.count = 0;
+        m.check(rc)
     }
 }
 
@@ -338,7 +447,9 @@ pub struct Mpv {
     destroy: unsafe extern "C" fn(Handle),
     option: unsafe extern "C" fn(Handle, Str, Str) -> c_int,
     init: unsafe extern "C" fn(Handle) -> c_int,
+    send: unsafe extern "C" fn(Handle, u64, *const Str) -> c_int,
     command: unsafe extern "C" fn(Handle, *const Str) -> c_int,
+    command_string: unsafe extern "C" fn(Handle, Str) -> c_int,
     get: unsafe extern "C" fn(Handle, Str) -> *mut c_char,
     set_property: unsafe extern "C" fn(Handle, Str, c_int, Handle) -> c_int,
     get_property: unsafe extern "C" fn(Handle, Str, c_int, Handle) -> c_int,
@@ -351,11 +462,19 @@ pub struct Mpv {
     #[cfg(windows)]
     wakeup: unsafe extern "C" fn(Handle, unsafe extern "C" fn(Handle), Handle),
     wait: unsafe extern "C" fn(Handle, f64) -> *const RawEvent,
-    _library: Library,
+}
+
+// Playback and short-lived audio probes share one module. Never unload
+// codec code between probes while native worker threads may still be exiting.
+// Each context still has its own mpv_terminate_destroy.
+pub fn library() -> Result<&'static Library, String> {
+    static MODULE: std::sync::LazyLock<Result<Library, String>> =
+        std::sync::LazyLock::new(load_library);
+    MODULE.as_ref().map_err(Clone::clone)
 }
 
 #[cfg(windows)]
-pub fn library() -> Result<Library, String> {
+fn load_library() -> Result<Library, String> {
     use windows_sys::Win32::System::LibraryLoader::{
         LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32,
     };
@@ -374,7 +493,7 @@ pub fn library() -> Result<Library, String> {
 }
 
 #[cfg(not(windows))]
-pub fn library() -> Result<Library, String> {
+fn load_library() -> Result<Library, String> {
     unsafe { Library::new("libmpv.so.2") }.map_err(|e| format!("请安装 libmpv2\n{e}"))
 }
 
@@ -426,8 +545,27 @@ fn tag_text(bytes: &[u8]) -> String {
     label
 }
 
+// Only speculate when the decoder is actually known. A missing property
+// during negotiation or fallback is not proof of hardware acceleration.
+fn conservative_preview(decoder: &[u8]) -> bool {
+    matches!(decoder, b"" | b"no" | b"auto" | b"unknown") || decoder.ends_with(b"-copy")
+}
+
+#[test]
+fn speculative_preview_needs_a_negotiated_decoder() {
+    for name in ["", "no", "unknown", "auto", "d3d11va-copy", "vaapi-copy"] {
+        assert!(conservative_preview(name.as_bytes()));
+    }
+    assert!(!conservative_preview(b"d3d11va"));
+    assert!(!conservative_preview(b"vaapi"));
+}
+
 impl Mpv {
-    pub fn new(lib: Library) -> Result<Self, String> {
+    pub fn conservative_preview(&self) -> bool {
+        self.text_property(c"hwdec-current", conservative_preview)
+    }
+
+    pub fn new(lib: &'static Library) -> Result<Self, String> {
         // SAFETY: typed symbols follow mpv/client.h. The library lives through destroy().
         unsafe {
             macro_rules! symbol {
@@ -448,7 +586,9 @@ impl Mpv {
                 destroy: symbol!("terminate_destroy"),
                 option: symbol!("set_option_string"),
                 init: symbol!("initialize"),
+                send: symbol!("command_async"),
                 command: symbol!("command"),
+                command_string: symbol!("command_string"),
                 get: symbol!("get_property_string"),
                 set_property: symbol!("set_property"),
                 get_property: symbol!("get_property"),
@@ -461,7 +601,6 @@ impl Mpv {
                 #[cfg(windows)]
                 wakeup: symbol!("set_wakeup_callback"),
                 wait: symbol!("wait_event"),
-                _library: lib,
             };
             api.ctx = create();
             if api.ctx.is_null() {
@@ -579,6 +718,18 @@ impl Mpv {
     }
 
     #[cold]
+    pub fn capture(&self, path: &str, subs: bool) -> Result<(), String> {
+        let path = CString::new(path).map_err(|e| e.to_string())?;
+        let mode = if subs { c"subtitles" } else { c"video" };
+        let args = [
+            c"screenshot-to-file".as_ptr(),
+            path.as_ptr(),
+            mode.as_ptr(),
+            ptr::null(),
+        ];
+        // mpv copies all arguments before returning and posts COMMAND_REPLY.
+        self.check(unsafe { (self.send)(self.ctx, 0x5348, args.as_ptr()) })
+    }
     fn long_command(&self, args: &[&str]) -> Result<(), String> {
         let strings = args
             .iter()
@@ -633,11 +784,17 @@ impl Mpv {
         self.text_property(key, tag_text)
     }
 
-    fn text_property(&self, key: &CStr, convert: fn(&[u8]) -> String) -> String {
+    // Inspect short flags in the mpv buffer without allocating a second String.
+    // Match get()'s empty value for properties unavailable during startup.
+    pub fn text_is(&self, key: &CStr, expected: &[u8]) -> bool {
+        self.text_property(key, |value| value == expected)
+    }
+
+    fn text_property<T>(&self, key: &CStr, convert: impl FnOnce(&[u8]) -> T) -> T {
         unsafe {
             let s = (self.get)(self.ctx, key.as_ptr());
             if s.is_null() {
-                return String::new();
+                return convert(&[]);
             }
             let value = convert(CStr::from_ptr(s).to_bytes());
             (self.free)(s.cast());
@@ -702,13 +859,29 @@ impl Mpv {
     }
 
     // Read the metadata in one core round trip while on_preloaded is blocked.
-    pub fn video_hint(&self) -> Option<VideoHint> {
+    // Inspect a single temporary mpv tree before releasing the decoder.
+    pub fn startup_tracks(&self, saved: [i32; 2]) -> (Option<VideoHint>, [bool; 2]) {
         self.with_node(c"track-list", |tracks| {
-            tracks.elements().iter().find_map(Node::video)
+            let rows = tracks.elements();
+            let video = preferred_video(rows.iter().filter_map(Node::video));
+            let mut valid = [false; 2];
+            if saved.iter().any(|&id| id > 0) {
+                for (kind, id) in rows.iter().filter_map(Node::embedded_id) {
+                    valid[kind] |= id > 0 && saved[kind] == id;
+                }
+            }
+            (video, valid)
         })
-        .flatten()
+        .unwrap_or_default()
     }
-
+    pub fn embedded(&self, sub: bool, id: i32) -> bool {
+        self.with_node(c"track-list", |rows| {
+            rows.elements()
+                .iter()
+                .any(|row| row.embedded_id() == Some((usize::from(sub), id)))
+        })
+        .unwrap_or(false)
+    }
     pub fn selected_label(&self, kind: &str, id: i32) -> Option<String> {
         self.with_node(c"track-list", |tracks| {
             tracks.elements().iter().find_map(|node| {
@@ -802,6 +975,7 @@ impl Mpv {
             match ev.id {
                 0 => Event::Idle,
                 1 => Event::Shutdown,
+                5 if ev.userdata == 0x5348 => Event::Captured(ev.error >= 0),
                 6 => Event::Start,
                 7 => {
                     let end = &*ev.data.cast::<EndFile>();
@@ -824,7 +998,10 @@ impl Mpv {
                         if key == c"move" {
                             Event::Motion
                         } else {
-                            Event::Action(key.to_string_lossy().into_owned().into(), false)
+                            Event::Action(
+                                key.to_string_lossy().into_owned().into(),
+                                KeyState::Press,
+                            )
                         }
                     } else {
                         Event::Other
@@ -835,17 +1012,17 @@ impl Mpv {
                     // STRING change events carry a pointer to the value (char **).
                     // Unavailable between tracks, when there is no decoder.
                     if ev.data.is_null() {
-                        return Event::Other;
+                        return Event::DecoderChange(true);
                     }
                     let prop = &*ev.data.cast::<Property>();
                     if prop.format != STRING || prop.data.is_null() {
-                        return Event::Other;
+                        return Event::DecoderChange(true);
                     }
                     let decoder = *prop.data.cast::<Str>();
                     if decoder.is_null() {
-                        return Event::Other;
+                        return Event::DecoderChange(true);
                     }
-                    Event::DecoderChange(CStr::from_ptr(decoder) == c"no")
+                    Event::DecoderChange(conservative_preview(CStr::from_ptr(decoder).to_bytes()))
                 }
                 22 => {
                     self.controls.receive(ev);
@@ -871,7 +1048,86 @@ impl Drop for Mpv {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn decoder_uses_selected_video_and_stops_at_it() {
+        let track = |width| super::VideoHint {
+            width,
+            ..Default::default()
+        };
+        let proxy = || (false, track(960.));
+        let selected = [proxy(), (true, track(7680.))]
+            .into_iter()
+            .chain(std::iter::from_fn(|| panic!("scanned past selected track")));
+        assert_eq!(super::preferred_video(selected).unwrap().width, 7680.);
+        assert_eq!(
+            super::preferred_video([proxy(), (false, track(3840.))].into_iter())
+                .unwrap()
+                .width,
+            960.
+        );
+        assert!(super::preferred_video(std::iter::empty()).is_none());
+    }
+
     use super::*;
+
+    #[test]
+    fn queue_uses_literal_argv_for_ambiguous_paths() {
+        let root = std::env::temp_dir();
+        for file in ["x;quit", "a\"b", "$name", "a\0b", "a\rb", "a\nb", "a\tb"] {
+            assert!(!Appends::eligible(root.join(file).to_str().unwrap()));
+        }
+        assert!(!Appends::eligible("video.mp4"));
+        assert!(!Appends::eligible("https://example.org/video.mp4"));
+        assert!(!Appends::eligible(
+            root.join("x".repeat(1025)).to_str().unwrap()
+        ));
+    }
+
+    #[test]
+    #[ignore = "Requires libmpv 2.x"]
+    fn queue_batches_preserve_literal_names_and_stay_idle() {
+        let m = Mpv::new(library().unwrap()).unwrap();
+        m.option(c"config", c"no").unwrap();
+        m.option(c"load-scripts", c"no").unwrap();
+        m.option(c"idle", c"yes").unwrap();
+        m.initialize().unwrap();
+        let root = std::env::temp_dir().join("show");
+        let mut expected = Vec::new();
+        let mut batch = Appends::default();
+        for i in 0..141 {
+            let leaf = match i {
+                34 => "a;quit.mp4",
+                35 => "quote\".mp4",
+                85 => "cost${pause}.mp4",
+                89..=113 => &"abc".repeat(250),
+                _ => "测试 #1 🐈.mkv",
+            };
+            let name = root.join(leaf).to_str().unwrap().to_owned();
+            batch.push(&m, &name).unwrap();
+            assert!(batch.line.len() <= 8192 && batch.count <= 32);
+            expected.push(name);
+        }
+        batch.flush(&m).unwrap();
+        let mut got = vec![];
+        m.playlist_paths(|p| {
+            got.push(p.to_owned());
+            Some(())
+        })
+        .unwrap();
+        assert_eq!(got, expected);
+        assert!(m.text_is(c"path", b""));
+        assert!(m.text_is(c"idle-active", b"yes"));
+        assert!(!m.text_is(c"idle-active", b"no"));
+        assert!(m.yes(c"idle-active"));
+    }
+
+    #[test]
+    #[ignore = "Requires libmpv 2.x"]
+    fn probes_share_the_playback_library() {
+        let first = library().unwrap();
+        let worker = std::thread::spawn(|| library().unwrap());
+        assert!(std::ptr::eq(first, worker.join().unwrap()));
+    }
 
     #[test]
     fn music_tags_keep_multibyte_ends_without_caching_the_full_field() {
@@ -920,11 +1176,15 @@ mod tests {
     #[test]
     fn arrow_binding_preserves_taps_repeat_and_logical_release() {
         let f = c"zplayer-forward";
-        assert!(matches!(binding(f, b"d--"), Event::Action(key, false) if key == "forward"));
-        assert!(matches!(binding(f, b"p--"), Event::Action(key, false) if key == "forward"));
+        assert!(
+            matches!(binding(f, b"d--"), Event::Action(key, KeyState::Down) if key == "forward")
+        );
+        assert!(
+            matches!(binding(f, b"p--"), Event::Action(key, KeyState::Press) if key == "forward")
+        );
         assert!(matches!(
             binding(c"zplayer-back", b"r--"),
-            Event::Action(key, true) if key == "back"
+            Event::Action(key, KeyState::Repeat) if key == "back"
         ));
         assert!(matches!(binding(f, b"u--"), Event::ArrowUp));
         assert!(matches!(binding(f, b"r-c"), Event::ArrowUp));
@@ -959,6 +1219,7 @@ mod tests {
                 format: MAP,
                 value: Value { list: &list },
             };
+            assert_eq!(track.embedded_id(), (values.len() > 1).then_some((0, 3)));
             assert_eq!(track.track_label(b"sub", None), None);
             assert_eq!(track.track_label(b"audio", Some(2)), None);
             track.track_label(b"audio", Some(3))

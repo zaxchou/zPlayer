@@ -10,6 +10,10 @@ pub(crate) fn project_page(key: &str) -> bool {
         "issues" => concat!(env!("CARGO_PKG_REPOSITORY"), "/issues"),
         _ => return false,
     };
+    open_page(url)
+}
+
+pub(crate) fn open_page(url: &str) -> bool {
     #[cfg(windows)]
     {
         use std::ptr::{null, null_mut};
@@ -142,6 +146,38 @@ fn selected_files(buf: &[u16]) -> Vec<String> {
         .collect()
 }
 
+// Explorer launches and drag/drop don't need the common-dialog runtime.
+// Resolve only the System32 copy and hold the module until the error check.
+#[cfg(windows)]
+fn file_dialog(
+    dialog: &mut windows_sys::Win32::UI::Controls::Dialogs::OPENFILENAMEW,
+    save: bool,
+) -> Result<(bool, u32), libloading::Error> {
+    use windows_sys::Win32::{
+        System::LibraryLoader::LOAD_LIBRARY_SEARCH_SYSTEM32, UI::Controls::Dialogs::OPENFILENAMEW,
+    };
+    type Show = unsafe extern "system" fn(*mut OPENFILENAMEW) -> i32;
+    // SAFETY: the signatures match comdlg32.h. The synchronous call retains
+    // no pointers to the dialog or to the buffers owned by pick().
+    unsafe {
+        let dll = libloading::os::windows::Library::load_with_flags(
+            "comdlg32.dll",
+            LOAD_LIBRARY_SEARCH_SYSTEM32,
+        )?;
+        let show = dll.get::<Show>(if save {
+            b"GetSaveFileNameW\0"
+        } else {
+            b"GetOpenFileNameW\0"
+        })?;
+        let error = dll.get::<unsafe extern "system" fn() -> u32>(b"CommDlgExtendedError\0")?;
+        if show(dialog) != 0 {
+            Ok((true, 0))
+        } else {
+            Ok((false, error()))
+        }
+    }
+}
+
 #[cfg(windows)]
 pub fn pick(mode: Dialog, lang: crate::settings::Language) -> Result<Vec<String>, String> {
     use windows_sys::Win32::UI::Controls::Dialogs::*;
@@ -196,15 +232,12 @@ pub fn pick(mode: Dialog, lang: crate::settings::Language) -> Result<Vec<String>
             },
         ..Default::default()
     };
-    // Buffers remain alive until the synchronous dialog returns.
-    let ok = if mode == Dialog::SaveList {
+    if mode == Dialog::SaveList {
         dialog.lpstrDefExt = extension.as_ptr();
-        unsafe { GetSaveFileNameW(&mut dialog) }
-    } else {
-        unsafe { GetOpenFileNameW(&mut dialog) }
-    };
-    if ok == 0 {
-        let code = unsafe { CommDlgExtendedError() };
+    }
+    let (ok, code) =
+        file_dialog(&mut dialog, mode == Dialog::SaveList).map_err(|e| format!("{title} ({e})"))?;
+    if !ok {
         return if code == 0 {
             Ok(Vec::new())
         } else {
@@ -299,7 +332,11 @@ impl Sample {
         let seconds = Self::ticks()?.saturating_sub(self.ticks) as f64 / 10_000_000.;
         let elapsed = self.at.elapsed().as_secs_f64();
         let cpus = std::thread::available_parallelism().ok()?.get();
-        (elapsed > 0.).then(|| (seconds * 100. / elapsed, cpus))
+        if elapsed > 0. {
+            Some((seconds * 100. / elapsed, cpus))
+        } else {
+            None
+        }
     }
     pub fn report(&self) -> Option<(f64, f64)> {
         let (one_core, cpus) = self.usage()?;

@@ -130,8 +130,22 @@ pub struct Playlist {
 }
 
 pub fn load(m: &Mpv, files: &[String], append: bool) -> Result<(), String> {
-    for (i, path) in files.iter().enumerate() {
-        m.loadfile(path, append || i > 0)?;
+    let tail = if !append && !files.is_empty() {
+        m.loadfile(&files[0], false)?;
+        &files[1..]
+    } else {
+        files
+    };
+    if tail.len() < 8 {
+        for path in tail {
+            m.loadfile(path, true)?;
+        }
+    } else {
+        let mut queue = crate::mpv::Appends::default();
+        for path in tail {
+            queue.push(m, path)?;
+        }
+        queue.flush(m)?;
     }
     if !append && !files.is_empty() {
         m.cmd(&["set", "pause", "no"])?;
@@ -149,14 +163,16 @@ impl Playlist {
         else {
             return Ok(false);
         };
+        let mut queue = crate::mpv::Appends::default();
         let (count, selected) = restore_rows(io::BufReader::new(data), |file| {
             let path = Path::new(file);
             if !path.is_absolute() || !path.is_file() {
                 return Ok(false);
             }
-            m.loadfile(file, true)?;
+            queue.push(m, file)?;
             Ok(true)
         })?;
+        queue.flush(m)?;
         self.pending = selected;
         Ok(count > 0)
     }
@@ -205,29 +221,34 @@ impl Playlist {
 
     pub fn refresh(&mut self, m: &Mpv, page: usize) {
         if self.changed || self.page != page {
-            self.changed = false;
+            let changed = std::mem::take(&mut self.changed);
             let was_visible = self
                 .current
                 .is_some_and(|i| (self.first..self.first + self.page).contains(&i));
             self.page = page;
-            self.count = m.read_number(c"playlist-count") as usize;
-            // mpv may select the first appended item while idle. The saved
-            // selection remains authoritative until the player sends Start.
-            let current = self.pending.or_else(|| position(m));
-            if let Some(index) = current {
-                if self.follow || self.current != current || was_visible {
-                    if index < self.first {
-                        self.first = index;
-                    }
-                    if index >= self.first + page {
-                        self.first = index + 1 - page;
-                    }
+            // A resize only changes the viewport. Keep overlapping names and
+            // avoid asking the player for the same positions on every resize.
+            let current = if changed {
+                self.names.clear();
+                self.count = m.read_number(c"playlist-count") as usize;
+                // An idle restored selection takes precedence until Start.
+                self.pending.or_else(|| position(m))
+            } else {
+                self.current
+            };
+            if let Some(index) = current
+                && (self.follow || self.current != current || was_visible)
+            {
+                if index < self.first {
+                    self.first = index;
+                }
+                if index >= self.first + page {
+                    self.first = index + 1 - page;
                 }
             }
             self.current = current;
             self.follow = false;
             self.first = self.first.min(self.count.saturating_sub(page));
-            self.names.clear();
         } else if self.cached_first == self.first {
             return;
         }
@@ -238,7 +259,7 @@ impl Playlist {
     }
 
     // Wheel motion normally exposes one new row. Cache only the overlap,
-    // discarding everything on queue changes, resizes or large jumps.
+    // discarding everything only on queue changes or disjoint jumps.
     fn fill_rows(&mut self, mut name: impl FnMut(usize) -> String) {
         let end = self.count.min(self.first + self.page);
         let old_end = self.cached_first + self.names.len();
@@ -252,6 +273,7 @@ impl Playlist {
                 self.names.insert(0, name(i));
             }
         }
+        self.names.truncate(end - self.first);
         self.names
             .extend((self.first + self.names.len()..end).map(name));
         self.cached_first = self.first;
@@ -377,11 +399,8 @@ pub fn save(m: &Mpv, lang: Language) -> Result<bool, String> {
     let error = lang.tr("无法保存列表");
     // The queue may change while the native file picker is open.
     let mut data = String::from("#EXTM3U\n");
-    let n = m.read_number(c"playlist-count") as usize;
-    for i in 0..n {
-        let file = m.playlist_filename(i);
-        append_path(&mut data, &file).ok_or(error)?;
-    }
+    m.playlist_paths(|file| append_path(&mut data, file))
+        .ok_or(error)?;
     if data == "#EXTM3U\n" {
         return Err(lang.tr("列表为空").into());
     }
@@ -404,6 +423,39 @@ mod tests {
             Ok(true)
         });
         assert_eq!(result.unwrap(), (10002, Some(10001)));
+    }
+
+    #[test]
+    fn resizing_keeps_only_visible_names_and_fetches_new_rows_once() {
+        let mut list = Playlist {
+            count: 100,
+            ..Default::default()
+        };
+        for (first, page, reads) in [
+            (3, 8, 8),
+            (3, 1, 0),
+            (3, 5, 4),
+            (5, 2, 0),
+            (2, 7, 5),
+            (0, 1, 1),
+            (84, 16, 16),
+            (99, 1, 0),
+        ] {
+            list.page = page;
+            list.first = first;
+            let mut calls = 0;
+            list.fill_rows(|i| {
+                calls += 1;
+                i.to_string()
+            });
+            assert_eq!(calls, reads);
+            assert_eq!(
+                list.names,
+                (first..first + page)
+                    .map(|i| i.to_string())
+                    .collect::<Vec<_>>()
+            );
+        }
     }
 
     #[test]

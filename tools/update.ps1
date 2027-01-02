@@ -269,7 +269,8 @@ function New-UpdateErrorWindow([string]$detail) {
 }
 
 function Invoke-ZPlayerUpdate {
-    $cache = Join-Path $env:LOCALAPPDATA 'zPlayer\updates'
+    $profileDir = if ($env:ZP_PREVIEW -eq '1') { 'zPlayer-Dev' } else { 'zPlayer' }
+    $cache = Join-Path $env:LOCALAPPDATA "$profileDir\updates"
     $script:privateRepo = $false
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     if ($env:ZP_MODE -eq 'fetch') {

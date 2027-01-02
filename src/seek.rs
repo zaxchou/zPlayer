@@ -76,11 +76,21 @@ impl Keyframes {
 #[derive(Default)]
 pub struct Seeks {
     frames: Keyframes,
+    // A paused click may land just after the target. Only the *same*
+    // requested timestamp can reuse that verified, still-visible frame.
+    paused_request: bool,
+    settled: Option<(f64, f64)>,
+    // Keep a paused relative seek on its logical timeline. A decoded frame
+    // may be later than the requested point, especially at VFR boundaries.
+    paused_keys: bool,
+    key_frame: Option<f64>,
     target: f64,
     // Valid only while a burst has yet to send its first decoder request.
     unsent_from: Option<f64>,
     awaiting: bool,
     held: bool,
+    tap_due: Option<Instant>,
+    backwards: bool,
     large: bool,
     software_uhd: bool,
     defer_first: bool,
@@ -92,15 +102,25 @@ pub struct Seeks {
     last: Option<Instant>,
     preview: Option<Instant>,
     pub due: Option<Instant>,
+    // Only a stationary paused pointer gets an exact preview. This deadline
+    // is independent of the key repeat timer and never delays release.
+    scrub: Option<(Instant, f64)>,
 }
 
 impl Seeks {
     pub fn configure(&mut self, pixels: f64, software: impl FnOnce() -> bool) {
+        let was_large = self.large;
         self.large = pixels > 1920. * 1088.;
         // Wait for the negotiated decoder. A hardware request alone is not
         // enough: large or unsupported profiles may fall back to software.
         let slow = self.large && software();
-        if slow != self.software_uhd {
+        if slow != self.software_uhd || was_large != self.large {
+            // A fallback can replace the displayed frame before an older
+            // restart arrives. Never learn a preview from that restart.
+            self.frames.invalidate();
+            self.scrub = None;
+            self.forget_landing();
+            self.preview = None;
             // Keep pending input, but do not transfer the old decoder's
             // coalescing window across a device reset or software fallback.
             self.burst_window = Duration::ZERO;
@@ -121,6 +141,70 @@ impl Seeks {
         }
     }
 
+    // A restart is only a readiness hint, not proof that a specific
+    // seek landed. Keep a minimum gap even on stale or duplicate events.
+    pub fn drag_after_restart(&self, now: Instant, deadline: Instant) -> Instant {
+        if self.large && !self.software_uhd {
+            deadline.min(now + Duration::from_millis(65))
+        } else {
+            deadline
+        }
+    }
+
+    pub fn schedule_scrub(&mut self, now: Instant, paused: bool, percent: f64) {
+        self.scrub = (paused && self.large && !self.software_uhd && (0. ..100.).contains(&percent))
+            .then_some((now + Duration::from_millis(150), percent));
+    }
+
+    pub fn scrub_deadline(&self) -> Option<Instant> {
+        self.scrub.map(|(at, _)| at)
+    }
+
+    pub fn take_scrub(&mut self, now: Instant) -> Option<f64> {
+        if self.scrub_deadline()? > now {
+            return None;
+        }
+        self.scrub.take().map(|(_, percent)| percent)
+    }
+
+    pub fn cancel_scrub(&mut self) {
+        self.scrub = None;
+    }
+
+    pub fn forget_landing(&mut self) {
+        self.paused_keys = false;
+        self.key_frame = None;
+        self.paused_request = false;
+        self.settled = None;
+    }
+
+    pub fn clear_for_input(&mut self, key: &str) {
+        if self.paused_keys && matches!(key, "snapshot" | "snapshot-sub" | "copy-frame") {
+            return;
+        }
+        // A pointer press can arrive before the previous click completes.
+        // Preserve only a direct paused seek, never keyboard burst state.
+        if matches!(key, "press" | "click" | "move")
+            && (self.paused_request || self.settled.is_some())
+        {
+            return;
+        }
+        self.clear();
+    }
+
+    fn same_request(&self, seconds: f64, now: Instant) -> bool {
+        self.paused_request
+            && self.awaiting
+            && self.target == seconds
+            && self
+                .last
+                .is_some_and(|at| now.saturating_duration_since(at) < Duration::from_secs(2))
+    }
+
+    fn same_frame(&self, seconds: f64, pos: f64) -> bool {
+        (pos - seconds).abs() < 0.000_001 || self.settled == Some((seconds, pos))
+    }
+
     pub fn clear(&mut self) {
         *self = Self {
             frames: Keyframes {
@@ -134,13 +218,34 @@ impl Seeks {
         };
     }
 
+    // A real down event has an up or repeat coming. Starting an 8K software
+    // GOP at 88 ms can block mpv through its entire first repeat interval.
+    // Leave atomic bindings alone and bound the wait for a lost release.
+    pub fn wait_for_repeat(&mut self) {
+        if self.defer_first
+            && self.unsent_from.is_some()
+            && let (Some(due), Some(at)) = (self.due, self.last)
+        {
+            self.tap_due = Some(due);
+            self.due = Some(at + RELEASE_TIMEOUT);
+        }
+    }
+
     pub fn key(&mut self, repeated: bool, now: Instant) {
+        if let Some(due) = self.tap_due.take()
+            && !repeated
+        {
+            // Restore the original tap deadline. A release after the
+            // coalescing window is already due, without a second delay.
+            self.due = Some(due);
+        }
         if self.held && !repeated && self.due.is_some() {
             self.due = Some(now);
         }
         self.held = repeated && self.last.is_some();
     }
 
+    #[cfg(test)]
     fn push(
         &mut self,
         now: Instant,
@@ -148,22 +253,33 @@ impl Seeks {
         duration: f64,
         pos: impl FnOnce() -> f64,
     ) -> Option<Mode> {
+        self.push_checked(now, seconds, duration, pos, || false)
+    }
+
+    fn push_checked(
+        &mut self,
+        now: Instant,
+        seconds: i32,
+        duration: f64,
+        pos: impl FnOnce() -> f64,
+        seeking: impl FnOnce() -> bool,
+    ) -> Option<Mode> {
         let fresh = !self.held
             && self
                 .last
                 .is_none_or(|at| self.due.is_none() && now >= at + PREVIEW);
         // The last command may still be queued while mpv decodes a long GOP.
         // time-pos can describe the previous seek until a matching restart.
-        // Broken timestamps or a rejected seek must not pin the anchor indefinitely.
-        let expired = self
-            .last
-            .is_some_and(|at| now >= at + Duration::from_secs(5));
-        let anchored = fresh && !self.awaiting;
+        let anchored = fresh && self.exit_target(now, seeking).is_none();
         if fresh {
             self.unsent_from = None;
         }
-        if anchored || (fresh && expired) {
-            self.target = pos();
+        if anchored {
+            let visible = pos();
+            if self.key_frame != Some(visible) {
+                self.key_frame = None;
+                self.target = visible;
+            }
         }
         let next = (self.target + f64::from(seconds)).clamp(0., duration);
         // Don't keep restarting the decoder while holding against an edge.
@@ -174,6 +290,8 @@ impl Seeks {
             }
             return None;
         }
+        let reversed = self.backwards != (seconds < 0);
+        self.backwards = seconds < 0;
         let cadence = self
             .last_step
             .replace(now)
@@ -234,7 +352,17 @@ impl Seeks {
             let interval = if slow_taps { QUIET } else { UHD_PREVIEW };
             let sustained =
                 !self.defer_first || self.held || self.last.is_some_and(|at| now >= at + interval);
+            // A quick reversal needs its definitive frame, not a speculative
+            // keyframe in between. During an unsubmitted 8K software hold,
+            // give a short repeat burst time to finish before decoding.
+            let reversing = reversed && !self.held && !self.software_uhd;
+            let short_hold = self.held
+                && self.defer_first
+                && self.unsent_from.is_some()
+                && self.last.is_some_and(|at| now < at + cooldown);
             ready
+                && !reversing
+                && !short_hold
                 && sustained
                 && ((first_repeat && self.awaiting)
                     || self.last.is_some_and(|at| now >= at + UHD_PREVIEW))
@@ -265,10 +393,10 @@ impl Seeks {
             QUIET
         };
         let mut due = now + quiet;
-        if self.large {
-            if let Some(at) = self.preview {
-                due = due.max(at + Duration::from_millis(85));
-            }
+        if self.large
+            && let Some(at) = self.preview
+        {
+            due = due.max(at + Duration::from_millis(85));
         }
         self.due = Some(if self.held {
             now + RELEASE_TIMEOUT
@@ -294,21 +422,26 @@ impl Seeks {
         // A paused long-GOP clip can spend seconds decoding the same
         // frame again after a second click. Only elide an exact match at
         // rest. Never trust an estimated timestamp during a pending seek.
-        if m.controls.paused
-            && !m.controls.ended
-            && seconds > 0.
-            && (m.time_pos() - seconds).abs() < 0.000_001
-            && !m.yes(c"seeking")
-        {
-            self.clear();
-            return Ok(());
+        let paused = m.controls.paused && !m.controls.ended && seconds > 0.;
+        if paused {
+            if self.same_request(seconds, Instant::now()) && m.yes(c"seeking") {
+                return Ok(());
+            }
+            if self.same_frame(seconds, m.time_pos()) && !m.yes(c"seeking") {
+                if self.settled.is_none() {
+                    self.clear();
+                }
+                return Ok(());
+            }
         }
         m.seek_exact(seconds)?;
         self.point(seconds, Instant::now());
+        self.paused_request = paused && self.large;
         Ok(())
     }
 
     pub fn drag(&mut self, m: &Mpv, percent: f64) -> Result<(), String> {
+        self.begin_preview();
         let seconds = m.controls.duration * percent / 100.;
         if self.frames.request(seconds, m.controls.paused) {
             m.cmd(&["seek", &percent.to_string(), "absolute-percent+keyframes"])
@@ -322,29 +455,56 @@ impl Seeks {
     fn cancelled_pair(&mut self, paused: bool, stable: impl FnOnce(f64) -> bool) -> bool {
         if paused
             && !self.held
-            && self
-                .unsent_from
-                .is_some_and(|p| (p - self.target).abs() < 0.000_001 && stable(p))
+            && self.unsent_from.is_some_and(|p| {
+                let visible = self.key_frame.unwrap_or(p);
+                (p - self.target).abs() < 0.000_001
+                    && (visible - p).abs() <= 0.05
+                    && stable(visible)
+            })
         {
+            let (target, frame) = (self.target, self.key_frame);
             self.clear();
+            if frame.is_some() {
+                self.target = target;
+                self.key_frame = frame;
+                self.paused_keys = true;
+            }
             return true;
         }
         false
     }
 
+    fn begin_step(&mut self, paused: bool) {
+        self.paused_request = false;
+        self.settled = None;
+        self.paused_keys = paused;
+        if !paused {
+            self.key_frame = None;
+        }
+    }
+
     pub fn step(&mut self, m: &Mpv, seconds: i32) -> Result<(), String> {
+        self.begin_step(m.controls.paused && !m.controls.ended);
         let duration = m.controls.duration;
         if !duration.is_finite() || duration <= 0. {
             self.clear();
             return m.cmd(&["seek", &seconds.to_string(), "relative+exact"]);
         }
-        let mode = self.push(Instant::now(), seconds, duration, || m.time_pos());
+        let mode = self.push_checked(
+            Instant::now(),
+            seconds,
+            duration,
+            || m.time_pos(),
+            || m.yes(c"seeking"),
+        );
         if self.cancelled_pair(m.controls.paused && !m.controls.ended, |origin| {
             (m.time_pos() - origin).abs() < 0.000_001 && !m.yes(c"seeking")
         }) {
             return Ok(());
         }
         if let Some(mode) = mode {
+            // The previous frame no longer belongs to the new request.
+            self.key_frame = None;
             self.unsent_from = None;
             match mode {
                 Mode::Exact => {
@@ -364,20 +524,62 @@ impl Seeks {
 
     // A quit can arrive before the debounce timer or while a long GOP is
     // decoding. Persist the intended point without forcing an extra decode.
-    pub fn exit_target(&self, now: Instant) -> Option<f64> {
-        let recent = self
-            .last
-            .is_some_and(|at| now < at + Duration::from_secs(5));
-        (self.due.is_some() || (self.awaiting && recent)).then_some(self.target)
+    pub fn exit_target(&self, now: Instant, seeking: impl FnOnce() -> bool) -> Option<f64> {
+        // Only query mpv for unusually long seeks. Keep the requested target
+        // through slow UHD GOPs but bound the lifetime of a stuck decoder.
+        (self.due.is_some()
+            || (self.awaiting
+                && self.last.is_some_and(|at| {
+                    let age = now.saturating_duration_since(at);
+                    age < Duration::from_secs(5) || (age < Duration::from_secs(30) && seeking())
+                })))
+        .then_some(self.target)
     }
 
-    pub fn restarted(&mut self, position: impl FnOnce() -> f64) {
+    fn begin_preview(&mut self) {
+        // An exact preview from a previous pause in the same drag is no
+        // longer the intended resume point. Keep the learned GOP ranges.
+        self.forget_landing();
+        self.awaiting = false;
+        self.last = None;
+    }
+
+    pub fn restart_if_ready(
+        &mut self,
+        seeking: impl FnOnce() -> bool,
+        position: impl FnOnce() -> f64,
+    ) {
+        if (self.paused_request || self.frames.pending.is_some()) && seeking() {
+            return;
+        }
+        self.restarted(position);
+    }
+
+    fn restarted(&mut self, position: impl FnOnce() -> f64) {
         // A preview or a superseded exact seek can finish after the next
         // command was submitted. Only release the anchor at the final target.
+        self.settled = None;
+        let paused = self.paused_request;
         if self.frames.pending.is_some() {
             self.frames.landed(position);
-        } else if self.awaiting && self.due.is_none() && (position() - self.target).abs() < 0.5 {
-            self.awaiting = false;
+        } else if self.awaiting && self.due.is_none() {
+            let pos = position();
+            if self.paused_keys && pos.is_finite() {
+                // Remember what is visible, not proof of a correct landing.
+                // Even after the pending timeout, a stale frame must not
+                // shift the next request by an entire GOP.
+                self.key_frame = Some(pos);
+            }
+            if paused {
+                if !(0. ..=0.05).contains(&(pos - self.target)) {
+                    return;
+                }
+                self.paused_request = false;
+                self.settled = Some((self.target, pos));
+            }
+            if (pos - self.target).abs() < 0.5 {
+                self.awaiting = false;
+            }
         }
     }
 
@@ -386,6 +588,8 @@ impl Seeks {
             return false;
         }
         self.frames.invalidate();
+        self.tap_due = None;
+        self.key_frame = None;
         self.unsent_from = None;
         self.held = false;
         self.last = Some(now);
@@ -404,6 +608,168 @@ impl Seeks {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn paused_steps_do_not_accumulate_rounded_pts() {
+        let mut s = Seeks::default();
+        let t = Instant::now();
+        let start = 2867. / 12288.;
+        let mut visible = start;
+        for i in 0..100 {
+            let step = if i % 10 < 5 { 3 } else { -3 };
+            s.begin_step(true);
+            s.push(t + Duration::from_secs(i), step, 24., || visible);
+            let count = 5 - ((i + 1) % 10).abs_diff(5);
+            let goal = start + 3. * count as f64;
+            assert!((s.target - goal).abs() < 1e-9);
+            visible = goal + (i % 4) as f64 / 120.;
+            s.restarted(|| visible);
+        }
+        // A real change in position wins over the saved anchor.
+        s.push(t + Duration::from_secs(102), 3, 24., || 2.);
+        assert_eq!(s.target, 5.);
+        s.restarted(|| 5.02);
+        s.begin_step(false);
+        s.push(t + Duration::from_secs(103), 3, 24., || 5.02);
+        assert_eq!(s.target, 8.02);
+    }
+
+    #[test]
+    fn paused_wrong_frame_does_not_become_the_origin_after_a_snapshot() {
+        let mut s = Seeks::default();
+        let t = Instant::now();
+        s.begin_step(true);
+        s.push(t, -3, 24., || 9.508219);
+        s.restarted(|| 9.574870);
+        assert!(s.awaiting);
+        s.clear_for_input("snapshot");
+        s.begin_step(true);
+        s.push(t + Duration::from_secs(35), -3, 24., || 9.574870);
+        assert!((s.target - 3.508219).abs() < 1e-9);
+        s.clear_for_input("frame-next");
+        assert!(s.key_frame.is_none());
+    }
+
+    #[test]
+    fn cancelling_a_paused_software_pair_keeps_the_fractional_anchor() {
+        let mut s = Seeks::default();
+        s.configure(7680. * 4320., || true);
+        let t = Instant::now();
+        s.begin_step(true);
+        s.push(t, 3, 24., || 1.5);
+        assert!(s.finish(t + QUIET));
+        s.restarted(|| 4.52);
+        s.push(t + Duration::from_secs(1), 3, 24., || 4.52);
+        s.push(t + Duration::from_millis(1050), -3, 24., || panic!());
+        assert!(s.cancelled_pair(true, |p| p == 4.52));
+        s.push(t + Duration::from_secs(3), -3, 24., || 4.52);
+        assert_eq!(s.target, 1.5);
+    }
+
+    #[test]
+    fn cancellation_cannot_hide_a_previous_wrong_frame() {
+        let mut s = Seeks::default();
+        s.configure(7680. * 4320., || true);
+        let t = Instant::now();
+        s.begin_step(true);
+        s.push(t, -3, 24., || 9.508219);
+        assert!(s.finish(t + QUIET));
+        s.restarted(|| 9.574870);
+        s.push(t + Duration::from_secs(35), -3, 24., || 9.574870);
+        s.push(t + Duration::from_millis(35050), 3, 24., || panic!());
+        assert!(!s.cancelled_pair(true, |_| panic!()));
+        assert!(s.finish(t + Duration::from_secs(36)));
+        assert!(s.key_frame.is_none());
+        assert!((s.target - 6.508219).abs() < 1e-9);
+    }
+
+    #[test]
+    fn superseded_restart_cannot_settle_a_paused_preview() {
+        let mut s = Seeks::default();
+        let now = Instant::now();
+        s.point(4.2, now);
+        s.paused_request = true;
+        s.restart_if_ready(|| true, || panic!("estimated PTS"));
+        s.restart_if_ready(|| false, || 4.);
+        assert!(s.same_request(4.2, now));
+        assert_eq!(s.exit_target(now, || false), Some(4.2));
+        s.restart_if_ready(|| false, || 4.208333);
+        assert!(s.same_frame(4.2, 4.208333));
+        assert!(!s.same_request(4.2, now));
+        s.point(6., now);
+        s.paused_request = true;
+        s.begin_preview();
+        assert!(s.exit_target(now, || false).is_none());
+        s.restart_if_ready(|| panic!("idle"), || panic!("old frame"));
+        assert!(!s.same_request(6., now));
+    }
+
+    #[test]
+    fn paused_drag_only_settles_once_after_the_last_move() {
+        let mut s = Seeks::default();
+        let start = Instant::now();
+        s.schedule_scrub(start, true, 35.);
+        assert_eq!(s.scrub_deadline(), None);
+        s.configure(7680. * 4320., || false);
+        for (paused, target) in [(false, 50.), (true, f64::NAN), (true, 100.)] {
+            s.schedule_scrub(start, paused, target);
+            assert_eq!(s.scrub_deadline(), None);
+        }
+        s.schedule_scrub(start, true, 35.);
+        let first = s.scrub_deadline().unwrap();
+        s.schedule_scrub(start + PREVIEW, true, 70.);
+        assert_eq!(s.take_scrub(first), None);
+        assert_eq!(s.take_scrub(first + PREVIEW), Some(70.));
+        assert_eq!(s.take_scrub(first + PREVIEW), None);
+        s.schedule_scrub(start, true, 35.);
+        s.configure(7680. * 4320., || true);
+        assert_eq!(s.take_scrub(first), None);
+        s.schedule_scrub(start, true, 35.);
+        assert_eq!(s.scrub_deadline(), None);
+        s.configure(7680. * 4320., || false);
+        s.schedule_scrub(start, true, 35.);
+        s.cancel_scrub();
+        assert_eq!(s.take_scrub(first), None);
+    }
+
+    #[test]
+    fn paused_click_coalescing_expires_and_never_swallows_new_targets() {
+        let t = Instant::now();
+        let mut s = Seeks::default();
+        s.point(4.2, t);
+        assert!(!s.same_request(4.2, t));
+        s.paused_request = true;
+        s.clear_for_input("press");
+        s.clear_for_input("click");
+        assert!(s.same_request(4.2, t + PREVIEW));
+        assert!(!s.same_request(4.21, t + PREVIEW));
+        assert!(!s.same_request(4.2, t + Duration::from_secs(2)));
+        s.forget_landing();
+        assert!(!s.same_request(4.2, t));
+    }
+
+    #[test]
+    fn paused_click_requires_identical_target_and_unchanged_verified_pts() {
+        let mut s = Seeks::default();
+        s.point(4.2, Instant::now());
+        s.paused_request = true;
+        assert!(!s.same_frame(4.2, 4.208333));
+        s.restarted(|| 4.208333);
+        for key in ["press", "click", "move"] {
+            s.clear_for_input(key);
+            assert!(s.same_frame(4.2, 4.208333));
+            assert!(!s.same_frame(4.20001, 4.208333));
+            assert!(!s.same_frame(4.2, 4.25));
+        }
+        s.clear_for_input("space");
+        assert!(!s.same_frame(4.2, 4.208333));
+        for (paused, pos) in [(false, 4.21), (true, 4.19), (true, 4.3)] {
+            s.point(4.2, Instant::now());
+            s.paused_request = paused;
+            s.restarted(|| pos);
+            assert!(s.settled.is_none());
+        }
+    }
 
     #[test]
     fn paused_keyframes_are_bounded_and_never_replace_the_final_seek() {
@@ -453,29 +819,32 @@ mod tests {
         assert!(s.frames.request(136.47, true));
         s.point(136.47, t);
         s.restarted(|| 130.);
-        assert_eq!(s.exit_target(t), Some(136.47));
+        assert_eq!(s.exit_target(t, || false), Some(136.47));
         s.push(t + Duration::from_millis(250), -3, 240., || {
             panic!("read stale preview")
         });
-        assert_eq!(s.exit_target(t), Some(133.47));
+        assert_eq!(s.exit_target(t, || false), Some(133.47));
         s.restarted(|| 133.48);
-        assert_eq!(s.exit_target(t), None);
+        assert_eq!(s.exit_target(t, || false), None);
     }
 
     #[test]
     fn immediate_exit_keeps_the_last_request_only_until_it_lands() {
         let mut seeks = Seeks::default();
         let t = Instant::now();
-        assert_eq!(seeks.exit_target(t), None);
+        assert_eq!(seeks.exit_target(t, || false), None);
         seeks.push(t, 5, 90., || 10.);
         seeks.push(t, 5, 90., || panic!());
-        assert_eq!(seeks.exit_target(t), Some(20.));
+        assert_eq!(seeks.exit_target(t, || false), Some(20.));
         assert!(seeks.finish(t + QUIET));
         seeks.restarted(|| 15.);
-        assert_eq!(seeks.exit_target(t + PREVIEW), Some(20.));
-        assert_eq!(seeks.exit_target(t + Duration::from_secs(6)), None);
+        assert_eq!(seeks.exit_target(t + PREVIEW, || false), Some(20.));
+        assert_eq!(
+            seeks.exit_target(t + Duration::from_secs(6), || false),
+            None
+        );
         seeks.restarted(|| 20.);
-        assert_eq!(seeks.exit_target(t + PREVIEW), None);
+        assert_eq!(seeks.exit_target(t + PREVIEW, || false), None);
     }
 
     #[test]
@@ -494,6 +863,29 @@ mod tests {
         assert!(s.burst_window.is_zero() && s.previous_gap.is_zero());
         assert_eq!(s.due, pending);
         assert_eq!(s.target, 16.);
+    }
+
+    #[test]
+    fn only_early_uhd_hardware_restarts_advance_drag_previews() {
+        let mut s = Seeks::default();
+        let t = Instant::now();
+        let due = t + PREVIEW;
+        let early = t + Duration::from_millis(12);
+        assert_eq!(s.drag_after_restart(early, due), due);
+        s.configure(7680. * 4320., || false);
+        let faster = s.drag_after_restart(early, due);
+        assert_eq!(faster, t + Duration::from_millis(77));
+        assert_eq!(s.drag_after_restart(early, faster), faster);
+        assert_eq!(
+            s.drag_after_restart(t + Duration::from_millis(80), due),
+            due
+        );
+        assert_eq!(s.drag_after_restart(t + PREVIEW, faster), faster);
+        s.configure(7680. * 4320., || true);
+        assert_eq!(
+            s.drag_after_restart(early, t + UHD_PREVIEW),
+            t + UHD_PREVIEW
+        );
     }
 
     #[test]
@@ -561,21 +953,21 @@ mod tests {
             let mut s = Seeks::default();
             s.configure(7680. * 4320., || true);
             assert_eq!(s.push(t, step, 60., || start), None);
-            assert_eq!(s.exit_target(t), None);
+            assert_eq!(s.exit_target(t, || false), None);
             let inside = start - f64::from(step);
             s.push(t, step, 60., || inside);
             let due = s.due;
             assert!(due.is_some());
             assert_eq!(s.push(t, step, 60., || panic!()), None);
             assert_eq!(s.due, due);
-            assert_eq!(s.exit_target(t), Some(start));
+            assert_eq!(s.exit_target(t, || false), Some(start));
             s.push(t, -step, 60., || panic!());
-            assert_eq!(s.exit_target(t), Some(inside));
+            assert_eq!(s.exit_target(t, || false), Some(inside));
             assert!(s.finish(t));
             s.restarted(|| start);
-            assert_eq!(s.exit_target(t), Some(inside));
+            assert_eq!(s.exit_target(t, || false), Some(inside));
             s.restarted(|| inside);
-            assert_eq!(s.exit_target(t), None);
+            assert_eq!(s.exit_target(t, || false), None);
         }
     }
 
@@ -592,6 +984,40 @@ mod tests {
         assert_eq!(s.push(t + PREVIEW, -5, 60., || panic!()), None);
         assert_eq!(s.target, 55.);
         assert_eq!(s.due, Some(t + PREVIEW + QUIET));
+    }
+
+    #[test]
+    fn decoder_fallback_discards_stale_previews_without_losing_release() {
+        let t = Instant::now();
+        let mut s = Seeks::default();
+        s.configure(7680. * 4320., || false);
+        s.push(t, 3, 100., || 10.);
+        s.push(t + QUIET, 3, 100., || panic!());
+        assert!(s.frames.request(16., true));
+        let due = s.due.unwrap();
+        s.configure(7680. * 4320., || true);
+        s.restarted(|| panic!("late preview"));
+        assert_eq!(s.due, Some(due));
+        assert!(s.finish(due));
+        assert_eq!(s.target, 16.);
+        assert!(!s.finish(due));
+    }
+
+    #[test]
+    fn long_seek_retains_the_requested_position_only_while_busy() {
+        let mut s = Seeks::default();
+        let t = Instant::now();
+        s.point(37.5, t);
+        let late = t + Duration::from_secs(6);
+        assert_eq!(s.exit_target(t, || panic!()), Some(37.5));
+        assert_eq!(s.exit_target(late, || true), Some(37.5));
+        assert_eq!(s.exit_target(late, || false), None);
+        assert_eq!(
+            s.exit_target(t + Duration::from_secs(30), || panic!()),
+            None
+        );
+        s.push_checked(late, 3, 100., || panic!("stale preview"), || true);
+        assert_eq!(s.target, 40.5);
     }
 
     #[test]
@@ -657,6 +1083,61 @@ mod tests {
         s.clear();
         assert!(s.large);
         assert_eq!(s.due, None);
+    }
+
+    #[test]
+    fn software_eight_k_waits_for_repeat_and_flushes_only_the_final_goal() {
+        let t = Instant::now();
+        let at = |ms| t + Duration::from_millis(ms);
+        let mut s = Seeks::default();
+        s.configure(7680. * 4320., || true);
+        assert_eq!(s.push(t, 3, 60., || 1.25), None);
+        s.wait_for_repeat();
+        assert_eq!(s.due, Some(at(400)));
+        for ms in [200, 233, 266, 299] {
+            s.key(true, at(ms));
+            assert_eq!(s.push(at(ms), 3, 60., || panic!()), None);
+        }
+        s.key(false, at(300));
+        assert_eq!(s.due, Some(at(300)));
+        assert!(s.finish(at(300)));
+        assert_eq!(s.target, 16.25);
+        assert!(!s.finish(at(400)));
+    }
+
+    #[test]
+    fn software_taps_keep_the_original_window_and_lost_release_is_bounded() {
+        let t = Instant::now();
+        for release in [Some(20), Some(150), None] {
+            let mut s = Seeks::default();
+            s.configure(7680. * 4320., || true);
+            s.push(t, 3, 60., || 1.);
+            s.wait_for_repeat();
+            if let Some(ms) = release {
+                s.key(false, t + Duration::from_millis(ms));
+                assert_eq!(s.due, Some(t + Duration::from_millis(88)));
+            } else {
+                assert_eq!(s.due, Some(t + RELEASE_TIMEOUT));
+            }
+            assert!(s.finish(t + RELEASE_TIMEOUT));
+            s.key(false, t + RELEASE_TIMEOUT);
+            assert!(s.due.is_none());
+        }
+    }
+
+    #[test]
+    fn opposite_native_taps_skip_only_the_intermediate_preview() {
+        let t = Instant::now();
+        let mut s = Seeks::default();
+        s.configure(7680. * 4320., || false);
+        assert_eq!(s.push(t, 3, 60., || 1.25), Some(Mode::Exact));
+        s.wait_for_repeat();
+        assert!(s.due.is_none());
+        let at = t + Duration::from_millis(75);
+        assert_eq!(s.push(at, -3, 60., || panic!()), None);
+        assert_eq!(s.due, Some(at + QUIET));
+        assert!(s.finish(at + QUIET));
+        assert_eq!(s.target, 1.25);
     }
 
     #[test]

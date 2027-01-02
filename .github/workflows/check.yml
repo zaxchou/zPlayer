@@ -2,7 +2,7 @@ name: Build and test
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'assets/**', 'tests/**', 'tools/**', 'Cargo.*', 'build.rs', '.github/check-readmes.py', '.github/workflows/check.yml']
+    paths: ['src/**', 'assets/**', 'tests/**', 'tools/**', 'Cargo.*', 'build.rs', '.github/check-readmes.py', '.github/check-glibc.py', '.github/workflows/check.yml']
   pull_request:
   workflow_call:
   workflow_dispatch:
@@ -21,10 +21,13 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 .github/check-readmes.py
+      - run: python3 tests/package_source.py
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      - run: cargo clippy --locked --all-targets --features dev-preview -- -D warnings
+      - run: cargo test --locked --features dev-preview
       - run: cargo build --release --locked
       - name: Install libmpv and test dependencies
         run: |
@@ -45,6 +48,8 @@ jobs:
           sudo apt-get "${opts[@]}" install -y --no-install-recommends "${packages[@]}"
       - name: Verify audio, subtitles and playback speed
         run: timeout 90s tests/smoke.sh
+      - name: Check mouse bindings, volume, capture and history
+        run: timeout -k 5s 90s xvfb-run -a bash tests/dev-controls.sh
       - name: Verify initial speed and the live decoder policy on the next item
         run: timeout -k 5s 60s xvfb-run -a bash tests/startup-rate.sh
       - name: Verify seek, resume and restart after EOF
@@ -115,6 +120,7 @@ jobs:
           cargo build --release --locked
           cargo test --locked --target aarch64-unknown-linux-gnu
           cargo build --release --locked --target aarch64-unknown-linux-gnu
+          python3 .github/check-glibc.py target/release/zplayer target/aarch64-unknown-linux-gnu/release/zplayer
           desktop-file-validate assets/zplayer.desktop
           python tools/linux.py target/release/zplayer dist --arch x64
           python tools/linux.py target/aarch64-unknown-linux-gnu/release/zplayer dist --arch arm64
@@ -144,6 +150,10 @@ jobs:
           } else {
             rustup component add clippy
             cargo clippy --locked --all-targets -- -D warnings
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            cargo clippy --locked --all-targets --features dev-preview -- -D warnings
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            cargo test --locked --features dev-preview
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             cargo test --locked
             if ($LASTEXITCODE) { exit $LASTEXITCODE }

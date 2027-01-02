@@ -124,17 +124,39 @@ pub enum FontSize {
     Normal,
     Bigger,
     Large,
+    Pixels(u8),
 }
 
 impl FontSize {
-    fn percent(self) -> i32 {
-        match self {
-            Self::Small => 80,
-            Self::Smaller => 90,
-            Self::Normal => 100,
-            Self::Bigger => 115,
-            Self::Large => 130,
+    pub const MIN: u8 = 12;
+    pub const MAX: u8 = 26;
+
+    // Preserve the five original settings on disk, including explicit 100%.
+    pub fn from_px(px: u8) -> Self {
+        match px {
+            16 => Self::Small,
+            18 => Self::Smaller,
+            20 => Self::Normal,
+            23 => Self::Bigger,
+            26 => Self::Large,
+            Self::MIN..=Self::MAX => Self::Pixels(px),
+            _ => Self::Small,
         }
+    }
+
+    pub fn px(self) -> u8 {
+        match self {
+            Self::Small => 16,
+            Self::Smaller => 18,
+            Self::Normal => 20,
+            Self::Bigger => 23,
+            Self::Large => 26,
+            Self::Pixels(px) => px,
+        }
+    }
+
+    fn percent(self) -> i32 {
+        i32::from(self.px()) * 5
     }
 
     pub fn adjust(self, size: i32) -> i32 {
@@ -217,7 +239,7 @@ impl Default for Settings {
         Self {
             lang: Language::Hans,
             follow_system: true,
-            font_size: FontSize::Normal,
+            font_size: FontSize::Small,
             compact: false,
             full_view: false,
             light: false,
@@ -274,6 +296,12 @@ impl Settings {
                 ("font_size", "115") => s.font_size = FontSize::Bigger,
                 ("font_size", "small") => s.font_size = FontSize::Small,
                 ("font_size", "large") => s.font_size = FontSize::Large,
+                ("font_size", "normal") => s.font_size = FontSize::Normal,
+                ("font_size", value) => {
+                    if let Some(px) = value.strip_suffix("px").and_then(|v| v.parse().ok()) {
+                        s.font_size = FontSize::from_px(px)
+                    }
+                }
                 ("full_view", "true") => s.full_view = true,
                 ("density", "compact") => s.compact = true,
                 ("theme", "light") => s.light = true,
@@ -325,12 +353,17 @@ impl Settings {
         }
     }
     fn encode(&self) -> String {
+        let custom;
         let font = match self.font_size {
             FontSize::Small => "small",
             FontSize::Smaller => "90",
             FontSize::Normal => "normal",
             FontSize::Bigger => "115",
             FontSize::Large => "large",
+            FontSize::Pixels(px) => {
+                custom = format!("{px}px");
+                &custom
+            }
         };
         let density = if self.compact {
             "compact"
@@ -633,6 +666,14 @@ mod tests {
 
     #[test]
     fn text_scale_is_proportional_and_rounded_once() {
+        for px in 12..=26 {
+            let prefs = Settings {
+                font_size: FontSize::from_px(px),
+                ..Default::default()
+            };
+            assert_eq!(Settings::parse(&prefs.encode()).font_size.px(), px);
+            assert_eq!(prefs.font_size.adjust(20), i32::from(px));
+        }
         use FontSize::*;
         assert_eq!([Small, Normal, Large].map(|f| f.adjust(21)), [17, 21, 27]);
         for font in [Small, Smaller, Normal, Bigger, Large] {
@@ -657,7 +698,7 @@ mod tests {
             assert_eq!(auto.lang, Language::system());
             assert!(auto.encode().starts_with("language=system\n"));
         }
-        assert_eq!(old.font_size, FontSize::Normal);
+        assert_eq!(old.font_size.px(), 16);
         assert!(!old.compact);
         assert!(!old.auto_restart);
         for lang in Language::ALL {

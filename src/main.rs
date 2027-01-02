@@ -456,8 +456,15 @@ impl Ui {
                 }
             }
             Action::PickSubtitle(_) => (),
+            Action::Font(px) => {
+                self.picker_focus = None;
+                self.setting_focus = Some("font-size");
+                self.prefs.font_size = settings::FontSize::from_px(px);
+                self.sync_osd_text(m);
+                self.save(m);
+            }
             Action::Language(lang) => {
-                self.language_focus = None;
+                self.picker_focus = None;
                 self.setting_focus = Some("language");
                 self.prefs.set_language(lang);
                 self.sync_osd_text(m);
@@ -698,7 +705,7 @@ impl Ui {
                 "about" => self.open_about(),
                 "notes" => self.open_notes(),
                 "about-back" | "escape" if self.about_open() => self.back_from_about(),
-                "project" | "star" | "issues" | "releases"
+                "project" | "star" | "issues" | "releases" | "previous-release"
                     if self.about_open() && !crate::platform::project_page(key) =>
                 {
                     toast(m, self.prefs.lang.tr("无法打开浏览器"));
@@ -800,18 +807,17 @@ impl Ui {
                     self.save(m);
                 }
                 "language" => {
-                    self.language_focus = Some(self.language_index());
+                    self.picker_focus = Some(self.language_index());
                     self.setting_focus = None;
                 }
-                "text-small" | "text-90" | "text-normal" | "text-115" | "text-large"
-                | "compact" | "comfortable" | "light" | "dark" | "s3" | "s5" | "s10" | "s30"
+                "font-size" => {
+                    self.picker_focus =
+                        Some((self.prefs.font_size.px() - settings::FontSize::MIN).into());
+                    self.setting_focus = Some("font-size");
+                }
+                "compact" | "comfortable" | "light" | "dark" | "s3" | "s5" | "s10" | "s30"
                 | "repeat" | "resume" | "remember-volume" => {
                     match key {
-                        "text-small" => self.prefs.font_size = settings::FontSize::Small,
-                        "text-90" => self.prefs.font_size = settings::FontSize::Smaller,
-                        "text-115" => self.prefs.font_size = settings::FontSize::Bigger,
-                        "text-normal" => self.prefs.font_size = settings::FontSize::Normal,
-                        "text-large" => self.prefs.font_size = settings::FontSize::Large,
                         "compact" | "comfortable" => self.prefs.compact = key == "compact",
                         "light" | "dark" => {
                             self.prefs.light = key == "light";
@@ -846,12 +852,6 @@ impl Ui {
                             };
                         }
                         _ => self.prefs.jump = key[1..].parse().unwrap_or(5),
-                    }
-                    if matches!(
-                        key,
-                        "text-small" | "text-90" | "text-normal" | "text-115" | "text-large"
-                    ) {
-                        self.sync_osd_text(m);
                     }
                     self.save(m);
                 }
@@ -1331,8 +1331,8 @@ impl Ui {
         {
             return self.about_input(m, key);
         }
-        if self.settings && self.language_focus.is_some() {
-            return self.language_input(m, key);
+        if self.settings && self.picker_focus.is_some() {
+            return self.picker_input(m, key);
         }
         if self.scroll_input(m, key) {
             return Ok(());
@@ -2101,7 +2101,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 ui.menu = Menu::Closed;
                 ui.failure = false;
                 ui.help = false;
-                ui.language_focus = None;
+                ui.picker_focus = None;
                 ui.settings = false;
                 dirty = true
             }

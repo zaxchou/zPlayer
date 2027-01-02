@@ -76,7 +76,30 @@ function Test-PlayerTypes {
         }
     }
 }
+Set-PlayerTypes '--refresh-icons'
+if (Test-Path $caps) { throw 'Refresh registered an unassociated copy' }
 Set-PlayerTypes '--register'
+Test-PlayerTypes
+
+# Recreate the generic ProgIDs from 1.4.4 on this disposable runner.
+$legacy = '"' + $folder + '\zPlayer.exe",0'
+foreach ($type in 'Video','Audio') {
+    Set-Item "$classes\zplayer.$type\DefaultIcon" -Value $legacy
+}
+foreach ($ext in '.mp4','.mkv','.mov','.avi','.mp3','.flac','.wav','.aac','.m4a') {
+    $prog = 'zplayer' + $ext.ToUpperInvariant()
+    $generic = if ($ext -in '.mp4','.mkv','.mov','.avi') { 'zplayer.Video' } else { 'zplayer.Audio' }
+    Set-ItemProperty "$caps\FileAssociations" -Name $ext -Value $generic
+    Remove-ItemProperty "$classes\$ext\OpenWithProgids" -Name $prog
+    Set-ItemProperty "$classes\$ext\OpenWithProgids" -Name $generic -Value ''
+    Remove-Item "$classes\$prog" -Recurse
+}
+$oldIcon = "$classes\zplayer.Video\DefaultIcon"
+Set-Item $oldIcon -Value 'custom.ico'
+Set-PlayerTypes '--refresh-icons'
+if ((Get-Item $oldIcon).GetValue('') -ne 'custom.ico') { throw 'Custom icon overwritten' }
+Set-Item $oldIcon -Value $legacy
+Set-PlayerTypes '--refresh-icons'
 Test-PlayerTypes
 Remove-ItemProperty "$caps\FileAssociations" -Name '.mp3'
 Set-PlayerTypes '--register'

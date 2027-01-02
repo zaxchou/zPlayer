@@ -42,13 +42,18 @@ impl Ui {
     pub(crate) fn scroll_input(&mut self, m: &Mpv, key: &str) -> bool {
         let queue = self.list.open;
         if self.confirming()
-            || !(queue || self.idle && (self.help || self.settings || self.about_open()))
+            || !(queue
+                || self.notes_open()
+                || self.idle && (self.help || self.settings || self.about_open()))
         {
             return false;
         }
         if !queue && matches!(key, "wheel-down" | "wheel-up" | "page-up" | "page-down") {
             let step = if key.starts_with("page") {
-                (self.size.1 - 180).max(64)
+                self.scroll
+                    .track
+                    .map_or(self.size.1 - 180, |(track, _)| track.3 - 40)
+                    .max(48)
             } else {
                 68
             };
@@ -114,25 +119,31 @@ impl Ui {
     }
 
     pub(super) fn draw_page(&mut self) {
+        if self.notes_open() {
+            self.paint_page();
+            return;
+        }
         if !self.idle {
             self.reset_scroll();
             self.paint_page();
             return;
         }
-        if self.language_focus.is_some() {
-            self.scroll.offset = 0;
+        if self.picker_focus.is_some() {
             self.scroll.grab = None;
         }
         self.draw_viewport();
         // The picker can use the entire client area. Only the settings
         // behind it should be clipped to the scrolling content.
-        if self.language_focus.is_some()
-            && let Some(&(button, _)) = self
-                .targets
-                .iter()
-                .find(|(_, a)| *a == Action::Key("language"))
+        if self.picker_focus.is_some()
+            && let Some(&(button, _)) = self.targets.iter().find(|(_, a)| {
+                *a == Action::Key(if self.font_picker() {
+                    "font-size"
+                } else {
+                    "language"
+                })
+            })
         {
-            self.language_dropdown(button);
+            self.picker_dropdown(button);
         }
     }
 
@@ -176,6 +187,17 @@ impl Ui {
             self.ass.truncate(start);
             self.targets.truncate(count);
         }
+        self.clip_sheet(start, count, top, bottom);
+    }
+
+    pub(super) fn prepare_notes(&mut self, view: Rect, height: i32) -> i32 {
+        self.scroll.max = (height - view.3).max(0);
+        self.scroll.offset = self.scroll.offset.clamp(0, self.scroll.max);
+        self.scroll.offset
+    }
+
+    pub(super) fn clip_sheet(&mut self, start: usize, count: usize, top: i32, bottom: i32) {
+        let available = bottom - top;
         if self.scroll.max == 0 {
             self.scroll.track = None;
             self.scroll.grab = None;

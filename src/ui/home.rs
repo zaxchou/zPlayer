@@ -258,7 +258,10 @@ impl Ui {
         };
         let text = items.map(|(name, ..)| self.text_units(self.prefs.lang.tr(name)));
         let sum = text.iter().sum::<i32>().max(1);
-        let room = end - start;
+        // Keep hover and selection separate even when the labels consume all available width.
+        let gutter = if end - start < 500 { 5 } else { 8 };
+        let gutters = 4 * gutter;
+        let room = end - start - gutters;
         let desired = self.prefs.font_size.adjust(self.body_size());
         let icons = room >= 505 && room >= 230 + sum * desired / 10;
         let inset = if icons { 44 } else { 12 };
@@ -269,8 +272,8 @@ impl Ui {
         let widths = text.map(|units| (units * self.prefs.font_size.adjust(size) + 9) / 10);
         let total = widths.iter().sum::<i32>();
         let gap = ((room - total) / 5).clamp(0, if icons || stack { 58 } else { 34 });
-        let mut x = (self.size.0 - (total + 5 * gap)) / 2;
-        x = x.min(end - total - 5 * gap).max(start);
+        let mut x = (self.size.0 - (total + 5 * gap + gutters)) / 2;
+        x = x.min(end - total - 5 * gap - gutters).max(start);
         let update = self.has_update();
         for (i, (name, key, active, icon)) in items.into_iter().enumerate() {
             let width = widths[i] + gap;
@@ -317,7 +320,7 @@ impl Ui {
                 self.circle(x + width - 6, cy - 15, 5, Accent);
             }
             self.targets.push((r, Action::Key(key)));
-            x += width;
+            x += width + gutter;
         }
     }
 
@@ -761,6 +764,39 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adjacent_tabs_leave_a_real_gutter() {
+        for lang in Language::ALL {
+            for px in [12, 16, 20, 26] {
+                for size in [(500, 650), (660, 370), (980, 540), (1380, 780)] {
+                    let mut ui = Ui {
+                        idle: true,
+                        size,
+                        ..Default::default()
+                    };
+                    ui.prefs.lang = lang;
+                    ui.prefs.font_size = crate::settings::FontSize::from_px(px);
+                    ui.prefs.full_view = false;
+                    ui.navigation();
+                    let mut last = 0;
+                    for key in ["home", "playlist", "help", "settings", "about"] {
+                        let r = ui
+                            .targets
+                            .iter()
+                            .find(|(_, a)| *a == Action::Key(key))
+                            .unwrap()
+                            .0;
+                        assert!(
+                            r.0 >= last + 5 && r.0 + r.2 <= size.0,
+                            "{lang:?} {px} {size:?} {key}"
+                        );
+                        last = r.0 + r.2;
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn adaptive_navigation_remains_clickable_across_breakpoints() {

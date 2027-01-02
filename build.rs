@@ -24,6 +24,14 @@ fn resource_compiler() -> PathBuf {
 }
 
 fn main() {
+    println!("cargo:rerun-if-changed=src/changes.tsv");
+    let notes = std::fs::read_to_string("src/changes.tsv").expect("release notes");
+    let (current, previous) = notes.lines().next().unwrap().split_once('\t').unwrap();
+    assert_eq!(current, env!("CARGO_PKG_VERSION"), "refresh release notes");
+    assert!(
+        previous.split('.').count() == 3 && previous.split('.').all(|v| v.parse::<u32>().is_ok())
+    );
+    println!("cargo:rustc-env=ZPLAYER_PREVIOUS={previous}");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }

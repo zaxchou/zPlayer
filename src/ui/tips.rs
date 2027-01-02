@@ -146,7 +146,7 @@ impl Ui {
             || self.dragging
             || self.dragged_window
             || c.minimized
-            || self.language_focus.is_some()
+            || self.picker_focus.is_some()
         {
             self.tips = Hints::default();
             return;

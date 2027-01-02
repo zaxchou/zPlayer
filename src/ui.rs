@@ -58,6 +58,7 @@ pub enum Menu {
 pub enum Action<'a> {
     Key(&'a str),
     Language(Option<crate::settings::Language>),
+    Font(u8),
     Seek(f64),
     Speed(f64),
     DefaultSpeed(f64),
@@ -277,7 +278,7 @@ pub struct Ui {
     about: Option<about::Page>,
     checked_version: bool,
     show_release_link: bool,
-    pub language_focus: Option<usize>,
+    pub picker_focus: Option<usize>,
     pub setting_focus: Option<&'static str>,
     #[cfg(windows)]
     pub gpu_settings: bool,
@@ -1054,11 +1055,7 @@ impl Ui {
             "language",
             "dark",
             "light",
-            "text-small",
-            "text-90",
-            "text-normal",
-            "text-115",
-            "text-large",
+            "font-size",
             "compact",
             "comfortable",
             "s3",
@@ -1191,7 +1188,6 @@ impl Ui {
         if !self.extra.is_empty() {
             return self.extra_sheet();
         }
-        use crate::settings::FontSize;
         let x = self.page_center();
         let width = self.page_width();
         let body = self.body_size();
@@ -1246,10 +1242,10 @@ impl Ui {
         let available = self.page_available(24);
         let rows = if cfg!(windows) { 9 } else { 8 };
         let compact = self.prefs.compact;
-        let large = matches!(self.prefs.font_size, FontSize::Large | FontSize::Bigger);
+        let large = self.prefs.font_size.px() >= 23;
         // Pair the four appearance controls. Reserve both caption bands
         // before dividing the space on short video overlays.
-        let caption = if large { 30 } else { 26 };
+        let caption = if large { 34 } else { 30 };
         let (lines, extra, max_cell) = if compact {
             (rows - 2, 2 * caption, if large { 36 } else { 32 })
         } else {
@@ -1258,13 +1254,24 @@ impl Ui {
         // Cap row spacing on tall screens. The surface ends after its last
         // control even when the idle window is maximized.
         let max_pitch = if compact {
-            if large { 42 } else { 38 }
+            if large { 50 } else { 46 }
         } else {
             56
         };
         let space = available - 68 - extra;
         let cap = if self.idle && !compact { 66 } else { max_pitch };
-        let space = space.min(cap * lines);
+        let min_pitch = if self.scroll.drawing {
+            if compact {
+                max_pitch
+            } else if large {
+                58
+            } else {
+                54
+            }
+        } else {
+            0
+        };
+        let space = space.min(cap * lines).max(min_pitch * lines);
         let pitch = space / lines;
         let cell_h = (pitch - 2).min(max_cell);
         let height = 68 + space + extra;
@@ -1391,18 +1398,7 @@ impl Ui {
                 ("浅色", "light", self.prefs.light),
             ],
         );
-        let font = self.prefs.font_size;
-        self.preferences_row(
-            size,
-            control(2),
-            &[
-                ("80%", "text-small", font == FontSize::Small),
-                ("90%", "text-90", font == FontSize::Smaller),
-                ("100%", "text-normal", font == FontSize::Normal),
-                ("115%", "text-115", font == FontSize::Bigger),
-                ("130%", "text-large", font == FontSize::Large),
-            ],
-        );
+        self.font_button(control(2), size);
         self.preferences_row(
             size,
             control(3),
@@ -1473,7 +1469,7 @@ impl Ui {
             self.update_settings(Rect(left, row - cell_h / 2, right - left, cell_h));
         }
         if !self.scroll.drawing {
-            self.language_dropdown(control(0));
+            self.picker_dropdown(control(if self.font_picker() { 2 } else { 0 }));
         }
     }
 
@@ -2184,6 +2180,10 @@ impl Ui {
         {
             self.checked_version = true;
             self.show_release_link = crate::settings::new_release();
+            // Auto-updates and portable upgrades skip Setup. Check only on
+            // the first idle home screen, never while loading a movie.
+            #[cfg(all(windows, not(feature = "dev-preview"), not(test)))]
+            let _ = crate::platform::associations::refresh_icons();
         }
         if switched {
             // A DPI-only transition may have no mouse motion event. Sample
@@ -2519,11 +2519,7 @@ mod tests {
                                 "Language",
                                 "Dark",
                                 "Light",
-                                "80%",
-                                "90%",
-                                "100%",
-                                "115%",
-                                "130%",
+                                &format!("{} px", font.px()),
                                 "Compact",
                                 "Comfortable",
                                 "30 s",

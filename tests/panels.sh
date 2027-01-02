@@ -92,13 +92,17 @@ click 970 163
 click 655 334
 expect language=en
 click 990 284
+xdotool key Up Escape
+expect font_size=small
+xdotool key Return Down Down Down Down Down Down Down Down Down Down Return
 expect font_size=large
 click 675 345
 expect density=compact
 # Switching density moves the controls immediately.
-click 950 255
+click 950 263
 expect density=comfortable
 click 805 284
+xdotool key Up Up Up Up Up Up Return
 expect font_size=normal
 click 867 406
 expect jump=10

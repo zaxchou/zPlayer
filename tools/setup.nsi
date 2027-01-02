@@ -62,6 +62,10 @@ Section
   File "${STAGE}\README.md"
   File "${STAGE}\source.zip"
   File "${STAGE}\licenses.zip"
+  ReadRegStr $0 HKCU "Software\Classes\zplayer.Video\shell\open\command" ""
+  ${If} $0 == '"$INSTDIR\zPlayer.exe" "%1"'
+    ExecWait '"$INSTDIR\zPlayer.exe" --refresh-icons' $1
+  ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\zPlayer.lnk" "$INSTDIR\zPlayer.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "zPlayer (${ARCH})"

@@ -22,3 +22,10 @@ Linux 上用 `tests/smoke.sh` 验证中文路径、音频、字幕、倍速和�
 保持 UI 事件驱动。新增持续采样功能时说明何时停用。可点击控件的绘制区域和命中区域应共享坐标，检查 660 和 880 两个布局边界。中文文案变更后检查便携字体是否含有所需字形。Rust 和 C 交界处需要说明数据所有权与有效期。
 
 提交的代码应可按仓库中 [AGPL-3.0](LICENSE) 条款分发。新增第三方依赖时请附原始来源和许可证，更新打包脚本并检查随包声明。
+
+## Stable release checklist
+
+1. Update Cargo.toml and Cargo.lock, append the version to `.github/check-roadmap.py` and record the three reviews in `docs/roadmap.md`. Pin the previous portable ZIP checksum in `tests/update.ps1`.
+2. Edit `src/changes.tsv`. Its first row is the current and preceding version. Each remaining row is a locale, title and concrete change relative to that prior tag. Include migration, defaults, platform limits and privacy implications when relevant. Run `python3 .github/notes.py` with Python 3.11+ to refresh GitHub notes, CHANGELOG and Windows versions. Review the generated diff and commit it with the code.
+3. On main, **Build and test** produces the only release binaries. **Publish zPlayer** accepts the version and defaults to preview. For an approved stable release disable preview. It waits for the same SHA, checks the previous public version, verifies draft asset digests, publishes, then tests the live updater. If artifacts expired, run **Build and test** on main again. Inspect any failed draft before retrying.
+4. Verify all public downloads and update the 13 README tables only after the files exist. Preserve independent macOS links.

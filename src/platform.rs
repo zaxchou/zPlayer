@@ -6,6 +6,11 @@ pub mod instance;
 pub(crate) fn project_page(key: &str) -> bool {
     let url = match key {
         "project" | "star" => env!("CARGO_PKG_REPOSITORY"),
+        "previous-release" => concat!(
+            env!("CARGO_PKG_REPOSITORY"),
+            "/releases/tag/v",
+            env!("ZPLAYER_PREVIOUS")
+        ),
         "releases" => concat!(env!("CARGO_PKG_REPOSITORY"), "/releases"),
         "issues" => concat!(env!("CARGO_PKG_REPOSITORY"), "/issues"),
         _ => return false,
@@ -363,3 +368,5 @@ impl Sample {
         ))
     }
 }
+
+pub const PREVIOUS: &str = env!("ZPLAYER_PREVIOUS");

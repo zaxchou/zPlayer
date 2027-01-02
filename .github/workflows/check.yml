@@ -2,7 +2,7 @@ name: Build and test
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'assets/**', 'tests/**', 'tools/**', 'Cargo.*', 'build.rs', '.github/check-readmes.py', '.github/check-glibc.py', '.github/workflows/check.yml']
+    paths: ['src/**', 'assets/**', 'tests/**', 'tools/**', 'Cargo.*', 'build.rs', '.github/check-readmes.py', '.github/check-glibc.py', '.github/workflows/check.yml', '.github/workflows/release.yml', '.github/notes.py', '.github/downloads.md', '.github/releases/**', '.github/check-roadmap.py']
   pull_request:
   workflow_call:
   workflow_dispatch:
@@ -13,7 +13,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the fixture encoder
+        run: |
+          if ! command -v ffmpeg; then
+            sudo apt-get -o Acquire::Retries=3 update -qq
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg
+          fi
+      - name: Generate 1080p, 4K and 8K samples
+        run: CLIP_SECONDS=2 tests/fixtures.sh clips
+      - name: Generate long GOP and reverse seek fixtures
+        run: |
+          mkdir -p clips
+          ffmpeg -v error -f lavfi -i color=s=640x360:r=30 -t 240 -c:v libx264 -g 300 -preset ultrafast clips/held.mkv
+          # Keep the additional Windows input small and separate from the five timed MP4s.
+          ffmpeg -nostdin -v error -f lavfi -i color=s=7680x4320:r=30 -t 5 -c:v libx264 -threads 4 -g 120 -preset ultrafast clips/reverse.mkv
+      - uses: actions/upload-artifact@v6
+        with:
+          name: test-clips
+          path: clips/*
+          compression-level: 0
+          retention-days: 1
   linux:
+    needs: fixtures
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -21,6 +49,9 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 .github/check-readmes.py
+      - run: python3 .github/notes.py --check
+      - run: python3 .github/test-roadmap.py
+      - run: python3 tests/media_icons.py
       - run: python3 tests/package_source.py
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --check
@@ -62,10 +93,12 @@ jobs:
         run: timeout -k 5s 45s xvfb-run -a tests/tracks.sh
       - name: Verify playlist navigation, auto-advance and M3U8 round trip
         run: timeout -k 5s 60s xvfb-run -a tests/playlist.sh
+      - uses: actions/download-artifact@v7
+        with:
+          name: test-clips
+          path: clips
       - name: Hold and release arrow keys across 10-second GOPs
         run: |
-          mkdir -p clips
-          ffmpeg -v error -f lavfi -i color=s=640x360:r=30 -t 240 -c:v libx264 -g 300 -preset ultrafast clips/held.mkv
           xvfb-run -a python3 tests/hold.py target/release/zplayer clips/held.mkv
       - name: Test toolbar hit regions, drag precision and compact speed picker
         run: timeout 60s xvfb-run -a python3 tests/toolbar.py target/release/zplayer clips/held.mkv
@@ -73,20 +106,10 @@ jobs:
         run: timeout 75s xvfb-run -a python3 tests/precision.py target/release/zplayer clips/held.mkv
       - name: Exercise two-process playlist and resume
         run: timeout 90s xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' python3 tests/journey.py target/release/zplayer clips/held.mkv
-      - name: Generate 1080p, 4K and 8K samples
-        run: CLIP_SECONDS=2 tests/fixtures.sh clips
       - name: Check paused reversal and the next exact 8K seek
         run: |
           ffmpeg -nostdin -v error -stream_loop 2 -i clips/avc-7680x4320.mp4 -an -c:v copy -t 6 "$RUNNER_TEMP/reverse.mp4"
-          # Keep the additional Windows input small and separate from the five timed MP4s.
-          ffmpeg -nostdin -v error -f lavfi -i color=s=7680x4320:r=30 -t 5 -c:v libx264 -threads 4 -g 120 -preset ultrafast clips/reverse.mkv
           timeout -k 5s 105s xvfb-run -a python3 tests/reverse.py target/release/zplayer "$RUNNER_TEMP/reverse.mp4"
-      - uses: actions/upload-artifact@v6
-        with:
-          name: test-clips
-          path: clips/*
-          compression-level: 0
-          retention-days: 1
   linux-packages:
     runs-on: ubuntu-22.04
     timeout-minutes: 12
@@ -131,7 +154,7 @@ jobs:
           name: zPlayer-Linux
           path: dist/*
   windows:
-    needs: linux
+    needs: fixtures
     strategy:
       fail-fast: false
       matrix:

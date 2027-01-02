@@ -95,6 +95,53 @@ fn remove(key: &str, name: Option<&str>) -> Result<(), String> {
     check(rc, key)
 }
 
+// Only migrate an intact pre-1.5 registration of this exact copy. In
+// particular, a portable build must never take over an installed player.
+// Do not read or write Explorer's UserChoice or clear its icon cache.
+pub fn refresh_icons() -> Result<(), String> {
+    let associations = format!(r"{CAP}\FileAssociations");
+    if !read(&associations, ".mp4")?.is_some_and(|v| v.eq_ignore_ascii_case("zplayer.Video"))
+        || !read(APPS, "zPlayer")?.is_some_and(|v| v.eq_ignore_ascii_case(CAP))
+    {
+        return Ok(());
+    }
+    let path = std::env::current_exe().map_err(|e| e.to_string())?;
+    let Some(exe) = path.to_str() else {
+        return Ok(());
+    };
+    let cmd = format!(r#""{exe}" "%1""#);
+    let icon = format!(r#""{exe}",0"#);
+    if !read(&format!(r"{APP}\{COMMAND}"), "")?.is_some_and(|v| v.eq_ignore_ascii_case(&cmd))
+        || !read(&format!(r"{APP}\DefaultIcon"), "")?.is_some_and(|v| v.eq_ignore_ascii_case(&icon))
+    {
+        return Ok(());
+    }
+    for &(prog, _, extensions) in TYPES {
+        let class = format!(r"Software\Classes\{prog}");
+        if !read(&format!(r"{class}\{COMMAND}"), "")?.is_some_and(|v| v.eq_ignore_ascii_case(&cmd))
+            || !read(&format!(r"{class}\DefaultIcon"), "")?
+                .is_some_and(|v| v.eq_ignore_ascii_case(&icon))
+        {
+            return Ok(());
+        }
+        for ext in extensions {
+            if !read(&associations, ext)?.is_some_and(|v| v.eq_ignore_ascii_case(prog)) {
+                return Ok(());
+            }
+        }
+    }
+    for &(_, prog, _) in FORMATS {
+        let class = format!(r"Software\Classes\{prog}");
+        if read(&class, "")?.is_some()
+            || read(&format!(r"{class}\{COMMAND}"), "")?.is_some()
+            || read(&format!(r"{class}\DefaultIcon"), "")?.is_some()
+        {
+            return Ok(());
+        }
+    }
+    update(true)
+}
+
 fn update(register: bool) -> Result<(), String> {
     let path = std::env::current_exe().map_err(|e| e.to_string())?;
     let exe = path.to_str().ok_or("程序路径无法转换为 UTF-8")?;
@@ -257,6 +304,7 @@ pub fn unregister() -> Result<(), String> {
 
 pub fn cli(arg: &str) -> Option<Result<(), String>> {
     match arg {
+        "--refresh-icons" => Some(refresh_icons()),
         "--register" => Some(update(true)),
         "--unregister" => Some(unregister()),
         "--defaults" => Some(defaults()),

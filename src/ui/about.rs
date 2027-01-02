@@ -7,23 +7,18 @@ pub(super) const VERSION: &str = "Dev40 RC3";
 #[cfg(not(feature = "dev-preview"))]
 pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
-const CHANGES: [(&str, &str, &str); 3] = [
-    (
-        "4K / 8K",
-        "暂停拖动时，停稳片刻即可预览精确位置。",
-        icons::VIDEO_CLIP,
-    ),
-    (
-        "快进",
-        "定位还没完成时，再次快进会从目标位置算起。",
-        icons::FAST_FORWARD,
-    ),
-    (
-        "播放列表",
-        "小窗口里也能看清当前是第几项。",
-        icons::VIDEO_CLIP_MULTIPLE,
-    ),
-];
+const CHANGES: &str = include_str!("../changes.tsv");
+
+fn changes(lang: Language) -> impl Iterator<Item = (&'static str, &'static str)> {
+    CHANGES.lines().skip(1).filter_map(move |line| {
+        let (code, item) = line.split_once('\t')?;
+        if code == lang.code() {
+            item.split_once('\t')
+        } else {
+            None
+        }
+    })
+}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) enum Page {
@@ -48,7 +43,7 @@ impl Page {
                 "issues",
                 "star",
             ],
-            Self::Notes | Self::HomeNotes => &["about-back", "releases"],
+            Self::Notes | Self::HomeNotes => &["about-back", "releases", "previous-release"],
         }
     }
 }
@@ -75,10 +70,14 @@ impl Ui {
         }
     }
 
+    pub(super) fn notes_open(&self) -> bool {
+        matches!(self.about, Some(Page::Notes | Page::HomeNotes))
+    }
     fn show_about(&mut self, page: Page) {
+        self.reset_scroll();
         self.settings = false;
         self.help = false;
-        self.language_focus = None;
+        self.picker_focus = None;
         self.visible = false;
         self.dragging = false;
         self.menu = Menu::Closed;
@@ -89,6 +88,7 @@ impl Ui {
 
     pub(crate) fn close_about(&mut self) {
         if self.about.take().is_some() {
+            self.reset_scroll();
             self.targets.clear();
             self.setting_focus = None;
         }
@@ -98,6 +98,17 @@ impl Ui {
         let Some(page) = self.about else {
             return Ok(());
         };
+        if self.notes_open() && matches!(key, "louder" | "quieter") {
+            self.scroll_input(
+                m,
+                if key == "louder" {
+                    "wheel-up"
+                } else {
+                    "wheel-down"
+                },
+            );
+            return Ok(());
+        }
         let actions = page.actions();
         if matches!(key, "enter" | "space") {
             let target = self.setting_focus.take().unwrap_or("about-back");
@@ -129,22 +140,62 @@ impl Ui {
         self.panel(Rect(x - 1, y, 2, 5), 1, color, 0);
     }
 
+    // Only lay out the text while the log is open. Break at word boundaries
+    // when possible, or between characters for CJK and long tokens.
+    fn draw_changes(&mut self, view: Rect) {
+        let span = view.2 - 48;
+        let size = self.body_size();
+        let pitch = self.prefs.font_size.adjust(size) + 8;
+        let mut rows = Vec::new();
+        let mut height = 12;
+        for (title, body) in changes(self.prefs.lang) {
+            for (text, heading) in [(title, true), (body, false)] {
+                let font = if heading { size + 2 } else { size };
+                let mut rest = text;
+                while !rest.is_empty() {
+                    let mut end = rest.len();
+                    let mut boundary = 0;
+                    for (i, c) in rest.char_indices() {
+                        if i > 0 && self.text_width(font, &rest[..i + c.len_utf8()]) > span {
+                            end = if boundary > i / 2 { boundary } else { i };
+                            break;
+                        }
+                        if c.is_whitespace() || c >= '\u{3000}' {
+                            boundary = i + c.len_utf8();
+                        }
+                    }
+                    rows.push((height + pitch / 2, font, heading, rest[..end].trim()));
+                    rest = rest[end..].trim_start();
+                    height += pitch;
+                }
+                height += if heading { 4 } else { 16 };
+            }
+        }
+        let offset = self.prepare_notes(view, height);
+        let start = self.ass.len();
+        for (row, font, heading, text) in rows {
+            let y = view.1 + row - offset;
+            if y + pitch >= view.1 && y - pitch <= view.1 + view.3 {
+                if heading {
+                    self.circle(view.0 + 15, y, 3, Accent);
+                }
+                self.left_content(
+                    view.0 + 28,
+                    y,
+                    font,
+                    if heading { Text } else { Muted },
+                    text,
+                );
+            }
+        }
+        self.clip_sheet(start, self.targets.len(), view.1, view.1 + view.3);
+    }
+
     pub(super) fn draw_about(&mut self, page: Page) {
         let width = self.page_width();
         let available = self.page_available(24);
         let height = if page != Page::About {
-            // Size the release log to the translated copy. At default size
-            // three one-line entries and the Releases link fit without a scroll.
-            let wraps = CHANGES
-                .iter()
-                .any(|(_, body, _)| self.text_width(20, self.prefs.lang.tr(body)) > width - 120);
-            let line = self.prefs.font_size.adjust(20);
-            let pitch = if wraps {
-                38 + 2 * line
-            } else {
-                (line + 44).max(66)
-            };
-            available.min(118 + 3 * pitch)
+            available.min(700)
         } else if self.idle {
             available.min(642)
         } else {
@@ -182,7 +233,11 @@ impl Ui {
                 start += 44;
             }
             if page != Page::About {
-                let title = format!("{}  {VERSION}", self.prefs.lang.tr("更新日志"));
+                let title = format!(
+                    "{}   v{} → {VERSION}",
+                    self.prefs.lang.tr("更新日志"),
+                    crate::platform::PREVIOUS
+                );
                 self.heading(start, y + 28, &title, right - start);
             } else {
                 self.heading(start, y + 28, "关于与更新", right - start);
@@ -298,38 +353,9 @@ impl Ui {
             let font = self.flow_size(self.body_size(), row.3, [(thanks, span)]);
             self.flow_left(Rect(left + 14, row.1, span, row.3), font, Text, thanks);
         } else {
-            let top = y + 56;
-            let pitch = (height - 118) / 3;
-            self.panel(Rect(left, top, width - 48, 3 * pitch), 12, Canvas, 0);
-            let span = width - 120;
-            let body_height = (pitch - 34).min(60);
-            let size = self.flow_size(
-                20,
-                body_height,
-                CHANGES.iter().map(|(_, body, _)| (*body, span)),
-            );
-            let title_size = self.group_size(22, CHANGES.iter().map(|(name, ..)| (*name, span)));
-            for (i, (name, body, icon)) in CHANGES.into_iter().enumerate() {
-                let row = top + i as i32 * pitch;
-                let cy = row + pitch / 2;
-                if i != 0 {
-                    self.panel(Rect(left + 18, row, width - 84, 1), 0, Edge, 0);
-                }
-                self.icon(left + 30, cy, Accent, icon);
-                let lines = if self.text_width(size, self.prefs.lang.tr(body)) > span {
-                    2
-                } else {
-                    1
-                };
-                let text_h = (self.prefs.font_size.adjust(size) * lines + 4).min(body_height);
-                self.left(left + 56, cy - text_h / 2, title_size, Text, name);
-                self.flow_left(
-                    Rect(left + 56, cy + 14 - text_h / 2, span, text_h),
-                    size,
-                    Muted,
-                    body,
-                );
-            }
+            let viewport = Rect(left, y + 56, width - 48, height - 118);
+            self.panel(viewport, 12, Canvas, 0);
+            self.draw_changes(viewport);
             let cy = bottom - 31;
             let link = Rect(left, cy - 21, 208, 42);
             self.targets.push((link, Action::Key("releases")));
@@ -338,6 +364,20 @@ impl Ui {
             }
             self.fit_left(left + 8, cy, 20, Accent, "GitHub Releases", 174);
             self.icon(left + 188, cy, Accent, icons::CHEVRON_RIGHT);
+            let prev = Rect(right - 124, cy - 21, 124, 42);
+            self.targets.push((prev, Action::Key("previous-release")));
+            if prev.has(self.mouse) {
+                self.panel(prev, 8, Hover, 0);
+            }
+            self.fit_left(
+                prev.0 + 12,
+                cy,
+                20,
+                Accent,
+                &format!("v{}", crate::platform::PREVIOUS),
+                86,
+            );
+            self.icon(right - 18, cy, Accent, icons::CHEVRON_RIGHT);
         }
         self.setting_ring();
     }
@@ -393,20 +433,21 @@ mod tests {
     }
     #[test]
     fn release_summary_matches_this_build_and_is_translated() {
-        // Update CHANGES and its translations together with each release.
+        let header = CHANGES.lines().next().unwrap();
         assert_eq!(
-            VERSION,
-            if cfg!(feature = "dev-preview") {
-                "Dev40 RC3"
-            } else {
-                "v1.5.0"
-            },
-            "Refresh the in-app release summary before shipping"
+            header,
+            format!(
+                "{}\t{}",
+                env!("CARGO_PKG_VERSION"),
+                crate::platform::PREVIOUS
+            )
         );
-        for lang in Language::ALL.into_iter().skip(1) {
-            for (title, text, _) in CHANGES {
-                assert!(!lang.tr(title).is_empty());
-                assert_ne!(lang.tr(text), text);
+        let count = changes(Language::English).count();
+        assert!(count >= 3);
+        for lang in Language::ALL {
+            assert_eq!(changes(lang).count(), count);
+            for (title, text) in changes(lang) {
+                assert!(!title.is_empty() && !text.is_empty());
             }
         }
     }

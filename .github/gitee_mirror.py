@@ -36,7 +36,7 @@ def request(url, *, method="GET", fields=None, file=None, dest=None, limit=4*102
     env.pop("ZPLAYER_MIRROR_KEY", None)
     github_token = env.pop("GH_TOKEN", "")
     args = ["curl", "-q", "-sS", "--proto", "=https", "--proto-redir", "=https",
-            "--connect-timeout", "20", "--max-time", "1500" if file or dest else "90",
+            "--connect-timeout", "20", "--max-time", "4500" if file else "900" if dest else "90",
             "--speed-limit", "1024", "--speed-time", "75", "--max-filesize", str(limit),
             "--user-agent", "zPlayer-release-mirror", "-w", "%{http_code}"]
     data = None
@@ -225,7 +225,7 @@ def sync(folder, tag, assets, verify_only):
 
     # Check existing remote files first. Use a distinct local destination per
     # file, never issue concurrent writes for the same attachment.
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=7) as pool:
         existing = [a for a in assets if a["name"] in names]
         missing = [a for a in assets if a["name"] not in names]
         list(pool.map(transfer, existing))

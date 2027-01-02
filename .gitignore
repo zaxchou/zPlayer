@@ -1,0 +1,6 @@
+/Results-*
+/TestConfig/
+/target/
+/scratch/
+*.log
+*.dmp

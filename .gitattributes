@@ -1,0 +1,6 @@
+# The checksum manifest covers exact bytes, including on Windows.
+* -text
+*.dll binary
+*.exe binary
+*.zip binary
+*.mp4 binary

@@ -111,7 +111,11 @@ pub fn font() -> &'static str {
             "Arial"
         })
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        "PingFang SC"
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     "Noto Sans CJK SC"
 }
 
@@ -706,6 +710,8 @@ impl Ui {
 
     // Status messages use mpv's OSD, separate from the ASS controls and subtitles.
     pub(crate) fn sync_osd_text(&self, m: &Mpv) {
+        #[cfg(target_os = "macos")]
+        crate::macos::localize(self.prefs.lang);
         let _ = m.cmd(&["set", "osd-font", Self::text_font(self.prefs.lang)]);
         let _ = m.cmd(&[
             "set",
@@ -747,7 +753,18 @@ impl Ui {
                 }
             })
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            match lang {
+                Hans => font(),
+                Hant => "PingFang TC",
+                Japanese => "Hiragino Sans",
+                Korean => "Apple SD Gothic Neo",
+                Arabic => "Geeza Pro",
+                _ => "Helvetica Neue",
+            }
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         match lang {
             Hant => "Noto Sans CJK TC",
             Japanese => "Noto Sans CJK JP",

@@ -125,7 +125,7 @@ pub(crate) fn reveal(root: std::path::PathBuf) -> io::Result<()> {
         std::path::PathBuf::from(std::env::var_os("WINDIR").ok_or(io::ErrorKind::NotFound)?)
             .join("explorer.exe");
     #[cfg(target_os = "macos")]
-    let viewer = "open";
+    let viewer = "/usr/bin/open";
     #[cfg(not(any(windows, target_os = "macos")))]
     let viewer = "xdg-open";
     let mut child = Command::new(viewer).arg(root).spawn()?;

@@ -38,7 +38,13 @@ pub(crate) fn open_page(url: &str) -> bool {
     }
     #[cfg(not(windows))]
     {
-        let Ok(mut browser) = std::process::Command::new("xdg-open").arg(url).spawn() else {
+        let Ok(mut browser) = std::process::Command::new(if cfg!(target_os = "macos") {
+            "/usr/bin/open"
+        } else {
+            "xdg-open"
+        })
+        .arg(url)
+        .spawn() else {
             return false;
         };
         // A browser may remain attached until the user closes the tab.
@@ -120,6 +126,8 @@ pub fn error(msg: &str) {
 }
 #[cfg(not(windows))]
 pub fn error(msg: &str) {
+    #[cfg(target_os = "macos")]
+    crate::macos::alert(msg);
     eprintln!("{msg}")
 }
 
@@ -252,7 +260,9 @@ pub fn pick(mode: Dialog, lang: crate::settings::Language) -> Result<Vec<String>
     Ok(selected_files(&file))
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub use crate::macos::pick;
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn pick(mode: Dialog, lang: crate::settings::Language) -> Result<Vec<String>, String> {
     let mut cmd = std::process::Command::new("zenity");
     cmd.arg("--file-selection");

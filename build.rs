@@ -32,6 +32,40 @@ fn main() {
         previous.split('.').count() == 3 && previous.split('.').all(|v| v.parse::<u32>().is_ok())
     );
     println!("cargo:rustc-env=ZPLAYER_PREVIOUS={previous}");
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        println!("cargo:rerun-if-changed=macos/App.m");
+        println!("cargo:rerun-if-env-changed=MPV_PREFIX");
+        let prefix =
+            PathBuf::from(env::var_os("MPV_PREFIX").expect("set MPV_PREFIX to brew --prefix mpv"));
+        let obj = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("App.o");
+        assert!(
+            Command::new("clang")
+                .args([
+                    "-fobjc-arc",
+                    "-fblocks",
+                    "-Os",
+                    "-Wno-deprecated-declarations",
+                    "-c",
+                    "macos/App.m",
+                    "-I"
+                ])
+                .arg(prefix.join("include"))
+                .arg("-o")
+                .arg(&obj)
+                .status()
+                .unwrap()
+                .success()
+        );
+        println!("cargo:rustc-link-arg={}", obj.display());
+        println!(
+            "cargo:rustc-link-search=native={}",
+            prefix.join("lib").display()
+        );
+        println!("cargo:rustc-link-lib=mpv");
+        println!("cargo:rustc-link-lib=framework=AppKit");
+        println!("cargo:rustc-link-lib=framework=OpenGL");
+        return;
+    }
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }

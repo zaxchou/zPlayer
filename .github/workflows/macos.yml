@@ -1,0 +1,40 @@
+name: macOS packages
+on:
+  workflow_call:
+  push:
+    branches: [ci/macos-1.5.2]
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      MPV_PREFIX: ${{ github.workspace }}/mpv
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: cp tests/mac/sample.* .
+      - name: Check runtime provenance and extract the native slice
+        run: |
+          mkdir -p "$MPV_PREFIX"
+          bash macos/runtime.sh
+      - name: Build and test
+        run: |
+          cargo fmt --check
+          cargo build --locked --release
+          DYLD_LIBRARY_PATH="$MPV_PREFIX/lib" cargo test --locked
+      - name: Package and verify mounted DMG
+        run: bash macos/build.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: zPlayer-macOS-${{ runner.arch }}
+          path: zPlayer-*.dmg*
+          if-no-files-found: error
+          compression-level: 0

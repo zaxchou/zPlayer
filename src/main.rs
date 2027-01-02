@@ -3,6 +3,8 @@ mod capture;
 mod folder;
 mod gesture;
 mod i18n;
+#[cfg(target_os = "macos")]
+mod macos;
 mod mpv;
 mod online;
 mod platform;
@@ -278,7 +280,11 @@ fn setup(
         (c"keep-open", c"yes"),
         (
             c"force-window",
-            if o.file.is_some() { c"no" } else { c"yes" },
+            if cfg!(target_os = "macos") || o.file.is_some() {
+                c"no"
+            } else {
+                c"yes"
+            },
         ),
         (c"title", c"${?filename:${filename}  ·  }zPlayer"),
         // The native frame is freely resizable. Letterbox the video inside it.
@@ -364,6 +370,13 @@ fn setup(
     let _ = m.option(c"window-dragging", c"no");
     let _ = m.option(c"drag-and-drop", c"replace");
     m.initialize()?;
+    #[cfg(target_os = "macos")]
+    if !o.headless {
+        m.attach_window()?;
+        if o.file.is_none() {
+            m.cmd(&["set", "force-window", "yes"])?;
+        }
+    }
     if o.probe {
         trace.init = start.elapsed();
     }
@@ -1710,7 +1723,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
         if ui.prefs.window_mode != 0 {
             window::policy(&m, ui.prefs.window_mode);
         }
-        if ui.prefs.font_size != settings::FontSize::Normal
+        if cfg!(target_os = "macos")
+            || ui.prefs.font_size != settings::FontSize::Normal
             || !matches!(
                 ui.prefs.lang,
                 settings::Language::Hans | settings::Language::English
@@ -1778,6 +1792,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
     let mut sample: Option<platform::Sample> = None;
     #[cfg(windows)]
     let mut needs_icon = interactive;
+    #[cfg(target_os = "macos")]
+    if interactive {
+        macos::ready();
+    }
     let deadline = start + Duration::from_secs(20);
     loop {
         let now = Instant::now();
@@ -2161,6 +2179,10 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
                 }
             }
             Event::Loaded => {
+                #[cfg(target_os = "macos")]
+                if interactive {
+                    macos::window(&["set", "title", &m.get(c"filename")]);
+                }
                 if opts.probe {
                     trace.loaded = start.elapsed();
                 }
@@ -2508,6 +2530,13 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
 }
 
 fn main() {
+    #[cfg(target_os = "macos")]
+    if !std::env::args_os().any(|arg| arg == "--headless") {
+        return macos::run();
+    }
+    player_main()
+}
+fn player_main() {
     let start = Instant::now();
     platform::init();
     let mut args = std::env::args().skip(1).peekable();

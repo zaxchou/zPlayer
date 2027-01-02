@@ -10,7 +10,9 @@
 
 ## 维护
 
-在 GitHub 项目的 Actions Secrets 中保存具备镜像仓库写权限的 `GITEE_TOKEN`。建议使用仅能写入该仓库的专用账号。不要放进代码、Issues、仓库变量或客户端。GitHub 完成正式版发布和更新验证后，独立任务复用原有文件。镜像失败不撤回 GitHub 正式版。每次只同步当前最新正式版。
+常开 Windows 电脑为主，GitHub Actions 为手动备用。首次配置请按 [本机 Codex 交接](mirror-handoff.md) 操作。每 15 分钟检查一次，版本相同只比较附件名称和大小。首次上传或主动 Verify 会匿名重下并校验每个附件。新版本必须是正式版且对应提交的发布、升级测试全部成功。运行中的 GitHub 镜像任务会让本机任务延后。手动启用云端备用前，请先确认本机同步已暂停。
+
+在 GitHub 项目的 Actions Secrets 中保存具备镜像仓库写权限的 `GITEE_TOKEN`。建议使用仅能写入该仓库的专用账号。不要放进代码、Issues、仓库变量或客户端。备用任务复用 GitHub 已发布文件。镜像失败不撤回 GitHub 正式版。每次只同步当前最新正式版。
 
 可在 **Actions → Gitee release mirror → Run workflow** 手动选择模式。
 
@@ -32,4 +34,4 @@ openssl rsa -in signing.pem -noout -modulus | cut -d= -f2 | xxd -r -p | openssl 
 gh secret set ZPLAYER_MIRROR_KEY -R zaxchou/zPlayer < signing.pem
 ```
 
-将上述输出的公钥模数写入 `tools/update.ps1` 中的 `$mirrorModulus`，随客户端一起构建。先发布带公钥的客户端，再验证它可以在 GitHub 不可达时安装下一个带签名的版本。切换密钥前需制定兼容旧客户端的轮换计划。签名记录绑定版本号及 x64、ARM64 两个 Windows 便携包的摘要，不替代可执行文件签名或 Apple 公证。
+Windows 本机签名时请通过 ZPLAYER_MIRROR_KEY_FILE 指向受当前用户权限保护的签名私钥文件，并安装 OpenSSL。将上述输出的公钥模数写入 `tools/update.ps1` 中的 `$mirrorModulus`，随客户端一起构建。先发布带公钥的客户端，再验证它可以在 GitHub 不可达时安装下一个带签名的版本。切换密钥前需制定兼容旧客户端的轮换计划。签名记录绑定版本号及 x64、ARM64 两个 Windows 便携包的摘要，不替代可执行文件签名或 Apple 公证。

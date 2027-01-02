@@ -124,7 +124,7 @@ fn analyse(file: impl Read) -> Option<Vec<f64>> {
     for _ in 0..SIZE {
         input.read_exact(&mut block).ok()?;
         let (mut power, mut spread, mut rise, mut wide) = (0., 0., 0., 0.);
-        for pair in block.chunks_exact(4) {
+        for pair in block.as_chunks::<4>().0 {
             let l = i16::from_le_bytes([pair[0], pair[1]]) as f64;
             let r = i16::from_le_bytes([pair[2], pair[3]]) as f64;
             let mid = (l + r) * 0.5;

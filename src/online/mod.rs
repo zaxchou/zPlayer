@@ -162,7 +162,7 @@ fn decode_bom(bytes: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>> {
             } else {
                 u16::from_be_bytes
             };
-            let units = rest.chunks_exact(2).map(|pair| word([pair[0], pair[1]]));
+            let units = rest.as_chunks::<2>().0.iter().copied().map(word);
             let decoded = char::decode_utf16(units)
                 .collect::<std::result::Result<String, _>>()
                 .map_err(|_| INVALID)?;

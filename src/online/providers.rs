@@ -29,8 +29,8 @@ fn fingerprint(source: Source, file: &mut File, len: u64) -> Result<String> {
             let mut buffer = vec![0; 65536];
             for offset in [0, len - 65536] {
                 sample(file, offset, &mut buffer)?;
-                for chunk in buffer.chunks_exact(8) {
-                    sum = sum.wrapping_add(u64::from_le_bytes(chunk.try_into().unwrap()));
+                for chunk in buffer.as_chunks::<8>().0 {
+                    sum = sum.wrapping_add(u64::from_le_bytes(*chunk));
                 }
             }
             Ok(format!("{sum:016x}"))

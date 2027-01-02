@@ -9,6 +9,10 @@ on:
         type: boolean
         default: false
         description: Check the pinned public Windows package without GitHub access
+      published_sha256:
+        type: string
+        required: false
+        description: Post-release only. Official Windows x64 portable SHA-256 for a separate real signature test
 permissions:
   contents: read
 jobs:
@@ -55,3 +59,13 @@ jobs:
         run: |
           ./tests/mirror-install.ps1 -Live -SourceHelper
           ./tests/mirror-install.ps1 -Live -SourceHelper -GiteeOnly
+
+      - name: Require the real Gitee signature and published archive with GitHub blocked
+        if: inputs.published_sha256 != ''
+        shell: powershell
+        env:
+          EXPECTED_HASH: ${{ inputs.published_sha256 }}
+        run: |
+          if ($env:EXPECTED_HASH -cnotmatch '^[0-9a-f]{64}$') { throw 'Invalid SHA-256' }
+          ./tests/mirror-install.ps1 -SourceHelper -PublishedSha256 $env:EXPECTED_HASH
+          ./tests/mirror-install.ps1 -SourceHelper -PublishedSha256 $env:EXPECTED_HASH -GiteeOnly

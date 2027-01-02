@@ -1,6 +1,7 @@
 # Run in a fresh Windows PowerShell 5.1 process. No repository writes or real keys.
 # Only the signed metadata fixture is supplied by the test in live mode.
-param([switch]$Live, [switch]$SourceHelper, [switch]$GiteeOnly)
+param([switch]$Live, [switch]$SourceHelper, [switch]$GiteeOnly,
+      [ValidatePattern('^[0-9a-f]{64}$')][string]$PublishedSha256)
 $ErrorActionPreference = 'Stop'
 $env:ZP_ARCH = 'x64'
 $env:ZP_PREVIEW = '0'
@@ -9,7 +10,8 @@ $env:ZP_PROGRESS = '1'
 $env:GH_TOKEN = $null
 $env:GITHUB_TOKEN = $null
 $env:ZP_PARENT = '2147483000'
-if ($SourceHelper -and !$Live) { throw 'Source-only smoke test needs a live archive' }
+if ($PublishedSha256 -and ($Live -or !$SourceHelper)) { throw 'Published mode must use the pinned source without fixtures' }
+if ($SourceHelper -and !$Live -and !$PublishedSha256) { throw 'Source-only smoke test needs a live archive' }
 $helper = if ($SourceHelper) { Get-Item tools/update.ps1 } else {
     Get-ChildItem target/release/build -Recurse -Filter helper.ps1 | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
 }
@@ -27,8 +29,7 @@ $prefs = Join-Path $profilePath 'settings.ini'
 [IO.File]::WriteAllText($prefs,"auto_update=false`nupdate_source=gitee`nvolume=42`n")
 $exe = Join-Path $env:ZP_HOME 'zPlayer.exe'
 [IO.File]::WriteAllText($exe, 'old player')
-$pair = [Security.Cryptography.RSACryptoServiceProvider]::new(3072)
-$pair.PersistKeyInCsp = $false
+$pair = $null
 $previousProxy = [Net.WebRequest]::DefaultWebProxy
 try {
     # Windows PowerShell 5.1 and the archive transport both use WebRequest.
@@ -39,7 +40,15 @@ try {
     }
     if (!$deny.IsBypassed([uri]'https://gitee.com/')) { throw 'Proxy blocked Gitee' }
     [Net.WebRequest]::DefaultWebProxy = $deny
-    if ($Live) {
+    if ($PublishedSha256) {
+        # Use the actual signing pin and anonymous API. Only the old version number
+        # is simulated because 1.5.2 did not ship a Gitee updater.
+        $env:ZP_CURRENT = '1.5.2'
+        $version = (Get-Content Cargo.toml | Select-String '^version = "([0-9.]+)"$').Matches.Groups[1].Value
+        if (!$version) { throw 'Missing release version' }
+        $hash = $PublishedSha256
+        $env:ZP_SOURCE = if ($GiteeOnly) { 'gitee' } else { 'auto' }
+    } elseif ($Live) {
         $env:ZP_CURRENT = '1.5.1'
         $version = '1.5.2'
         $hash = 'd2647d0c72021a8dae3d7c39dba01122d49ef5b38d3cc6a89ad34631a2f10202'
@@ -82,14 +91,18 @@ try {
             [IO.File]::Copy($zipPath, $destination)
         }
     }
-    $mirrorModulus = [Convert]::ToBase64String($pair.ExportParameters($false).Modulus)
-    $message = "zPlayer-windows-v1 v$version $hash $armHash"
-    $sig = [Convert]::ToBase64String($pair.SignData([Text.Encoding]::ASCII.GetBytes($message),
-        [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1))
-    $script:fixture = @{tag_name="v$version"; prerelease=$false; body="$message $sig"}
+    if (!$PublishedSha256) {
+        $pair = [Security.Cryptography.RSACryptoServiceProvider]::new(3072)
+        $pair.PersistKeyInCsp = $false
+        $mirrorModulus = [Convert]::ToBase64String($pair.ExportParameters($false).Modulus)
+        $message = "zPlayer-windows-v1 v$version $hash $armHash"
+        $sig = [Convert]::ToBase64String($pair.SignData([Text.Encoding]::ASCII.GetBytes($message),
+            [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1))
+        $script:fixture = @{tag_name="v$version"; prerelease=$false; body="$message $sig"}
+    }
     $script:blocked = 0
     $script:lookups = 0
-    # Only the two API URLs are allowed. A loopback proxy denies GitHub even
+    # Allow only release discovery endpoints. A loopback proxy denies GitHub even
     # if the runner is signed in. Never change DNS or system proxy settings.
     function Invoke-RestMethod {
         param([uri]$Uri, [switch]$UseBasicParsing, $MaximumRedirection, $Headers, $TimeoutSec)
@@ -97,7 +110,13 @@ try {
             $script:blocked++
             return Microsoft.PowerShell.Utility\Invoke-RestMethod -UseBasicParsing -Uri $Uri -Proxy 'http://127.0.0.1:1' -TimeoutSec 3
         }
-        if ($Uri.AbsoluteUri -cne 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases/latest') { throw 'Unexpected endpoint' }
+        if ($PublishedSha256 -and $Uri.AbsoluteUri -cin @(
+            'https://gitee.com/api/v5/repos/zaxchou/z-player/releases/latest',
+            'https://gitee.com/api/v5/repos/zaxchou/z-player/releases?per_page=20')) {
+            $script:lookups++
+            return Microsoft.PowerShell.Utility\Invoke-RestMethod @PSBoundParameters
+        }
+        if ($PublishedSha256 -or $Uri.AbsoluteUri -cne 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases/latest') { throw 'Unexpected endpoint' }
         $script:lookups++
         return $script:fixture
     }
@@ -109,7 +128,8 @@ try {
         Invoke-ZPlayerUpdate
     } finally { [Console]::SetOut($stdout) }
     $receipt = ($lines.ToString().Trim() -split '\n')[-1].Trim()
-    if ($blocked -ne [int]($env:ZP_SOURCE -eq 'auto') -or $lookups -ne 1 -or $receipt -cne "$version $hash") { throw "Unexpected update route or receipt: $receipt" }
+    $maxLookups = if ($PublishedSha256) { 3 } else { 1 }
+    if ($blocked -ne [int]($env:ZP_SOURCE -eq 'auto') -or $lookups -lt 1 -or $lookups -gt $maxLookups -or $receipt -cne "$version $hash") { throw "Unexpected update route or receipt: $receipt" }
     $env:ZP_MODE = 'install'
     $env:ZP_VERSION = $version
     $env:ZP_HASH = $hash
@@ -120,10 +140,11 @@ try {
     if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion -ne $version) { throw 'Wrong installed version' }
     if ((Get-Content $prefs -Raw) -notmatch 'volume=42') { throw 'Preferences changed' }
     if (Test-Path (Join-Path $env:LOCALAPPDATA "zPlayer\updates\$hash.zip")) { throw 'Update cache not cleaned' }
-    Write-Host "PASS signed test metadata, live Gitee ZIP=$Live, source=$env:ZP_SOURCE, GitHub blocked=$blocked, mirror lookups=$lookups, installed and restarted $version, retained preferences, removed archive."
+    $kind = if ($PublishedSha256) { 'production signature and archive' } else { "signed test metadata, live Gitee ZIP=$Live" }
+    Write-Host "PASS $kind, source=$env:ZP_SOURCE, GitHub blocked=$blocked, mirror lookups=$lookups, installed and restarted $version, retained preferences, removed archive."
 } finally {
     [Net.WebRequest]::DefaultWebProxy = $previousProxy
-    $pair.Dispose()
+    if ($pair) { $pair.Dispose() }
     Get-Process -Name zPlayer -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
     Start-Sleep -Milliseconds 400
     [IO.Directory]::Delete($dir, $true)

@@ -35,6 +35,30 @@ impl Ui {
         }
     }
 
+    pub(super) fn update_sources(&mut self, row: Rect) {
+        use crate::settings::UpdateSource;
+        let base = self.body_size().min(20);
+        let span = (row.2 * 3 / 5).min(450);
+        let selected = self.prefs.update_source;
+        self.fit_left(
+            row.0,
+            row.1 + row.3 / 2,
+            base,
+            Text,
+            "更新来源",
+            row.2 - span - 14,
+        );
+        self.preferences_row(
+            base,
+            Rect(row.0 + row.2 - span, row.1, span, row.3),
+            &[
+                ("自动", "source-auto", selected == UpdateSource::Auto),
+                ("GitHub", "source-github", selected == UpdateSource::GitHub),
+                ("Gitee", "source-gitee", selected == UpdateSource::Gitee),
+            ],
+        );
+    }
+
     pub(super) fn update_settings(&mut self, row: Rect) {
         let width = (row.2 / 3 - 10).min(self.update_width());
         let toggles = Rect(row.0, row.1, row.2 - width - 10, row.3);
@@ -179,7 +203,14 @@ mod tests {
                 ui.updater.phase = Phase::Download(72);
                 ui.draw_page();
                 assert!(!ui.ass.contains("72%"));
-                for key in ["auto-update", "auto-restart", "update"] {
+                for key in [
+                    "source-auto",
+                    "source-github",
+                    "source-gitee",
+                    "auto-update",
+                    "auto-restart",
+                    "update",
+                ] {
                     assert!(!ui.setting_order().contains(&key));
                     assert!(!ui.targets.iter().any(|(_, a)| *a == Action::Key(key)));
                 }
@@ -203,7 +234,14 @@ mod tests {
                 ui.updater.phase = Phase::Download(72);
                 ui.draw_page();
                 assert!(ui.ass.contains("72%"));
-                for key in ["auto-update", "auto-restart", "update"] {
+                for key in [
+                    "source-auto",
+                    "source-github",
+                    "source-gitee",
+                    "auto-update",
+                    "auto-restart",
+                    "update",
+                ] {
                     let action = Action::Key(key);
                     let (Rect(x, y, width, height), _) =
                         *ui.targets.iter().find(|(_, a)| *a == action).unwrap();

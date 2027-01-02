@@ -126,6 +126,7 @@ try {
     if ($env:GITHUB_ACTIONS -eq 'true') {
         $baselines = [ordered]@{
             '1.4.4' = '75dd0059a60a8d745772b3e9772a67329b9492fa21bb612f881ba37ef3956c99'
+            '1.5.2' = 'd2647d0c72021a8dae3d7c39dba01122d49ef5b38d3cc6a89ad34631a2f10202'
             '1.5.1' = '92aa400403b4cddbe1f2dbc53cd13cf52cf5f34cec328712db62136b394af667'
             '1.5.0' = 'd9103d890562191085ae9210c362096e5c0dd1b0d77378c01944a142d570df05'
             '1.4.3' = 'b9863422020b124dcbf2976f3ef4c8549b412581d25e958f3c700b972fc300a9'

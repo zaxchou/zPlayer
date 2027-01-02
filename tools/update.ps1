@@ -26,15 +26,15 @@ function Get-ArchiveDigest($file) {
 
 function Read-MirrorRelease {
     $url = 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases/latest'
-    $release = Invoke-RestMethod -Uri $url -Headers @{ 'User-Agent' = 'zPlayer-Updater' } -TimeoutSec 10
-    if ($release.prerelease -ne $false -or $release.tag_name -cnotmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') {
+    $release = Invoke-RestMethod -Uri $url -UseBasicParsing -MaximumRedirection 0 -Headers @{ 'User-Agent' = 'zPlayer-Updater' } -TimeoutSec 10
+    if ($release.prerelease -isnot [bool] -or $release.prerelease -or $release.draft -or $release.tag_name -cnotmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') {
         throw 'Expected a public stable mirror'
     }
     return $release
 }
 
 function Get-MirrorItem($release, [version]$current) {
-    if (!$mirrorModulus -or $release.prerelease -ne $false) { throw 'No trusted mirror release' }
+    if (!$mirrorModulus -or $release.prerelease -isnot [bool] -or $release.prerelease -or $release.draft) { throw 'No trusted mirror release' }
     $pattern = '(?m)^zPlayer-windows-v1 (v[0-9]+[.][0-9]+[.][0-9]+) ([0-9a-f]{64}) ([0-9a-f]{64}) ([A-Za-z0-9+/=]{342,684})\r?$'
     $rows = [regex]::Matches([string]$release.body, $pattern)
     if ($rows.Count -ne 1) { throw 'Expected one signed update record' }
@@ -63,10 +63,10 @@ function Get-MirrorItem($release, [version]$current) {
 function Get-StableRelease {
     $api = 'https://api.github.com/repos/' + $repo + '/releases/latest'
     try {
-        return Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'zPlayer-Updater' } -TimeoutSec 10
+        return Invoke-RestMethod -Uri $api -UseBasicParsing -MaximumRedirection 0 -Headers @{ 'User-Agent' = 'zPlayer-Updater' } -TimeoutSec 10
     } catch {
         # A private repository is invisible to anonymous GitHub clients.
-        if (!(Test-Path -LiteralPath $gh)) { throw }
+        if ($env:GITHUB_ACTIONS -ne 'true' -or !$env:GH_TOKEN -or !(Test-Path -LiteralPath $gh)) { throw }
         $result = & $gh api --hostname github.com ('repos/' + $repo + '/releases/latest')
         if ($LASTEXITCODE) { throw 'GitHub sign-in required' }
         $script:privateRepo = $true
@@ -146,7 +146,9 @@ function Save-Update($item, $cache) {
         Write-UpdateProgress 'V'
         if ((Get-ArchiveDigest $dest) -eq $item.Hash) { return }
     }
-    $tmp = Join-Path $cache ([IO.Path]::GetRandomFileName())
+    # The Rust parent can remove a partial download if the user switches sources.
+    $tmp = Join-Path $cache "download-$PID.part"
+    if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) }
     try {
         Receive-Update $item $tmp
         Write-UpdateProgress 'V'
@@ -157,22 +159,33 @@ function Save-Update($item, $cache) {
     }
 }
 
-function Get-VerifiedUpdate([version]$current, $cache) {
-    try {
-        $release = Get-StableRelease
-    } catch {
-        if (!$mirrorModulus) { throw }
+function Get-VerifiedUpdate([version]$current, $cache, [string]$source = 'auto') {
+    $script:privateRepo = $false
+    if ($source -cnotin @('auto','github','gitee')) { throw 'Unknown update source' }
+    if ($source -cne 'gitee') {
+        try {
+            $release = Get-StableRelease
+            if (!$release.tag_name -or $release.draft -or $release.prerelease) {
+                throw 'Missing public stable release'
+            }
+            $item = Select-Update $release $current
+        } catch {
+            # A captive portal or API error must not be reported as up to date.
+            if ($source -ceq 'github') { throw }
+            $source = 'gitee'
+        }
+    }
+    if ($source -ceq 'gitee') {
         $item = Get-MirrorItem (Read-MirrorRelease) $current
         if ($item) { Save-Update $item $cache }
         return $item
     }
-    $item = Select-Update $release $current
     if (!$item) { return }
     try {
         Save-Update $item $cache
     } catch {
-        # Keep GitHub's exact version, architecture and SHA-256. The mirror
-        # can provide bytes but cannot choose a different update.
+        if ($source -ceq 'github') { throw }
+        # Keep the exact version, architecture and digest authenticated by GitHub.
         $tag = 'v' + $item.Version
         if ((Read-MirrorRelease).tag_name -cne $tag) { throw 'Mirror has not synchronized' }
         $item.Url = "$mirror/releases/download/$tag/" + $item.Name
@@ -338,7 +351,8 @@ function Invoke-ZPlayerUpdate {
     $script:privateRepo = $false
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     if ($env:ZP_MODE -eq 'fetch') {
-        $item = Get-VerifiedUpdate $env:ZP_CURRENT $cache
+        $source = if ($env:ZP_SOURCE) { $env:ZP_SOURCE } else { 'auto' }
+        $item = Get-VerifiedUpdate $env:ZP_CURRENT $cache $source
         if ($item) {
             [Console]::WriteLine($item.Version + ' ' + $item.Hash)
         }

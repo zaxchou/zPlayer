@@ -205,6 +205,31 @@ impl Behavior {
         true
     }
 }
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum UpdateSource {
+    #[default]
+    Auto,
+    GitHub,
+    Gitee,
+}
+
+impl UpdateSource {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::GitHub => "github",
+            Self::Gitee => "gitee",
+        }
+    }
+    pub fn parse(value: &str) -> Self {
+        match value {
+            "github" => Self::GitHub,
+            "gitee" => Self::Gitee,
+            _ => Self::Auto,
+        }
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub struct Settings {
     pub lang: Language,
@@ -217,6 +242,7 @@ pub struct Settings {
     pub resume: bool,
     pub repeat: bool,
     pub clear_playlist: bool,
+    pub update_source: UpdateSource,
     pub auto_update: bool,
     pub auto_restart: bool,
     pub gpu_queue: u8,
@@ -249,6 +275,7 @@ impl Default for Settings {
             resume: true,
             repeat: false,
             clear_playlist: true,
+            update_source: UpdateSource::Auto,
             auto_update: !cfg!(feature = "dev-preview"),
             auto_restart: false,
             gpu_queue: 0,
@@ -312,6 +339,7 @@ impl Settings {
                 ("gpu_queue", "1") => s.gpu_queue = 1,
                 ("gpu_queue", "2") => s.gpu_queue = 2,
                 ("zero_copy", "true") => s.zero_copy = true,
+                ("update_source", value) => s.update_source = UpdateSource::parse(value),
                 ("auto_update", "false") => s.auto_update = false,
                 ("auto_update", "true") => s.auto_update = true,
                 ("auto_restart", "true") => s.auto_restart = true,
@@ -373,7 +401,7 @@ impl Settings {
             "comfortable"
         };
         let mut data = format!(
-            "language={}\nfont_size={font}\ndensity={density}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nclear_playlist={}\nremember_volume={}\nvolume={}\njump={}\nauto_update={}\nauto_restart={}\nzero_copy={}\ngpu_queue={}\n",
+            "language={}\nfont_size={font}\ndensity={density}\ntheme={}\nkeyboard_toolbar={}\nresume={}\nrepeat={}\nclear_playlist={}\nremember_volume={}\nvolume={}\njump={}\nupdate_source={}\nauto_update={}\nauto_restart={}\nzero_copy={}\ngpu_queue={}\n",
             if self.follow_system {
                 "system"
             } else {
@@ -387,6 +415,7 @@ impl Settings {
             self.remember_volume,
             self.volume,
             self.jump,
+            self.update_source.code(),
             self.auto_update,
             self.auto_restart,
             self.zero_copy,
@@ -756,6 +785,7 @@ mod tests {
             default_speed: Some(1.5),
             repeat: true,
             clear_playlist: false,
+            update_source: UpdateSource::Gitee,
             auto_update: false,
             auto_restart: true,
             gpu_queue: 2,
@@ -769,6 +799,19 @@ mod tests {
             Settings::parse("")
         );
     }
+    #[test]
+    fn update_source_migrates_and_is_allowlisted() {
+        for old in ["", "auto_update=false", "update_source=https://example.org"] {
+            assert_eq!(Settings::parse(old).update_source, UpdateSource::Auto);
+        }
+        for v in ["auto", "github", "gitee"] {
+            let s = Settings::parse(&format!("update_source={v}\nauto_update=false"));
+            assert_eq!(s.update_source.code(), v);
+            assert!(!s.auto_update);
+            assert_eq!(Settings::parse(&s.encode()), s);
+        }
+    }
+
     #[test]
     fn default_speed_is_optional_and_limited_to_menu_choices() {
         for rate in SPEEDS {

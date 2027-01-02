@@ -97,6 +97,12 @@ impl Ui {
             Key("about") => ("关于与更新", "F12"),
             Key("others" | "clear-playlist") => ("只更改列表，原文件会保留", ""),
             #[cfg(windows)]
+            Key("source-auto") => ("GitHub 不可用时尝试 Gitee", ""),
+            #[cfg(windows)]
+            Key("source-github") => ("只使用 GitHub", ""),
+            #[cfg(windows)]
+            Key("source-gitee") => ("只使用 Gitee 国内镜像", ""),
+            #[cfg(windows)]
             Key("auto-restart") => ("更新就绪后，在首页倒计时 10 秒再重启 zPlayer", ""),
             Key("playlist") => ("播放列表", "L"),
             Key("open") => ("打开文件", "Ctrl + O"),

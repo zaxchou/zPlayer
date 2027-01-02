@@ -6,6 +6,11 @@ on:
   pull_request:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      live_mirror:
+        description: Test a pinned public Gitee archive with temporary signed metadata
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -211,6 +216,15 @@ jobs:
           ./tests/setup.ps1
           ./tests/update.ps1
           ./tests/mirror.ps1
+      - name: Install and restart the candidate with the isolated Gitee fixture
+        if: matrix.arch == 'x64'
+        shell: powershell
+        run: ./tests/mirror-install.ps1
+      - name: Test public Gitee download with GitHub API blocked
+        if: matrix.arch == 'x64' && inputs.live_mirror
+        shell: powershell
+        timeout-minutes: 8
+        run: ./tests/mirror-install.ps1 -Live
       - name: Verify packaged Windows window sizes from 640x360 to 4K
         if: matrix.arch == 'x64'
         run: ./tests/display.ps1 -PlayerPath portable/zPlayer/zPlayer.exe

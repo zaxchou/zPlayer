@@ -3,7 +3,7 @@
 use super::*;
 
 #[cfg(feature = "dev-preview")]
-pub(super) const VERSION: &str = "Dev40 RC3";
+pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"), " Dev");
 #[cfg(not(feature = "dev-preview"))]
 pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
@@ -32,6 +32,12 @@ impl Page {
         match self {
             Self::About => &[
                 "notes",
+                #[cfg(windows)]
+                "source-auto",
+                #[cfg(windows)]
+                "source-github",
+                #[cfg(windows)]
+                "source-gitee",
                 #[cfg(windows)]
                 "auto-update",
                 #[cfg(windows)]
@@ -206,7 +212,8 @@ impl Ui {
         let left = x + 24;
         let right = x + width - 24;
         let bottom = y + height;
-        let narrow = height < 420;
+        let narrow = height < 450;
+        let short = cfg!(windows) && height < 392;
         let panel = Rect(x, y, width, height);
         if self.idle {
             self.home_surface(panel, 16);
@@ -248,26 +255,34 @@ impl Ui {
                 left,
                 y + if header { 56 } else { 20 },
                 width - 48,
-                if narrow { 76 } else { 102 },
+                if short {
+                    50
+                } else if narrow {
+                    76
+                } else {
+                    102
+                },
             );
             self.panel(card, 12, Canvas, 0);
             let cy = card.1 + card.3 / 2;
-            self.brand(left + 48, cy, 2);
+            self.brand(left + 48, cy, if short { 1 } else { 2 });
             self.left(
                 left + 94,
-                cy - 14,
+                if short { cy } else { cy - 14 },
                 27,
                 Text,
                 &format!(r"{{\b1}}zPlayer{{\b0}}   {VERSION}"),
             );
-            self.fit_left(
-                left + 94,
-                cy + 15,
-                18,
-                Muted,
-                "Rust  ·  libmpv  ·  AGPL-3.0",
-                width - 310,
-            );
+            if !short {
+                self.fit_left(
+                    left + 94,
+                    cy + 15,
+                    18,
+                    Muted,
+                    "Rust  ·  libmpv  ·  AGPL-3.0",
+                    width - 310,
+                );
+            }
             let log = Rect(right - 164, cy - 20, 150, 40);
             self.targets.push((log, Action::Key("notes")));
             self.panel(
@@ -282,6 +297,9 @@ impl Ui {
             #[cfg(windows)]
             let start = {
                 let pitch = if narrow { 42 } else { 58 };
+                let row = Rect(left + 4, start + (pitch - 38) / 2, width - 56, 38);
+                self.update_sources(row);
+                let start = start + pitch;
                 self.update_settings(Rect(left + 4, start + (pitch - 38) / 2, width - 56, 38));
                 start + pitch + 6
             };

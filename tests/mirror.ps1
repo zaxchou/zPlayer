@@ -45,7 +45,7 @@ try {
     $gitee.prerelease = $true
     Blocked { Get-MirrorItem $gitee '1.5.1' }
     $gitee.prerelease = $false
-    function Get-StableRelease { if ($offline) { throw 'API unavailable' }; return $github }
+    function Get-StableRelease { $script:primaryChecks++; if ($offline) { throw 'API unavailable' }; return $github }
     function Read-MirrorRelease { $script:checks++; return $gitee }
     function Receive-Update($item, $destination) {
         $script:attempts += $item.Url
@@ -72,6 +72,22 @@ try {
              $checks -ne [int]($fault -ne 'none') -or
              (Get-ArchiveDigest (Join-Path $cache "$x64.zip")) -cne $x64) { throw "Failed $fault" }
     }
+    $script:checks = 0
+    $script:primaryChecks = 0
+    $script:attempts = @()
+    $offline = $false
+    $fault = 'none'
+    $entry = Get-VerifiedUpdate '1.5.1' (Join-Path $work 'pin-mirror') 'gitee'
+    if ($primaryChecks -or $checks -ne 1 -or $attempts.Count -ne 1 -or $entry.Url -cne $backup) {
+        throw 'Gitee selection contacted the wrong host'
+    }
+    $fault = 'timeout'
+    $script:checks = 0
+    Blocked { Get-VerifiedUpdate '1.5.1' (Join-Path $work 'pin-primary') 'github' }
+    $offline = $true
+    Blocked { Get-VerifiedUpdate '1.5.1' $cache 'github' }
+    Blocked { Get-VerifiedUpdate '1.5.1' $cache 'example.org' }
+    if ($checks -or $primaryChecks -ne 2) { throw 'GitHub selection leaked to mirror' }
     $mirrorModulus = ''
     Blocked { Get-VerifiedUpdate '1.5.1' $cache }
     $offline = $false

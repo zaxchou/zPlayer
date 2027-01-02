@@ -672,6 +672,15 @@ impl Ui {
                     }
                 }
                 #[cfg(windows)]
+                "source-auto" | "source-github" | "source-gitee" => {
+                    let source = settings::UpdateSource::parse(&key[7..]);
+                    if self.prefs.update_source != source {
+                        self.prefs.update_source = source;
+                        self.updater.select_source(source, self.prefs.auto_update);
+                        self.save(m);
+                    }
+                }
+                #[cfg(windows)]
                 "auto-update" => {
                     self.prefs.auto_update = !self.prefs.auto_update;
                     self.updater.arm(self.prefs.auto_update);
@@ -1733,7 +1742,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
             ui.sync_osd_text(&m);
         }
         #[cfg(windows)]
-        ui.updater.arm(ui.prefs.auto_update);
+        ui.updater
+            .select_source(ui.prefs.update_source, ui.prefs.auto_update);
         if ui.idle && !ui.prefs.clear_playlist && ui.list.restore_session(&m)? {
             ui.list.show(&m, true);
         }

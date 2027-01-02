@@ -122,6 +122,7 @@ const RESTART_DELAY: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
 pub struct Updater {
+    source: settings::UpdateSource,
     fetch: Option<Child>,
     ready: Option<(String, String)>,
     next: Option<Instant>,
@@ -135,6 +136,45 @@ pub struct Updater {
     manual: bool,
 }
 impl Updater {
+    pub fn select_source(&mut self, source: settings::UpdateSource, enabled: bool) {
+        if self.source != source {
+            // A stale receipt or idle countdown must never survive a source change.
+            let manual = self.manual && self.fetch.is_some();
+            if let Some(mut child) = self.fetch.take() {
+                let _ = child.kill();
+                let _ = child.wait();
+                if let Some(root) = std::env::var_os("LOCALAPPDATA") {
+                    let profile = if cfg!(feature = "dev-preview") {
+                        "zPlayer-Dev"
+                    } else {
+                        "zPlayer"
+                    };
+                    let _ = std::fs::remove_file(
+                        std::path::PathBuf::from(root)
+                            .join(profile)
+                            .join("updates")
+                            .join(format!("download-{}.part", child.id())),
+                    );
+                }
+            }
+            *self = Self {
+                source,
+                ..Self::default()
+            };
+            if manual {
+                self.check();
+            }
+        }
+        self.arm(enabled);
+    }
+
+    fn stamp(&self) -> &'static str {
+        match self.source {
+            settings::UpdateSource::Auto => "last-update",
+            settings::UpdateSource::GitHub => "last-update-github",
+            settings::UpdateSource::Gitee => "last-update-gitee",
+        }
+    }
     pub fn arm(&mut self, enabled: bool) {
         self.next = enabled.then(|| Instant::now() + Duration::from_secs(60));
     }
@@ -176,9 +216,12 @@ impl Updater {
         }
         self.manual = manual;
         self.phase = Phase::Checking;
-        match helper("fetch")
-            .and_then(|mut c| c.env("ZP_PROGRESS", "1").stdout(Stdio::piped()).spawn())
-        {
+        match helper("fetch").and_then(|mut c| {
+            c.env("ZP_SOURCE", self.source.code())
+                .env("ZP_PROGRESS", "1")
+                .stdout(Stdio::piped())
+                .spawn()
+        }) {
             Ok(child) => {
                 self.fetch = Some(child);
                 self.started = Some(Instant::now());
@@ -305,9 +348,9 @@ impl Updater {
             if let Ok(root) = settings::directory() {
                 let _ = std::fs::create_dir_all(&root);
                 if self.ready() {
-                    let _ = std::fs::remove_file(root.join("last-update"));
+                    let _ = std::fs::remove_file(root.join(self.stamp()));
                 } else {
-                    let _ = std::fs::write(root.join("last-update"), delay.as_secs().to_string());
+                    let _ = std::fs::write(root.join(self.stamp()), delay.as_secs().to_string());
                 }
             }
             return Some(match self.phase {
@@ -321,7 +364,7 @@ impl Updater {
             return None;
         }
         if let Ok(root) = settings::directory() {
-            let stamp = root.join("last-update");
+            let stamp = root.join(self.stamp());
             if let Ok(modified) = stamp.metadata().and_then(|m| m.modified()) {
                 let delay = if std::fs::read_to_string(stamp).is_ok_and(|v| v == "86400") {
                     DAY
@@ -389,6 +432,22 @@ mod tests {
         assert!(!u.countdown(now + RESTART_DELAY * 3, true));
         assert_eq!(u.deadline(), None);
         assert!(u.ready());
+    }
+
+    #[test]
+    fn switching_source_invalidates_receipt_and_restart() {
+        let mut u = Updater::default();
+        let now = Instant::now();
+        u.finish(Some(format!("99.0.0 {}", "f".repeat(64)).as_bytes()));
+        assert!(u.countdown(now, true));
+        u.select_source(settings::UpdateSource::Gitee, false);
+        assert!(!u.ready() && !u.due(now + RESTART_DELAY));
+        assert_eq!(u.phase, Phase::Idle);
+        assert_eq!(u.deadline(), None);
+        assert_eq!(u.stamp(), "last-update-gitee");
+        u.select_source(settings::UpdateSource::GitHub, true);
+        assert_eq!(u.stamp(), "last-update-github");
+        assert!(u.deadline().is_some());
     }
 
     #[test]

@@ -11,8 +11,8 @@
 210 ICON "assets/media/AAC.ico"
 211 ICON "assets/media/M4A.ico"
 1 VERSIONINFO
-FILEVERSION 1,5,2,0
-PRODUCTVERSION 1,5,2,0
+FILEVERSION 1,5,3,0
+PRODUCTVERSION 1,5,3,0
 FILEOS 0x40004
 FILETYPE 1
 BEGIN
@@ -21,9 +21,9 @@ BEGIN
   BLOCK "040904b0"
   BEGIN
    VALUE "FileDescription", "zPlayer"
-   VALUE "FileVersion", "1.5.2"
+   VALUE "FileVersion", "1.5.3"
    VALUE "ProductName", "zPlayer"
-   VALUE "ProductVersion", "1.5.2"
+   VALUE "ProductVersion", "1.5.3"
    VALUE "OriginalFilename", "zPlayer.exe"
   END
  END

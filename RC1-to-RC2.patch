@@ -1,0 +1,400 @@
+diff --git a/src/playback.rs b/src/playback.rs
+index 5b82e0d..4c57da6 100644
+--- a/src/playback.rs
++++ b/src/playback.rs
+@@ -202,7 +202,10 @@ fn file_spares(
+         return None;
+     }
+     if compact_hevc(v, rate) {
+-        return Some(hevc_spares(low_latency, lean));
++        // RTX 3070, bundled libmpv: 2 workers + 2 spares gave the same
++        // 20 surfaces as 1 + 4. Do not subtract from the codec's DPB or
++        // cut below two even with a one-frame presentation queue.
++        return Some("2");
+     }
+     // Don't silently send HEVC rejected above through the legacy 32 fps
+     // path. Lean already has its own explicit global ceiling.
+@@ -222,27 +225,12 @@ fn file_spares(
+ }
+ 
+ #[cfg(any(windows, test))]
+-fn hevc_spares(low_latency: bool, lean: bool) -> &'static str {
+-    // mpv adds these to the decoder's own reference pool. Keep headroom
+-    // for a queued presentation and for the frame after a precise seek.
+-    if lean {
+-        "2"
+-    } else if low_latency {
+-        "3"
+-    } else {
+-        "4"
+-    }
+-}
+-
+-#[cfg(any(windows, test))]
+-fn d3d_threads(rate: f64, single_worker: bool) -> &'static str {
+-    if single_worker {
+-        "1"
+-    } else if rate > 0. && rate <= 32. {
+-        "2"
+-    } else {
+-        "4"
+-    }
++fn d3d_threads(rate: f64) -> &'static str {
++    // A single worker can return the last frame before the next HEVC
++    // keyframe on a backwards seek, even with the automatic surface pool.
++    // Presentation depth must not pick decoder threading. This also covers
++    // missing codec hints and track changes within a file.
++    if rate > 0. && rate <= 32. { "2" } else { "4" }
+ }
+ 
+ fn threads(pixels: f64, fps: f64, speed: f64, h264: bool, lean: bool) -> &'static str {
+@@ -307,10 +295,8 @@ pub fn tune_decoder(
+         let rate = video.as_ref().map_or(0., |v| v.fps * speed);
+         // Keep normal presentation depth. Older DLLs may lack hwdec-threads,
+         // so retain automatic buffering if they reject the new policy.
+-        let compact = !_opts.quality && video.as_ref().is_some_and(|v| compact_hevc(v, rate));
+-        let single = _opts.low_latency || compact;
+         let applied = m
+-            .cmd(&["set", "hwdec-threads", d3d_threads(rate, single)])
++            .cmd(&["set", "file-local-options/hwdec-threads", d3d_threads(rate)])
+             .is_ok();
+         if let Some(extra) = video.as_ref().and_then(|v| {
+             file_spares(
+@@ -346,8 +332,6 @@ pub fn tune_decoder(
+ // Measure exact positioning separately from keyboard repeat and UI timing.
+ // The player is paused, so time-pos is stable at each playback restart.
+ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
+-    use crate::mpv::Event;
+-    use std::time::{Duration, Instant};
+     let duration = m.read_number(c"duration");
+     if !duration.is_finite()
+         || duration <= 0.
+@@ -356,8 +340,40 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
+     {
+         return Err("需要可定位且时长已知的视频".into());
+     }
+-    for fraction in [0.7, 0.2, 0.6] {
+-        let target = duration * fraction;
++    let targets = [0.7, 0.2, 0.6].map(|fraction| duration * fraction);
++    #[cfg(feature = "dev-preview")]
++    if let Ok(list) = std::env::var("ZPLAYER_REPLAY_SEEKS") {
++        // Replay the same absolute requests even if keyboard rounding changes.
++        let replay = replay_targets(&list, duration)?;
++        return measure_targets(m, &replay, true);
++    }
++    measure_targets(m, &targets, false)
++}
++
++#[cfg(feature = "dev-preview")]
++fn replay_targets(list: &str, duration: f64) -> Result<Vec<f64>, String> {
++    let mut targets = Vec::new();
++    for value in list.split(',') {
++        let target = value
++            .parse::<f64>()
++            .ok()
++            .filter(|t| (0. ..duration).contains(t))
++            .ok_or("Invalid seek replay")?;
++        if targets.len() >= 128 {
++            return Err("Invalid seek replay".into());
++        }
++        targets.push(target);
++    }
++    Ok(targets)
++}
++
++fn measure_targets(m: &mut Mpv, targets: &[f64], replay: bool) -> Result<(), String> {
++    use crate::mpv::Event;
++    use std::time::{Duration, Instant};
++    for &target in targets {
++        if replay {
++            std::thread::sleep(Duration::from_millis(75));
++        }
+         let start = Instant::now();
+         m.seek_exact(target)?;
+         loop {
+@@ -400,6 +416,26 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++    #[test]
++    #[cfg(feature = "dev-preview")]
++    fn preview_replay_validates_the_entire_sequence() {
++        assert_eq!(
++            replay_targets("9.483154,6.508219", 24.).unwrap(),
++            [9.483154, 6.508219]
++        );
++        for bad in [
++            "",
++            "1,",
++            "-1",
++            "0,NaN",
++            "inf",
++            "24",
++            &("1,".repeat(128) + "1"),
++        ] {
++            assert!(replay_targets(bad, 24.).is_err());
++        }
++    }
++
+     #[test]
+     fn first_direct_open_skips_speed_query_but_later_files_follow_live_speed() {
+         assert_eq!(decode_speed(true, None, || unreachable!()), 1.);
+@@ -433,13 +469,6 @@ mod tests {
+         }
+     }
+ 
+-    #[test]
+-    fn hevc_spares_track_presentation_depth_and_explicit_memory_mode() {
+-        assert_eq!(hevc_spares(false, false), "4");
+-        assert_eq!(hevc_spares(true, false), "3");
+-        assert_eq!(hevc_spares(true, true), "2");
+-    }
+-
+     #[test]
+     fn compact_decoder_requires_known_low_rate_uhd_hevc() {
+         use crate::mpv::{VideoCodec::*, VideoHint};
+@@ -479,8 +508,8 @@ mod tests {
+             fps: 24.,
+             codec: Hevc,
+         };
+-        for (latency, lean, want) in [(false, false, "4"), (true, false, "3"), (true, true, "2")] {
+-            assert_eq!(file_spares(&v, 24., true, latency, lean, false), Some(want));
++        for (latency, lean) in [(false, false), (true, false), (true, true)] {
++            assert_eq!(file_spares(&v, 24., true, latency, lean, false), Some("2"));
+             assert_eq!(file_spares(&v, 24., false, latency, lean, false), None);
+             assert_eq!(file_spares(&v, 24., true, latency, lean, true), None);
+             assert_eq!(file_spares(&v, 31., true, latency, lean, false), None);
+@@ -510,11 +539,12 @@ mod tests {
+             (0., "4"),
+             (24., "2"),
+             (30., "2"),
++            (32., "2"),
++            (32.01, "4"),
+             (60., "4"),
+             (f64::NAN, "4"),
+         ] {
+-            assert_eq!(d3d_threads(fps, false), native);
+-            assert_eq!(d3d_threads(fps, true), "1");
++            assert_eq!(d3d_threads(fps), native);
+         }
+         assert_eq!(uhd_threads(uhd, 4, false, false), "3");
+         assert_eq!(uhd_threads(uhd * 4., 4, true, false), "3");
+diff --git a/src/seek.rs b/src/seek.rs
+index 007e27b..5686a9b 100644
+--- a/src/seek.rs
++++ b/src/seek.rs
+@@ -80,6 +80,10 @@ pub struct Seeks {
+     // requested timestamp can reuse that verified, still-visible frame.
+     paused_request: bool,
+     settled: Option<(f64, f64)>,
++    // Keep a paused relative seek on its logical timeline. A decoded frame
++    // may be later than the requested point, especially at VFR boundaries.
++    paused_keys: bool,
++    key_frame: Option<f64>,
+     target: f64,
+     // Valid only while a burst has yet to send its first decoder request.
+     unsent_from: Option<f64>,
+@@ -166,11 +170,16 @@ impl Seeks {
+     }
+ 
+     pub fn forget_landing(&mut self) {
++        self.paused_keys = false;
++        self.key_frame = None;
+         self.paused_request = false;
+         self.settled = None;
+     }
+ 
+     pub fn clear_for_input(&mut self, key: &str) {
++        if self.paused_keys && matches!(key, "snapshot" | "snapshot-sub" | "copy-frame") {
++            return;
++        }
+         // A pointer press can arrive before the previous click completes.
+         // Preserve only a direct paused seek, never keyboard burst state.
+         if matches!(key, "press" | "click" | "move")
+@@ -244,7 +253,11 @@ impl Seeks {
+             self.unsent_from = None;
+         }
+         if anchored {
+-            self.target = pos();
++            let visible = pos();
++            if self.key_frame != Some(visible) {
++                self.key_frame = None;
++                self.target = visible;
++            }
+         }
+         let next = (self.target + f64::from(seconds)).clamp(0., duration);
+         // Don't keep restarting the decoder while holding against an edge.
+@@ -408,18 +421,36 @@ impl Seeks {
+     fn cancelled_pair(&mut self, paused: bool, stable: impl FnOnce(f64) -> bool) -> bool {
+         if paused
+             && !self.held
+-            && self
+-                .unsent_from
+-                .is_some_and(|p| (p - self.target).abs() < 0.000_001 && stable(p))
++            && self.unsent_from.is_some_and(|p| {
++                let visible = self.key_frame.unwrap_or(p);
++                (p - self.target).abs() < 0.000_001
++                    && (visible - p).abs() <= 0.05
++                    && stable(visible)
++            })
+         {
++            let (target, frame) = (self.target, self.key_frame);
+             self.clear();
++            if frame.is_some() {
++                self.target = target;
++                self.key_frame = frame;
++                self.paused_keys = true;
++            }
+             return true;
+         }
+         false
+     }
+ 
++    fn begin_step(&mut self, paused: bool) {
++        self.paused_request = false;
++        self.settled = None;
++        self.paused_keys = paused;
++        if !paused {
++            self.key_frame = None;
++        }
++    }
++
+     pub fn step(&mut self, m: &Mpv, seconds: i32) -> Result<(), String> {
+-        self.forget_landing();
++        self.begin_step(m.controls.paused && !m.controls.ended);
+         let duration = m.controls.duration;
+         if !duration.is_finite() || duration <= 0. {
+             self.clear();
+@@ -438,6 +469,8 @@ impl Seeks {
+             return Ok(());
+         }
+         if let Some(mode) = mode {
++            // The previous frame no longer belongs to the new request.
++            self.key_frame = None;
+             self.unsent_from = None;
+             match mode {
+                 Mode::Exact => {
+@@ -497,6 +530,12 @@ impl Seeks {
+             self.frames.landed(position);
+         } else if self.awaiting && self.due.is_none() {
+             let pos = position();
++            if self.paused_keys && pos.is_finite() {
++                // Remember what is visible, not proof of a correct landing.
++                // Even after the pending timeout, a stale frame must not
++                // shift the next request by an entire GOP.
++                self.key_frame = Some(pos);
++            }
+             if paused {
+                 if !(0. ..=0.05).contains(&(pos - self.target)) {
+                     return;
+@@ -515,6 +554,7 @@ impl Seeks {
+             return false;
+         }
+         self.frames.invalidate();
++        self.key_frame = None;
+         self.unsent_from = None;
+         self.held = false;
+         self.last = Some(now);
+@@ -534,6 +574,80 @@ impl Seeks {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn paused_steps_do_not_accumulate_rounded_pts() {
++        let mut s = Seeks::default();
++        let t = Instant::now();
++        let start = 2867. / 12288.;
++        let mut visible = start;
++        for i in 0..100 {
++            let step = if i % 10 < 5 { 3 } else { -3 };
++            s.begin_step(true);
++            s.push(t + Duration::from_secs(i), step, 24., || visible);
++            let count = 5 - ((i + 1) % 10).abs_diff(5);
++            let goal = start + 3. * count as f64;
++            assert!((s.target - goal).abs() < 1e-9);
++            visible = goal + (i % 4) as f64 / 120.;
++            s.restarted(|| visible);
++        }
++        // A real change in position wins over the saved anchor.
++        s.push(t + Duration::from_secs(102), 3, 24., || 2.);
++        assert_eq!(s.target, 5.);
++        s.restarted(|| 5.02);
++        s.begin_step(false);
++        s.push(t + Duration::from_secs(103), 3, 24., || 5.02);
++        assert_eq!(s.target, 8.02);
++    }
++
++    #[test]
++    fn paused_wrong_frame_does_not_become_the_origin_after_a_snapshot() {
++        let mut s = Seeks::default();
++        let t = Instant::now();
++        s.begin_step(true);
++        s.push(t, -3, 24., || 9.508219);
++        s.restarted(|| 9.574870);
++        assert!(s.awaiting);
++        s.clear_for_input("snapshot");
++        s.begin_step(true);
++        s.push(t + Duration::from_secs(35), -3, 24., || 9.574870);
++        assert!((s.target - 3.508219).abs() < 1e-9);
++        s.clear_for_input("frame-next");
++        assert!(s.key_frame.is_none());
++    }
++
++    #[test]
++    fn cancelling_a_paused_software_pair_keeps_the_fractional_anchor() {
++        let mut s = Seeks::default();
++        s.configure(7680. * 4320., || true);
++        let t = Instant::now();
++        s.begin_step(true);
++        s.push(t, 3, 24., || 1.5);
++        assert!(s.finish(t + QUIET));
++        s.restarted(|| 4.52);
++        s.push(t + Duration::from_secs(1), 3, 24., || 4.52);
++        s.push(t + Duration::from_millis(1050), -3, 24., || panic!());
++        assert!(s.cancelled_pair(true, |p| p == 4.52));
++        s.push(t + Duration::from_secs(3), -3, 24., || 4.52);
++        assert_eq!(s.target, 1.5);
++    }
++
++    #[test]
++    fn cancellation_cannot_hide_a_previous_wrong_frame() {
++        let mut s = Seeks::default();
++        s.configure(7680. * 4320., || true);
++        let t = Instant::now();
++        s.begin_step(true);
++        s.push(t, -3, 24., || 9.508219);
++        assert!(s.finish(t + QUIET));
++        s.restarted(|| 9.574870);
++        s.push(t + Duration::from_secs(35), -3, 24., || 9.574870);
++        s.push(t + Duration::from_millis(35050), 3, 24., || panic!());
++        assert!(!s.cancelled_pair(true, |_| panic!()));
++        assert!(s.finish(t + Duration::from_secs(36)));
++        assert!(s.key_frame.is_none());
++        assert!((s.target - 6.508219).abs() < 1e-9);
++    }
++
+     #[test]
+     fn superseded_restart_cannot_settle_a_paused_preview() {
+         let mut s = Seeks::default();
+diff --git a/src/ui/about.rs b/src/ui/about.rs
+index 5fc273e..a1ce78a 100644
+--- a/src/ui/about.rs
++++ b/src/ui/about.rs
+@@ -3,7 +3,7 @@
+ use super::*;
+ 
+ #[cfg(feature = "dev-preview")]
+-pub(super) const VERSION: &str = "Dev40 RC1";
++pub(super) const VERSION: &str = "Dev40 RC2";
+ #[cfg(not(feature = "dev-preview"))]
+ pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+ 
+@@ -397,7 +397,7 @@ mod tests {
+         assert_eq!(
+             VERSION,
+             if cfg!(feature = "dev-preview") {
+-                "Dev40 RC1"
++                "Dev40 RC2"
+             } else {
+                 "v1.5.0"
+             },

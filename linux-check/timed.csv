@@ -1,0 +1,5 @@
+version,round,path,ms,sentMs,steps,eventTimes,exact,firstSubmitMs,previews,afterReleaseMs,goal,expected,actual,status
+RC2,0,soft,300,356.345,1,"[0, 1545]",1,88,0,15252,3,3.0,3.0,match
+RC3,0,soft,300,328.09,5,"[0, 202, 227, 252, 277, 296]",1,296,0,3086,15,15.024739583333334,15.02474,match
+RC3,1,soft,300,362.672,5,"[0, 233, 234, 259, 284, 300]",1,300,0,5378,15,15.024739583333334,15.02474,match
+RC2,1,soft,300,402.265,1,"[0, 815]",1,88,0,13311,3,3.0,3.0,match

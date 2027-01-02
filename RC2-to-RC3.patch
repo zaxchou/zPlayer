@@ -1,0 +1,423 @@
+diff --git a/src/main.rs b/src/main.rs
+index 9ef91c7..312bb2b 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -2407,9 +2407,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
+             // Don't let key-up show the toolbar or bypass queued inputs.
+             Event::ArrowUp => ui.seeks.key(false, Instant::now()),
+             Event::Action(key, _) if key == "close-media" && (entering || !loaded) => (),
+-            Event::Action(key, repeated) => {
++            Event::Action(key, state) => {
+                 if matches!(key.as_ref(), "forward" | "back") {
+-                    ui.seeks.key(repeated, Instant::now());
++                    ui.seeks.key(state == mpv::KeyState::Repeat, Instant::now());
+                 }
+                 // Clicks sample their own exact position. A queued motion must
+                 // never re-open a toolbar hidden by a subsequent keyboard seek.
+@@ -2437,6 +2437,8 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
+                 let was_visible = ui.visible || ui.list.open;
+                 if let Err(e) = ui.input(&m, &key) {
+                     toast(&m, &e)
++                } else if state == mpv::KeyState::Down {
++                    ui.seeks.wait_for_repeat();
+                 }
+                 if was_visible && !ui.visible && !ui.list.open {
+                     // Clear the old overlay before the next seek restart, even when
+diff --git a/src/mpv.rs b/src/mpv.rs
+index a5d05c7..fe64cd9 100644
+--- a/src/mpv.rs
++++ b/src/mpv.rs
+@@ -332,6 +332,13 @@ impl Controls {
+     }
+ }
+ 
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub enum KeyState {
++    Press, // Atomic binding, no matching release.
++    Down,
++    Repeat,
++}
++
+ pub enum Event {
+     Idle,
+     Shutdown,
+@@ -345,7 +352,7 @@ pub enum Event {
+     QueueChange,
+     DecoderChange(bool),
+     Motion,
+-    Action(std::borrow::Cow<'static, str>, bool),
++    Action(std::borrow::Cow<'static, str>, KeyState),
+     ArrowUp,
+     #[cfg(windows)]
+     Open(String),
+@@ -364,7 +371,7 @@ fn binding(name: &CStr, state: &[u8]) -> Event {
+             [b'u' | b'p', ..] => "click",
+             _ => return Event::Other,
+         };
+-        return Event::Action(action.into(), false);
++        return Event::Action(action.into(), KeyState::Press);
+     }
+     let key = if name == c"zplayer-forward" {
+         "forward"
+@@ -375,8 +382,9 @@ fn binding(name: &CStr, state: &[u8]) -> Event {
+     };
+     match state {
+         [_, _, b'c', ..] | [b'u', ..] => Event::ArrowUp,
+-        [b'r', ..] => Event::Action(key.into(), true),
+-        [b'd' | b'p', ..] => Event::Action(key.into(), false),
++        [b'r', ..] => Event::Action(key.into(), KeyState::Repeat),
++        [b'd', ..] => Event::Action(key.into(), KeyState::Down),
++        [b'p', ..] => Event::Action(key.into(), KeyState::Press),
+         _ => Event::Other,
+     }
+ }
+@@ -990,7 +998,10 @@ impl Mpv {
+                         if key == c"move" {
+                             Event::Motion
+                         } else {
+-                            Event::Action(key.to_string_lossy().into_owned().into(), false)
++                            Event::Action(
++                                key.to_string_lossy().into_owned().into(),
++                                KeyState::Press,
++                            )
+                         }
+                     } else {
+                         Event::Other
+@@ -1165,11 +1176,15 @@ mod tests {
+     #[test]
+     fn arrow_binding_preserves_taps_repeat_and_logical_release() {
+         let f = c"zplayer-forward";
+-        assert!(matches!(binding(f, b"d--"), Event::Action(key, false) if key == "forward"));
+-        assert!(matches!(binding(f, b"p--"), Event::Action(key, false) if key == "forward"));
++        assert!(
++            matches!(binding(f, b"d--"), Event::Action(key, KeyState::Down) if key == "forward")
++        );
++        assert!(
++            matches!(binding(f, b"p--"), Event::Action(key, KeyState::Press) if key == "forward")
++        );
+         assert!(matches!(
+             binding(c"zplayer-back", b"r--"),
+-            Event::Action(key, true) if key == "back"
++            Event::Action(key, KeyState::Repeat) if key == "back"
+         ));
+         assert!(matches!(binding(f, b"u--"), Event::ArrowUp));
+         assert!(matches!(binding(f, b"r-c"), Event::ArrowUp));
+diff --git a/src/playback.rs b/src/playback.rs
+index 4c57da6..c437c7a 100644
+--- a/src/playback.rs
++++ b/src/playback.rs
+@@ -202,26 +202,34 @@ fn file_spares(
+         return None;
+     }
+     if compact_hevc(v, rate) {
+-        // RTX 3070, bundled libmpv: 2 workers + 2 spares gave the same
+-        // 20 surfaces as 1 + 4. Do not subtract from the codec's DPB or
+-        // cut below two even with a one-frame presentation queue.
+-        return Some("2");
++        // Keep the verified 2+2 policy except for an explicit lean,
++        // single-slot presentation queue. Never trim codec references.
++        return Some(if lean && low_latency { "1" } else { "2" });
+     }
+-    // Don't silently send HEVC rejected above through the legacy 32 fps
+-    // path. Lean already has its own explicit global ceiling.
+     let pixels = v.width * v.height;
+-    (low_latency
+-        && !lean
+-        && v.codec != crate::mpv::VideoCodec::Hevc
+-        && v.width > 0.
+-        && v.height > 0.
+-        && pixels.is_finite()
+-        && pixels >= 3840. * 2160.
+-        && v.fps > 0.
+-        && v.fps <= 32.
+-        && rate > 0.
+-        && rate <= 32.)
+-        .then_some("5")
++    if !low_latency
++        || v.codec == crate::mpv::VideoCodec::Hevc
++        || !(v.width > 0.
++            && v.height > 0.
++            && pixels.is_finite()
++            && v.fps > 0.
++            && v.fps <= 32.
++            && rate > 0.
++            && rate <= 32.)
++    {
++        return None;
++    }
++    // On the measured AVC path the second worker accounted for two
++    // surfaces. Recover those from spares only, never from concurrency.
++    if v.codec == crate::mpv::VideoCodec::H264 {
++        if pixels >= 3840. * 2160. {
++            return Some("3");
++        }
++        if pixels >= 1920. * 1080. {
++            return Some("4");
++        }
++    }
++    (!lean && pixels >= 3840. * 2160.).then_some("5")
+ }
+ 
+ #[cfg(any(windows, test))]
+@@ -233,6 +241,33 @@ fn d3d_threads(rate: f64) -> &'static str {
+     if rate > 0. && rate <= 32. { "2" } else { "4" }
+ }
+ 
++#[cfg(any(windows, test))]
++fn short_read_ahead(v: &crate::mpv::VideoHint, rate: f64, fixed: impl FnOnce() -> bool) -> bool {
++    // Avoid speculative compressed packets on heavy, long-GOP local seeks.
++    // Keep the 12 MiB ceiling available for bursts and large packets.
++    v.width * v.height >= 7680. * 4320. && compact_hevc(v, rate) && fixed()
++}
++
++#[cfg(windows)]
++fn fixed_drive(path: &str) -> bool {
++    use std::path::{Component, Prefix};
++    use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
++    let path = std::path::Path::new(path);
++    if !path.is_absolute() {
++        return false;
++    }
++    let Some(Component::Prefix(p)) = path.components().next() else {
++        return false;
++    };
++    let Prefix::Disk(drive) = p.kind() else {
++        return false;
++    };
++    let root = [u16::from(drive), 58, 92, 0];
++    // SAFETY: NUL-terminated drive root, live throughout the call.
++    // DRIVE_FIXED = 3. Exclude removable, remote and unknown volumes.
++    unsafe { GetDriveTypeW(root.as_ptr()) == 3 }
++}
++
+ fn threads(pixels: f64, fps: f64, speed: f64, h264: bool, lean: bool) -> &'static str {
+     if pixels <= 0. || fps <= 0. || fps * speed > 60. {
+         "0"
+@@ -310,6 +345,12 @@ pub fn tune_decoder(
+         }) {
+             // Restore auto on unload, even if an incoming track lacks metadata.
+             let _ = m.cmd(&["set", "file-local-options/hwdec-extra-frames", extra]);
++            if video
++                .as_ref()
++                .is_some_and(|v| short_read_ahead(v, rate, || fixed_drive(&m.get(c"path"))))
++            {
++                let _ = m.cmd(&["set", "file-local-options/demuxer-readahead-secs", "0.125"]);
++            }
+         }
+     }
+     #[cfg(windows)]
+@@ -509,7 +550,10 @@ mod tests {
+             codec: Hevc,
+         };
+         for (latency, lean) in [(false, false), (true, false), (true, true)] {
+-            assert_eq!(file_spares(&v, 24., true, latency, lean, false), Some("2"));
++            assert_eq!(
++                file_spares(&v, 24., true, latency, lean, false),
++                Some(if lean { "1" } else { "2" })
++            );
+             assert_eq!(file_spares(&v, 24., false, latency, lean, false), None);
+             assert_eq!(file_spares(&v, 24., true, latency, lean, true), None);
+             assert_eq!(file_spares(&v, 31., true, latency, lean, false), None);
+@@ -532,6 +576,42 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn lean_pool_never_changes_worker_count_or_fast_source_limits() {
++        use crate::mpv::{VideoCodec::*, VideoHint};
++        let mut v = VideoHint {
++            codec: Hevc,
++            width: 7680.,
++            height: 4320.,
++            fps: 24.,
++        };
++        for rate in [24., 30.] {
++            assert_eq!(d3d_threads(rate), "2");
++            assert_eq!(file_spares(&v, rate, true, true, true, false), Some("1"));
++            assert_eq!(file_spares(&v, rate, true, true, false, false), Some("2"));
++            assert_eq!(file_spares(&v, rate, true, false, true, false), Some("2"));
++            assert!(short_read_ahead(&v, rate, || true));
++            assert!(!short_read_ahead(&v, rate, || false));
++        }
++        assert!(!short_read_ahead(&v, 36., || panic!()));
++        v.fps = 60.;
++        assert_eq!(file_spares(&v, 30., true, true, true, false), None);
++        assert!(!short_read_ahead(&v, 30., || panic!()));
++        v.fps = 24.;
++        v.width = 3840.;
++        v.height = 2160.;
++        assert!(!short_read_ahead(&v, 24., || panic!()));
++        v.codec = H264;
++        assert_eq!(file_spares(&v, 24., true, true, false, false), Some("3"));
++        assert_eq!(file_spares(&v, 24., true, false, false, false), None);
++        v.width = 1920.;
++        v.height = 1080.;
++        assert_eq!(file_spares(&v, 24., true, true, true, false), Some("4"));
++        assert_eq!(file_spares(&v, 24., false, true, true, false), None);
++        v.fps = 60.;
++        assert_eq!(file_spares(&v, 30., true, true, true, false), None);
++    }
++
+     #[test]
+     fn native_and_software_pools_have_independent_limits() {
+         let uhd = 3840. * 2160.;
+diff --git a/src/seek.rs b/src/seek.rs
+index 5686a9b..fd54011 100644
+--- a/src/seek.rs
++++ b/src/seek.rs
+@@ -89,6 +89,8 @@ pub struct Seeks {
+     unsent_from: Option<f64>,
+     awaiting: bool,
+     held: bool,
++    tap_due: Option<Instant>,
++    backwards: bool,
+     large: bool,
+     software_uhd: bool,
+     defer_first: bool,
+@@ -216,7 +218,27 @@ impl Seeks {
+         };
+     }
+ 
++    // A real down event has an up or repeat coming. Starting an 8K software
++    // GOP at 88 ms can block mpv through its entire first repeat interval.
++    // Leave atomic bindings alone and bound the wait for a lost release.
++    pub fn wait_for_repeat(&mut self) {
++        if self.defer_first
++            && self.unsent_from.is_some()
++            && let (Some(due), Some(at)) = (self.due, self.last)
++        {
++            self.tap_due = Some(due);
++            self.due = Some(at + RELEASE_TIMEOUT);
++        }
++    }
++
+     pub fn key(&mut self, repeated: bool, now: Instant) {
++        if let Some(due) = self.tap_due.take()
++            && !repeated
++        {
++            // Restore the original tap deadline. A release after the
++            // coalescing window is already due, without a second delay.
++            self.due = Some(due);
++        }
+         if self.held && !repeated && self.due.is_some() {
+             self.due = Some(now);
+         }
+@@ -268,6 +290,8 @@ impl Seeks {
+             }
+             return None;
+         }
++        let reversed = self.backwards != (seconds < 0);
++        self.backwards = seconds < 0;
+         let cadence = self
+             .last_step
+             .replace(now)
+@@ -328,7 +352,17 @@ impl Seeks {
+             let interval = if slow_taps { QUIET } else { UHD_PREVIEW };
+             let sustained =
+                 !self.defer_first || self.held || self.last.is_some_and(|at| now >= at + interval);
++            // A quick reversal needs its definitive frame, not a speculative
++            // keyframe in between. During an unsubmitted 8K software hold,
++            // give a short repeat burst time to finish before decoding.
++            let reversing = reversed && !self.held && !self.software_uhd;
++            let short_hold = self.held
++                && self.defer_first
++                && self.unsent_from.is_some()
++                && self.last.is_some_and(|at| now < at + cooldown);
+             ready
++                && !reversing
++                && !short_hold
+                 && sustained
+                 && ((first_repeat && self.awaiting)
+                     || self.last.is_some_and(|at| now >= at + UHD_PREVIEW))
+@@ -554,6 +588,7 @@ impl Seeks {
+             return false;
+         }
+         self.frames.invalidate();
++        self.tap_due = None;
+         self.key_frame = None;
+         self.unsent_from = None;
+         self.held = false;
+@@ -1050,6 +1085,61 @@ mod tests {
+         assert_eq!(s.due, None);
+     }
+ 
++    #[test]
++    fn software_eight_k_waits_for_repeat_and_flushes_only_the_final_goal() {
++        let t = Instant::now();
++        let at = |ms| t + Duration::from_millis(ms);
++        let mut s = Seeks::default();
++        s.configure(7680. * 4320., || true);
++        assert_eq!(s.push(t, 3, 60., || 1.25), None);
++        s.wait_for_repeat();
++        assert_eq!(s.due, Some(at(400)));
++        for ms in [200, 233, 266, 299] {
++            s.key(true, at(ms));
++            assert_eq!(s.push(at(ms), 3, 60., || panic!()), None);
++        }
++        s.key(false, at(300));
++        assert_eq!(s.due, Some(at(300)));
++        assert!(s.finish(at(300)));
++        assert_eq!(s.target, 16.25);
++        assert!(!s.finish(at(400)));
++    }
++
++    #[test]
++    fn software_taps_keep_the_original_window_and_lost_release_is_bounded() {
++        let t = Instant::now();
++        for release in [Some(20), Some(150), None] {
++            let mut s = Seeks::default();
++            s.configure(7680. * 4320., || true);
++            s.push(t, 3, 60., || 1.);
++            s.wait_for_repeat();
++            if let Some(ms) = release {
++                s.key(false, t + Duration::from_millis(ms));
++                assert_eq!(s.due, Some(t + Duration::from_millis(88)));
++            } else {
++                assert_eq!(s.due, Some(t + RELEASE_TIMEOUT));
++            }
++            assert!(s.finish(t + RELEASE_TIMEOUT));
++            s.key(false, t + RELEASE_TIMEOUT);
++            assert!(s.due.is_none());
++        }
++    }
++
++    #[test]
++    fn opposite_native_taps_skip_only_the_intermediate_preview() {
++        let t = Instant::now();
++        let mut s = Seeks::default();
++        s.configure(7680. * 4320., || false);
++        assert_eq!(s.push(t, 3, 60., || 1.25), Some(Mode::Exact));
++        s.wait_for_repeat();
++        assert!(s.due.is_none());
++        let at = t + Duration::from_millis(75);
++        assert_eq!(s.push(at, -3, 60., || panic!()), None);
++        assert_eq!(s.due, Some(at + QUIET));
++        assert!(s.finish(at + QUIET));
++        assert_eq!(s.target, 1.25);
++    }
++
+     #[test]
+     fn eight_k_coalesces_bunched_keys_and_resets_between_bursts() {
+         let t = Instant::now();
+diff --git a/src/ui/about.rs b/src/ui/about.rs
+index a1ce78a..d9c06d4 100644
+--- a/src/ui/about.rs
++++ b/src/ui/about.rs
+@@ -3,7 +3,7 @@
+ use super::*;
+ 
+ #[cfg(feature = "dev-preview")]
+-pub(super) const VERSION: &str = "Dev40 RC2";
++pub(super) const VERSION: &str = "Dev40 RC3";
+ #[cfg(not(feature = "dev-preview"))]
+ pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+ 
+@@ -397,7 +397,7 @@ mod tests {
+         assert_eq!(
+             VERSION,
+             if cfg!(feature = "dev-preview") {
+-                "Dev40 RC2"
++                "Dev40 RC3"
+             } else {
+                 "v1.5.0"
+             },

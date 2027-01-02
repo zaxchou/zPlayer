@@ -1,0 +1,8 @@
+/Results-*
+/TestConfig/
+/target/
+/scratch/
+*.log
+*.dmp
+
+__pycache__/

@@ -64,7 +64,7 @@ sudo apt install ./zplayer_1.5.1_amd64.deb
 
 On first launch, zPlayer follows your system language. Hover over a button for a hint or press **F1** for shortcuts. Press [**F12**](brand/about.png) to open About & updates in the player, read release notes, visit GitHub or report a problem.
 
-Press **F4** to choose from 13 interface languages, text sizes from 12 to 26 px and two layouts. Windows downloads and verifies updates in the background. Press **F5** to check manually. Click **Restart to update** on the home screen, or enable **Restart app when idle** in F4. Press Esc during the 10-second countdown to postpone. Playing or paused media prevents an automatic restart.
+Press **F4** to choose from 13 interface languages, text sizes from 12 to 26 px and two layouts. Windows downloads and verifies updates in the background. Press **F5** to check manually. Click **Restart to update** on the home screen, or enable **Restart app when idle** in **About (F12)**. Press Esc during the 10-second countdown to postpone. Playing or paused media prevents an automatic restart.
 
 **Windows / Linux** · ARM64 packages are cross-compiled. Playback on physical ARM64 hardware remains untested.
 

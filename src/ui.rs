@@ -1069,12 +1069,6 @@ impl Ui {
             #[cfg(windows)]
             "gpu-settings",
             "clear-playlist",
-            #[cfg(windows)]
-            "auto-update",
-            #[cfg(windows)]
-            "auto-restart",
-            #[cfg(windows)]
-            "update",
             "edit-skin",
             "more-settings",
         ]
@@ -1240,7 +1234,7 @@ impl Ui {
             return;
         }
         let available = self.page_available(24);
-        let rows = if cfg!(windows) { 9 } else { 8 };
+        let rows = 8;
         let compact = self.prefs.compact;
         let large = self.prefs.font_size.px() >= 23;
         // Pair the four appearance controls. Reserve both caption bands
@@ -1258,10 +1252,7 @@ impl Ui {
         // Cap row spacing on tall screens. The surface ends after its last
         // control even when the idle window is maximized.
         let max_pitch = if compact {
-            // Windows includes an extra update row. Keep the compact sheet
-            // below 450 logical pixels without shrinking any click targets.
-            let preferred = if large { 50 } else { 46 };
-            preferred.min((448 - 68 - extra) / lines)
+            if large { 50 } else { 46 }
         } else {
             56
         };
@@ -1428,7 +1419,7 @@ impl Ui {
         let split = (row_y(4) + row_y(5)) / 2;
         self.panel(Rect(left, split, right - left, 1), 0, Edge, 0);
         self.panel(
-            Rect(x, split + 14, 1, (row_y(7) + row_y(8)) / 2 - split - 28),
+            Rect(x, split + 14, 1, top + height - 12 - split - 28),
             0,
             Edge,
             0,
@@ -1463,17 +1454,6 @@ impl Ui {
                 continue;
             }
             self.switch(right, row, on);
-        }
-        #[cfg(windows)]
-        {
-            let row = row_y(8);
-            self.panel(
-                Rect(left, (row_y(7) + row_y(8)) / 2, right - left, 1),
-                0,
-                Edge,
-                0,
-            );
-            self.update_settings(Rect(left, row - cell_h / 2, right - left, cell_h));
         }
         if !self.scroll.drawing {
             self.picker_dropdown(control(if self.font_picker() { 2 } else { 0 }));
@@ -2307,13 +2287,9 @@ mod tests {
                             assert!(panel.3 < 450)
                         }
                         if size.1 >= 1080 {
-                            assert!(panel.3 <= 68 + 9 * 66)
+                            assert!(panel.3 <= 68 + 8 * 66)
                         }
-                        let last = rect(if cfg!(windows) {
-                            "update"
-                        } else {
-                            "clear-playlist"
-                        });
+                        let last = rect("clear-playlist");
                         assert!(panel.1 + panel.3 - last.1 - last.3 <= panel.3 / 10);
                     }
                     let language = rect("language");
@@ -2540,7 +2516,12 @@ mod tests {
                         font.adjust(19),
                     );
                     #[cfg(windows)]
-                    same_size(&ui.ass, &["Auto-download", "Restart"], font.adjust(20));
+                    {
+                        ui.ass.clear();
+                        ui.open_about();
+                        ui.draw_page();
+                        same_size(&ui.ass, &["Auto-download", "Restart"], font.adjust(20));
+                    }
                 }
             }
         }

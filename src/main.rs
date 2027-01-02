@@ -690,7 +690,10 @@ impl Ui {
                         }
                     } else {
                         self.updater.check();
-                        if !self.settings && !self.about_open() && !self.idle {
+                        // F5 in Settings needs a visible progress indicator.
+                        if self.settings {
+                            self.open_about();
+                        } else if !self.about_open() && !self.idle {
                             let note = match self.updater.phase {
                                 update::Phase::Failed => "更新失败",
                                 update::Phase::Download(_) => "下载中",
@@ -1358,7 +1361,7 @@ impl Ui {
             && matches!(key, "enter" | "space")
             && let Some(action) = self.setting_focus
         {
-            if action == "gpu-settings" || action == "update" {
+            if action == "gpu-settings" {
                 self.setting_focus = None;
             }
             return self.action(m, Action::Key(action));

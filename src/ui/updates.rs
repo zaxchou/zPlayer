@@ -1,4 +1,4 @@
-//! Windows update controls. The home chip and settings share a single state.
+//! Windows update controls. The home chip and About page share a single state.
 use super::*;
 use crate::update::Phase;
 
@@ -166,7 +166,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn update_row_and_countdown_use_separate_targets() {
+    fn settings_have_no_update_controls_or_keyboard_stops() {
+        for idle in [true, false] {
+            for compact in [true, false] {
+                let mut ui = Ui {
+                    idle,
+                    settings: true,
+                    size: (870, 520),
+                    ..Default::default()
+                };
+                ui.prefs.compact = compact;
+                ui.updater.phase = Phase::Download(72);
+                ui.draw_page();
+                assert!(!ui.ass.contains("72%"));
+                for key in ["auto-update", "auto-restart", "update"] {
+                    assert!(!ui.setting_order().contains(&key));
+                    assert!(!ui.targets.iter().any(|(_, a)| *a == Action::Key(key)));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn about_update_row_and_countdown_use_separate_targets() {
         for (w, h) in [(660, 464), (870, 520), (1100, 680), (1920, 1080)] {
             for lang in Language::ALL {
                 let mut ui = Ui {
@@ -177,9 +199,9 @@ mod tests {
                 ui.prefs.lang = lang;
                 ui.prefs.font_size = crate::settings::FontSize::Large;
                 ui.prefs.compact = true;
-                ui.settings = true;
+                ui.open_about();
                 ui.updater.phase = Phase::Download(72);
-                ui.preferences();
+                ui.draw_page();
                 assert!(ui.ass.contains("72%"));
                 for key in ["auto-update", "auto-restart", "update"] {
                     let action = Action::Key(key);
@@ -193,8 +215,7 @@ mod tests {
                 ui.update_ready();
                 assert_eq!(ui.setting_focus, None);
                 assert_eq!(ui.hit(), Some(Action::Key("close"))); // inert sheet background
-                ui.settings = false;
-                ui.targets.clear();
+                ui.close_about();
                 ui.updater.phase = Phase::Ready;
                 ui.updater.seconds = Some(9);
                 ui.update_chip(Rect(200, 20, 244, 40));

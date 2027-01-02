@@ -1,0 +1,6 @@
+dev test result: ok. 254 passed; 0 failed; 31 ignored; 0 measured; 0 filtered out; finished in 0.28s
+normal test result: ok. 254 passed; 0 failed; 31 ignored; 0 measured; 0 filtered out; finished in 0.28s
+libmpv test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 283 filtered out; finished in 0.05s
+cargo fmt --check   OK
+cargo clippy --offline --locked --all-targets --features dev-preview -- -D warnings   OK
+cargo build --offline --locked --release --features dev-preview   OK

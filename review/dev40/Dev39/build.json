@@ -1,0 +1,18 @@
+{
+  "baseline": "9702bd242cde0d0ec768f13c458529d2b466101b",
+  "commit": "439aba7426ff12ddd0c8173d23c66c85d9267313",
+  "sha256": {
+    "zPlayer-Dev39-Windows-x64.zip": "63b5cdfff088fa6a689204c1a500b925fb268381934954fa67ad51d45f640064",
+    "zPlayer/libmpv-2.dll": "899856586476c8ae8b6d5f781196458cca251f1427717742ee232a1299a948a5",
+    "zPlayer/licenses.zip": "b70504dbc384005eaea200e7c3ba906e8a7f62b2f345bb4ba7549b6ebe7128ca",
+    "zPlayer/README.md": "ba9ab8870104b62abffe74103bff87ba9bb0d26a304a2ac8aaa04b1072fa5c5f",
+    "zPlayer/source.zip": "4bafd54bb14d2d5a0f2d02ae09c09ba3ae5f6d22fcaf00807eb899d5102537ce",
+    "zPlayer/zPlayer.exe": "d17284edaf2b1ce4360faa866a900c0f6617f0af3de0732b9ffc80ab6d42d10d",
+    "baseline/control.exe": "fce5e995754948ac1c3086b88dc2d22f2e4ad2836f1d04a7cd3b498bbefe9cd1",
+    "baseline/zPlayer.exe": "fce5e995754948ac1c3086b88dc2d22f2e4ad2836f1d04a7cd3b498bbefe9cd1",
+    "baseline/source.zip": "3813e4b072bafb3f68b61bbaba305c2407e054266c2acfd861523124360367e4",
+    "baseline/avc-1920x1080.mp4": "0c19ff103506d76027a22105bd5681b33b3d08456323b6fa4355029b3e3eba8a",
+    "baseline/hevc-3840x2160.mp4": "e45a1a5a2c29581303422caa25502a95c7034a17cda34c4cd5e71bf95450520d",
+    "baseline/hevc-7680x4320.mp4": "276a4cd2b93acca0d4d3775b7a46259642d38bc00c95f4a338786d21ca4c3ca1"
+  }
+}

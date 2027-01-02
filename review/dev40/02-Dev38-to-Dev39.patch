@@ -1,0 +1,508 @@
+diff --git a/docs/dev39.md b/docs/dev39.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..b9b91c90a531979f689b4591a12bc7320ba43a7b
+--- /dev/null
++++ b/docs/dev39.md
+@@ -0,0 +1,24 @@
++# zPlayer Dev39 · Windows x64 内测
++
++解压到新目录后运行 zPlayer.exe，首页右下角应显示 Dev39。本包未签名，仅供本地测试。沿用 %APPDATA%\zPlayer-Dev 的内测配置。正式版与内测版分开，各内测包共用配置，避免同时编辑同一播放列表。自动更新默认关闭，手动检查仍指向正式版。F2 改动的系统关联会影响正式版，试用时可直接拖入文件。
++
++## 快速连开（可选）
++
++普通启动的行为保持不变，关窗即退出。连续浏览许多视频时，可把第一段视频拖到单独的「快速连开」快捷方式上，或在该目录执行以下命令。
++
++```powershell
++.\zPlayer.exe --quick-reopen "D:\视频\示例.mp4"
++```
++
++- 只需在首次启动时加参数。播放期间和关窗后 4 秒内，用同一个 zPlayer.exe 打开下一个本地文件，可复用该进程的 D3D11 设备。没有新文件时进程自动结束。按 Q 可立即退出。
++- 关窗会保存原有播放进度（如已启用），停止播放，关闭文件，释放解码器。等待期间仍有少量显存和进程内存占用。此模式不注册开机启动项，不改文件关联。
++- 首次启动、超时后重开、从其他目录启动都需要重新创建设备。只适用于 Windows 默认单窗口本地硬解。全屏、迷你窗口、软解、截图任务等情况直接退出。不要与独立窗口、测量模式、指定 GPU 或其他单次播放参数混用。已在运行的普通窗口不会被改成快速连开模式。
++- 暂停高分辨率视频时，再次点击精确相同的目标，若目标仍在解码或画面已确认，播放器会合并重复请求。拖到新位置、恢复播放或切换文件后重新定位。不会用关键帧代替精确落点。
++
++## 常用操作
++
++F1 查看和更改键盘、鼠标操作。F4 可以关闭「退出时清空列表」。下次启动恢复到选中的项目，按空格开始播放。按 L 打开列表，Ctrl+Shift+S 导出。按住左右键快进快退，松开定位。S 保存截图，Shift+S 带字幕保存，Ctrl+C 复制。
++
++## 构建与验证
++
++使用 cargo build --locked --release --features dev-preview 构建内测版。普通构建沿用正式版配置。分别运行 cargo test --locked 和 cargo test --locked --features dev-preview。Windows 上运行真实播放测试时请将匹配的 libmpv-2.dll 放在测试程序旁。窗口交互脚本需要隔离的桌面。Wine 或软件解码结果无法证明实体显卡的性能。
+diff --git a/src/input.conf b/src/input.conf
+index 4371eafb9f7b1d1ada04ec1b67c7ff9d04031a7f..b7a6fe3522cae67a8a1994b86dac193132cc7b82 100644
+--- a/src/input.conf
++++ b/src/input.conf
+@@ -1,4 +1,4 @@
+-CLOSE_WIN script-message quit
++CLOSE_WIN script-message close-window
+ q script-message quit
+ ESC script-message escape
+ ENTER script-message enter
+diff --git a/src/main.rs b/src/main.rs
+index 278f4b79cbf7cabe8c2dedd33104d13642475e3e..d20a05566c221d225b7c62618a5046afacb54662 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -31,6 +31,8 @@ struct Options {
+     speed: Option<f64>,
+     software: bool,
+     new_window: bool,
++    #[cfg(windows)]
++    quick_reopen: bool,
+     #[cfg(any(windows, test))]
+     quality: bool,
+     adapter: Option<String>,
+@@ -46,6 +48,24 @@ struct Options {
+ }
+ 
+ impl Options {
++    #[cfg(windows)]
++    fn reusable(&self) -> bool {
++        !(self.new_window
++            || !self.rest.is_empty()
++            || self.quality
++            || self.adapter.is_some()
++            || self.measure
++            || self.probe
++            || self.software
++            || self.auto_hwdec
++            || self.zero_copy.is_some()
++            || self.low_latency
++            || self.speed.is_some()
++            || self.sub_codepage.is_some()
++            || self.fuzzy_subs
++            || self.sub.is_some())
++    }
++
+     // Resolve once before creating the device. All subsequent tracks must use
+     // the same policy as the renderer, including the software path under Wine.
+     #[cfg(any(windows, test))]
+@@ -107,6 +127,8 @@ impl Options {
+                     );
+                 }
+                 "--new-window" => o.new_window = true,
++                #[cfg(windows)]
++                "--quick-reopen" => o.quick_reopen = true,
+                 "--software" => o.software = true,
+                 "--zero-copy" | "--no-zero-copy" => {
+                     let enabled = arg == "--zero-copy";
+@@ -171,6 +193,10 @@ impl Options {
+                 _ => return Err(format!("无法识别的参数 {arg}")),
+             }
+         }
++        #[cfg(windows)]
++        if o.quick_reopen && !o.reusable() {
++            return Err("--quick-reopen 仅支持单窗口默认播放".into());
++        }
+         if o.software && o.auto_hwdec {
+             return Err("--software 和 --auto-hwdec 不能同时使用".into());
+         }
+@@ -1596,20 +1622,7 @@ fn remember(m: &Mpv, ui: &mut Ui, current_video: &mut Option<u64>, loaded: bool)
+ 
+ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
+     #[cfg(windows)]
+-    let reuse = !(opts.new_window
+-        || !opts.rest.is_empty()
+-        || opts.quality
+-        || opts.adapter.is_some()
+-        || opts.measure
+-        || opts.probe
+-        || opts.software
+-        || opts.auto_hwdec
+-        || opts.zero_copy.is_some()
+-        || opts.low_latency
+-        || opts.speed.is_some()
+-        || opts.sub_codepage.is_some()
+-        || opts.fuzzy_subs
+-        || opts.sub.is_some());
++    let reuse = opts.reusable();
+     #[cfg(windows)]
+     if reuse
+         && opts
+@@ -2157,6 +2170,9 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
+                 return Ok(());
+             }
+             event @ (Event::Change | Event::VideoChange | Event::Restart) => {
++                if !m.controls.paused || m.controls.ended || matches!(event, Event::VideoChange) {
++                    ui.seeks.forget_landing();
++                }
+                 if matches!(event, Event::VideoChange | Event::Restart) {
+                     ui.invalidate_metrics();
+                 }
+@@ -2316,12 +2332,39 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
+                 hide = Instant::now() + Duration::from_millis(2300);
+             }
+             Event::Motion => (),
+-            Event::Action(key, _) if key == "quit" => {
++            Event::Action(key, _) if matches!(key.as_ref(), "quit" | "close-window") => {
++                #[cfg(windows)]
++                let may_reopen = opts.quick_reopen
++                    && key == "close-window"
++                    && loaded
++                    && !entering
++                    && !wine
++                    && !ui.idle
++                    && ui.mini.is_none()
++                    && ui.capture.is_none()
++                    && ui.copying.is_none()
++                    && ui.online.is_none()
++                    && ui.audio_sync.is_none()
++                    && !ui.updater.installing
++                    && !ui.confirming()
++                    && !m.yes(c"fullscreen")
++                    && m.text_is(c"hwdec-current", b"d3d11va");
+                 if interactive {
+                     save_session(&m, &ui);
+                     remember(&m, &mut ui, &mut current_video, loaded);
+                     loaded = false;
+                 }
++                #[cfg(windows)]
++                if may_reopen && let Some(inbox) = &inbox {
++                    ui.siblings = None;
++                    if let Some(path) = inbox.wait_for_reopen(&mut m) {
++                        ui.seeks = Default::default();
++                        ui.list.show(&m, false);
++                        playlist::load(&m, &[path], false)?;
++                        entering = true;
++                        continue;
++                    }
++                }
+                 m.cmd(&["quit"])?;
+             }
+             // Don't let key-up show the toolbar or bypass queued inputs.
+@@ -2339,7 +2382,7 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
+                     if let Err(e) = ui.seeks.flush(&m) {
+                         toast(&m, &e);
+                     }
+-                    ui.seeks.clear();
++                    ui.seeks.clear_for_input(&key);
+                 }
+                 // A release can arrive between a resize and the next
+                 // rate-limited paint. Never click a stale button or commit
+@@ -2490,6 +2533,26 @@ mod tests {
+             }
+         }
+     }
++    #[test]
++    #[cfg(windows)]
++    fn quick_reopen_requires_an_interactive_reusable_window() {
++        assert!(!parse("film.mp4").unwrap().quick_reopen);
++        assert!(parse("--quick-reopen film.mp4").unwrap().quick_reopen);
++        for args in [
++            "--new-window a",
++            "--probe a",
++            "--measure a",
++            "--measure-seek a",
++            "--auto-hwdec a",
++            "--software a",
++            "--quality a",
++            "a b",
++            "--speed 2 a",
++        ] {
++            assert!(parse(&format!("--quick-reopen {args}")).is_err());
++        }
++    }
++
+     #[test]
+     fn queue_profile_never_overrides_explicit_backend_or_measurement() {
+         for (profile, latency, lean) in [
+diff --git a/src/platform/instance.rs b/src/platform/instance.rs
+index af370a5b4341725dacd58ae42fdad4b94c9c3b3f..f94f8243e5665f7d53ce6cd1e798e077a2ef5d75 100644
+--- a/src/platform/instance.rs
++++ b/src/platform/instance.rs
+@@ -230,6 +230,69 @@ impl Inbox {
+             Some(Self(hw))
+         }
+     }
++    // Explicitly requested, short-lived Explorer browsing session. Stop tears
++    // down the decoder and file. force-window keeps the existing D3D device.
++    // Block on the normal message pump, with one absolute deadline.
++    pub fn wait_for_reopen(&self, m: &mut Mpv) -> Option<String> {
++        use std::time::{Duration, Instant};
++        let hwnd = player_window();
++        // The playback window belongs to mpv's thread. Never block that thread
++        // with synchronous ShowWindow calls from the player event loop.
++        if hwnd.is_null() || unsafe { ShowWindowAsync(hwnd, SW_HIDE) } == 0 {
++            return None;
++        }
++        let deadline = Instant::now() + Duration::from_secs(4);
++        m.cmd(&["stop"]).ok()?;
++        let mut pending = None;
++        let mut stopped = false;
++        loop {
++            let wait = deadline.checked_duration_since(Instant::now())?;
++            match self.wait(m, wait.as_secs_f64()) {
++                Event::Unload(id) => m.resume(id).ok()?,
++                Event::Preloaded(id) => {
++                    m.resume(id).ok()?;
++                    return None;
++                }
++                Event::Open(path) => {
++                    if std::path::Path::new(&path).is_file() {
++                        pending = Some(path);
++                    }
++                }
++                Event::Shutdown | Event::Failed(_) => return None,
++                Event::Action(key, _) if matches!(key.as_ref(), "quit" | "close-window") => {
++                    return None;
++                }
++                _ => (),
++            }
++            // mpv can show the forced idle window again when it resizes
++            // after unloading. Keep it hidden until the next Explorer open.
++            if !stopped && m.yes(c"idle-active") {
++                stopped = true;
++            }
++            if stopped && pending.is_none() {
++                let win = player_window();
++                if win.is_null() {
++                    return None;
++                }
++                unsafe {
++                    if IsWindowVisible(win) != 0 {
++                        ShowWindowAsync(win, SW_HIDE);
++                    }
++                }
++            }
++            if stopped && pending.is_some() {
++                let win = player_window();
++                if !win.is_null() {
++                    unsafe {
++                        ShowWindowAsync(win, SW_SHOW);
++                        SetForegroundWindow(win);
++                    }
++                }
++                return pending;
++            }
++        }
++    }
++
+     fn poll(&self, m: &mut Mpv) -> Event {
+         unsafe {
+             let mut msg = MSG::default();
+diff --git a/src/playback.rs b/src/playback.rs
+index 65eca52ac5b0e799e6256d680ab6d7c4735dd5db..771ea3482123de69f1f0162043105b33979d7d0d 100644
+--- a/src/playback.rs
++++ b/src/playback.rs
+@@ -349,7 +349,9 @@ pub fn measure_seeks(m: &mut Mpv) -> Result<(), String> {
+                 }
+                 Event::Shutdown | Event::Unload(_) => return Err("定位测试中止".into()),
+                 Event::Failed(error) => return Err(error),
+-                Event::Action(key, _) if key == "quit" => return Err("定位测试中止".into()),
++                Event::Action(key, _) if matches!(key.as_ref(), "quit" | "close-window") => {
++                    return Err("定位测试中止".into());
++                }
+                 _ => (),
+             }
+         }
+diff --git a/src/seek.rs b/src/seek.rs
+index 6c2d7cfc68ae29a54319e305b1d202f84e37eb0c..7e6a90ce4435b6267cab0e00a14130bb8825ebf0 100644
+--- a/src/seek.rs
++++ b/src/seek.rs
+@@ -76,6 +76,10 @@ impl Keyframes {
+ #[derive(Default)]
+ pub struct Seeks {
+     frames: Keyframes,
++    // A paused click may land just after the target. Only the *same*
++    // requested timestamp can reuse that verified, still-visible frame.
++    paused_request: bool,
++    settled: Option<(f64, f64)>,
+     target: f64,
+     // Valid only while a burst has yet to send its first decoder request.
+     unsent_from: Option<f64>,
+@@ -105,6 +109,7 @@ impl Seeks {
+             // A fallback can replace the displayed frame before an older
+             // restart arrives. Never learn a preview from that restart.
+             self.frames.invalidate();
++            self.forget_landing();
+             self.preview = None;
+             // Keep pending input, but do not transfer the old decoder's
+             // coalescing window across a device reset or software fallback.
+@@ -136,6 +141,35 @@ impl Seeks {
+         }
+     }
+ 
++    pub fn forget_landing(&mut self) {
++        self.paused_request = false;
++        self.settled = None;
++    }
++
++    pub fn clear_for_input(&mut self, key: &str) {
++        // A pointer press can arrive before the previous click completes.
++        // Preserve only a direct paused seek, never keyboard burst state.
++        if matches!(key, "press" | "click" | "move")
++            && (self.paused_request || self.settled.is_some())
++        {
++            return;
++        }
++        self.clear();
++    }
++
++    fn same_request(&self, seconds: f64, now: Instant) -> bool {
++        self.paused_request
++            && self.awaiting
++            && self.target == seconds
++            && self
++                .last
++                .is_some_and(|at| now.saturating_duration_since(at) < Duration::from_secs(2))
++    }
++
++    fn same_frame(&self, seconds: f64, pos: f64) -> bool {
++        (pos - seconds).abs() < 0.000_001 || self.settled == Some((seconds, pos))
++    }
++
+     pub fn clear(&mut self) {
+         *self = Self {
+             frames: Keyframes {
+@@ -317,21 +351,26 @@ impl Seeks {
+         // A paused long-GOP clip can spend seconds decoding the same
+         // frame again after a second click. Only elide an exact match at
+         // rest. Never trust an estimated timestamp during a pending seek.
+-        if m.controls.paused
+-            && !m.controls.ended
+-            && seconds > 0.
+-            && (m.time_pos() - seconds).abs() < 0.000_001
+-            && !m.yes(c"seeking")
+-        {
+-            self.clear();
+-            return Ok(());
++        let paused = m.controls.paused && !m.controls.ended && seconds > 0.;
++        if paused {
++            if self.same_request(seconds, Instant::now()) && m.yes(c"seeking") {
++                return Ok(());
++            }
++            if self.same_frame(seconds, m.time_pos()) && !m.yes(c"seeking") {
++                if self.settled.is_none() {
++                    self.clear();
++                }
++                return Ok(());
++            }
+         }
+         m.seek_exact(seconds)?;
+         self.point(seconds, Instant::now());
++        self.paused_request = paused && self.large;
+         Ok(())
+     }
+ 
+     pub fn drag(&mut self, m: &Mpv, percent: f64) -> Result<(), String> {
++        self.forget_landing();
+         let seconds = m.controls.duration * percent / 100.;
+         if self.frames.request(seconds, m.controls.paused) {
+             m.cmd(&["seek", &percent.to_string(), "absolute-percent+keyframes"])
+@@ -356,6 +395,7 @@ impl Seeks {
+     }
+ 
+     pub fn step(&mut self, m: &Mpv, seconds: i32) -> Result<(), String> {
++        self.forget_landing();
+         let duration = m.controls.duration;
+         if !duration.is_finite() || duration <= 0. {
+             self.clear();
+@@ -408,10 +448,18 @@ impl Seeks {
+     pub fn restarted(&mut self, position: impl FnOnce() -> f64) {
+         // A preview or a superseded exact seek can finish after the next
+         // command was submitted. Only release the anchor at the final target.
++        self.settled = None;
++        let paused = std::mem::take(&mut self.paused_request);
+         if self.frames.pending.is_some() {
+             self.frames.landed(position);
+-        } else if self.awaiting && self.due.is_none() && (position() - self.target).abs() < 0.5 {
+-            self.awaiting = false;
++        } else if self.awaiting && self.due.is_none() {
++            let pos = position();
++            if paused && (0. ..=0.05).contains(&(pos - self.target)) {
++                self.settled = Some((self.target, pos));
++            }
++            if (pos - self.target).abs() < 0.5 {
++                self.awaiting = false;
++            }
+         }
+     }
+ 
+@@ -439,6 +487,45 @@ impl Seeks {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn paused_click_coalescing_expires_and_never_swallows_new_targets() {
++        let t = Instant::now();
++        let mut s = Seeks::default();
++        s.point(4.2, t);
++        assert!(!s.same_request(4.2, t));
++        s.paused_request = true;
++        s.clear_for_input("press");
++        s.clear_for_input("click");
++        assert!(s.same_request(4.2, t + PREVIEW));
++        assert!(!s.same_request(4.21, t + PREVIEW));
++        assert!(!s.same_request(4.2, t + Duration::from_secs(2)));
++        s.forget_landing();
++        assert!(!s.same_request(4.2, t));
++    }
++
++    #[test]
++    fn paused_click_requires_identical_target_and_unchanged_verified_pts() {
++        let mut s = Seeks::default();
++        s.point(4.2, Instant::now());
++        s.paused_request = true;
++        assert!(!s.same_frame(4.2, 4.208333));
++        s.restarted(|| 4.208333);
++        for key in ["press", "click", "move"] {
++            s.clear_for_input(key);
++            assert!(s.same_frame(4.2, 4.208333));
++            assert!(!s.same_frame(4.20001, 4.208333));
++            assert!(!s.same_frame(4.2, 4.25));
++        }
++        s.clear_for_input("space");
++        assert!(!s.same_frame(4.2, 4.208333));
++        for (paused, pos) in [(false, 4.21), (true, 4.19), (true, 4.3)] {
++            s.point(4.2, Instant::now());
++            s.paused_request = paused;
++            s.restarted(|| pos);
++            assert!(s.settled.is_none());
++        }
++    }
++
+     #[test]
+     fn paused_keyframes_are_bounded_and_never_replace_the_final_seek() {
+         let mut s = Seeks::default();
+diff --git a/src/strings.tsv b/src/strings.tsv
+index b54a48ffe27eb686292429e05875c26426bb2b7e..62ca4d3d9f28f008e020aaf9bf15c1709970eb33 100644
+--- a/src/strings.tsv
++++ b/src/strings.tsv
+@@ -250,6 +250,6 @@ D3D11 硬解	D3D11 硬解	D3D11 decoding	D3D11 デコード	D3D11 디코딩	Deco
+ 鼠标	滑鼠	Mouse	マウス	마우스	Ratón	Maus	Souris	Мышь	Fare	Mouse	Миша	الفأرة
+ 完整模式	完整模式	Full view	フル表示	전체 보기	Vista completa	Vollansicht	Vue complète	Полный вид	Tam görünüm	Modo completo	Повний вигляд	العرض الكامل
+ 紧凑模式	緊湊模式	Compact view	コンパクト	간단히 보기	Vista compacta	Kompaktansicht	Vue compacte	Компактный вид	Kompakt görünüm	Modo compacto	Стислий вигляд	عرض مضغوط
+-低帧率 4K / 8K HEVC 硬解减少内存占用。	低影格率 4K / 8K HEVC 硬解減少記憶體用量。	Low-fps 4K / 8K HEVC uses less memory on the GPU path.	低フレームレートの 4K / 8K HEVC ハードウェア再生で省メモリ化。	저프레임 4K / 8K HEVC 하드웨어 재생 시 메모리 사용량 감소.	Menos memoria al decodificar HEVC 4K / 8K de pocos fps por GPU.	Weniger Speicher für 4K / 8K HEVC mit niedriger Bildrate per GPU.	HEVC 4K / 8K à faible cadence sur GPU utilise moins de mémoire.	Меньше памяти для HEVC 4K / 8K с низкой частотой кадров на GPU.	Düşük kare hızlı 4K / 8K HEVC, GPU ile daha az bellek kullanır.	Menos memória para HEVC 4K / 8K de baixo fps na GPU.	Менше пам’яті для HEVC 4K / 8K з низькою частотою кадрів на GPU.	ذاكرة أقل لفيديو HEVC بدقة 4K / 8K ومعدل إطارات منخفض على GPU.
++暂停时重复点击同一位置，可复用已定位的画面。	暫停時重按同一位置，可沿用已定位的畫面。	Paused clicks at the same point can reuse the frame.	一時停止中に同じ位置を押すと表示中のフレームを再利用できます。	일시 정지 중 같은 위치를 누르면 해당 프레임을 재사용합니다.	Al pausar, otro clic en el mismo punto reutiliza el fotograma.	Bei Pause kann derselbe Klick das Bild erneut verwenden.	En pause, recliquer au même point réutilise l’image.	На паузе повторный щелчок в той же точке сохраняет кадр.	Duraklatınca aynı noktaya tıklamak kareyi yeniden kullanır.	Em pausa, clicar no mesmo ponto reutiliza o quadro.	На паузі повторний клік у тій самій точці зберігає кадр.	أثناء الإيقاف المؤقت، يمكن إعادة استخدام الإطار عند النقر على الموضع نفسه.
+ 定位还没完成时，再次快进会从目标位置算起。	定位還沒完成時，再次快轉會從目標位置算起。	While seeking, the next skip starts at your target.	移動中に再度スキップすると、移動先から進みます。	탐색 중에 다시 건너뛰면 목표 지점부터 이동합니다.	Durante un salto, el siguiente parte del destino.	Beim Spulen zählt der nächste Sprung ab dem Ziel.	Pendant un saut, le suivant part du point visé.	Следующий переход отсчитывается от намеченной позиции.	Arama sürerken sonraki atlama hedeften başlar.	Durante o salto, o próximo começa no ponto desejado.	Наступний перехід починається з вибраної позиції.	أثناء الانتقال يبدأ التخطي التالي من الموضع المطلوب.
+ 小窗口里也能看清当前是第几项。	小視窗裡也能看清目前是第幾項。	See your playlist position even in a narrow window.	狭い画面でも再生中の番号が見やすくなりました。	좁은 창에서도 현재 순서를 확인할 수 있습니다.	La posición se ve incluso en ventanas estrechas.	Die Position bleibt auch im schmalen Fenster lesbar.	La position reste lisible dans une fenêtre étroite.	Номер в списке виден даже в узком окне.	Dar pencerede de listedeki sıranızı görebilirsiniz.	Veja a posição na lista mesmo em janelas estreitas.	Номер у списку видно навіть у вузькому вікні.	يظهر رقم المقطع حتى في النافذة الضيقة.
+diff --git a/src/ui/about.rs b/src/ui/about.rs
+index 5c92222830c0dc08694c8a2d521b70d3792dfc25..2ab166ae9d0da4aa44e977354d862635c196dff1 100644
+--- a/src/ui/about.rs
++++ b/src/ui/about.rs
+@@ -3,7 +3,7 @@
+ use super::*;
+ 
+ #[cfg(feature = "dev-preview")]
+-pub(super) const VERSION: &str = "Dev38";
++pub(super) const VERSION: &str = "Dev39";
+ #[cfg(not(feature = "dev-preview"))]
+ pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+ 
+@@ -11,7 +11,7 @@ pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+ const CHANGES: [(&str, &str, &str); 3] = [
+     (
+         "4K / 8K",
+-        "低帧率 4K / 8K HEVC 硬解减少内存占用。",
++        "暂停时重复点击同一位置，可复用已定位的画面。",
+         icons::VIDEO_CLIP,
+     ),
+     (
+@@ -413,7 +413,7 @@ mod tests {
+         assert_eq!(
+             VERSION,
+             if cfg!(feature = "dev-preview") {
+-                "Dev38"
++                "Dev39"
+             } else {
+                 "v1.4.4"
+             },

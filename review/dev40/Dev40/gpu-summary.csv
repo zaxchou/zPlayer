@@ -1,0 +1,9 @@
+res,mode,version,peak_MiB,shared_MiB,n
+4K,Default,Dev39,662.83,15.31,7
+4K,Default,Dev40,638.9,51.02,8
+4K,Lean,Dev39,655.94,50.93,8
+4K,Lean,Dev40,583.98,50.92,8
+8K,Default,Dev39,2506.38,194.21,8
+8K,Default,Dev40,2410.56,194.21,8
+8K,Lean,Dev39,2499.41,194.18,8
+8K,Lean,Dev40,2211.97,194.17,8

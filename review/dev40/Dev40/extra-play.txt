@@ -1,0 +1,32 @@
+hevc-3840x2160 Dev39-Default Exit=0
+zero_copy_requested=false surface=d3d11 surface_path=native texture=p010 software_threads=6 hwdec_threads=1 extra_frames=5 restart_ms=328.45 width=3840 height=2160 vo=gpu hwdec=d3d11va swapchain_depth=2 pixel_format=d3d11
+play_cpu_one_core_pct=8.48 play_cpu_pct=0.53 logical_cpus=16 surface_end=d3d11 surface_end_path=native texture_end=p010 play_s=5.897 duration=6.000000 vo_drop=0 decoder_drop=0 frames=144 hwdec_end=d3d11va
+cpu_s=0.859 peak_working_set_mib=151.0
+hevc-3840x2160 Dev40-Default Exit=0
+zero_copy_requested=false surface=d3d11 surface_path=native texture=p010 software_threads=6 hwdec_threads=1 extra_frames=4 restart_ms=342.90 width=3840 height=2160 vo=gpu hwdec=d3d11va swapchain_depth=2 pixel_format=d3d11
+play_cpu_one_core_pct=2.91 play_cpu_pct=0.18 logical_cpus=16 surface_end=d3d11 surface_end_path=native texture_end=p010 play_s=5.897 duration=6.000000 vo_drop=0 decoder_drop=0 frames=144 hwdec_end=d3d11va
+cpu_s=0.500 peak_working_set_mib=150.9
+hevc-3840x2160 Dev40-Lean Exit=0
+zero_copy_requested=false surface=d3d11 surface_path=native texture=p010 software_threads=6 hwdec_threads=1 extra_frames=2 restart_ms=374.67 width=3840 height=2160 vo=gpu hwdec=d3d11va swapchain_depth=1 pixel_format=d3d11
+play_cpu_one_core_pct=0.53 play_cpu_pct=0.03 logical_cpus=16 surface_end=d3d11 surface_end_path=native texture_end=p010 play_s=5.897 duration=6.000000 vo_drop=0 decoder_drop=0 frames=144 hwdec_end=d3d11va
+cpu_s=0.328 peak_working_set_mib=150.4
+hevc-3840x2160 Dev39-Lean Exit=0
+zero_copy_requested=false surface=d3d11 surface_path=native texture=p010 software_threads=6 hwdec_threads=1 extra_frames=5 restart_ms=366.30 width=3840 height=2160 vo=gpu hwdec=d3d11va swapchain_depth=1 pixel_format=d3d11
+play_cpu_one_core_pct=1.59 play_cpu_pct=0.10 logical_cpus=16 surface_end=d3d11 surface_end_path=native texture_end=p010 play_s=5.896 duration=6.000000 vo_drop=0 decoder_drop=0 frames=144 hwdec_end=d3d11va
+cpu_s=0.422 peak_working_set_mib=150.3
+hevc-7680x4320 Dev39-Default Exit=0
+zero_copy_requested=false surface=d3d11 surface_path=native texture=p010 software_threads=12 hwdec_threads=1 extra_frames=5 restart_ms=390.87 width=7680 height=4320 vo=gpu hwdec=d3d11va swapchain_depth=2 pixel_format=d3d11
+play_cpu_one_core_pct=1.59 play_cpu_pct=0.10 logical_cpus=16 surface_end=d3d11 surface_end_path=native texture_end=p010 play_s=5.900 duration=6.000000 vo_drop=0 decoder_drop=0 frames=144 hwdec_end=d3d11va
+cpu_s=0.500 peak_working_set_mib=408.8
+hevc-7680x4320 Dev40-Default Exit=0
+zero_copy_requested=false surface=d3d11 surface_path=native texture=p010 software_threads=12 hwdec_threads=1 extra_frames=4 restart_ms=395.46 width=7680 height=4320 vo=gpu hwdec=d3d11va swapchain_depth=2 pixel_format=d3d11
+play_cpu_one_core_pct=8.48 play_cpu_pct=0.53 logical_cpus=16 surface_end=d3d11 surface_end_path=native texture_end=p010 play_s=5.899 duration=6.000000 vo_drop=0 decoder_drop=0 frames=144 hwdec_end=d3d11va
+cpu_s=0.875 peak_working_set_mib=408.7
+hevc-7680x4320 Dev40-Lean Exit=0
+zero_copy_requested=false surface=d3d11 surface_path=native texture=p010 software_threads=12 hwdec_threads=1 extra_frames=2 restart_ms=390.62 width=7680 height=4320 vo=gpu hwdec=d3d11va swapchain_depth=1 pixel_format=d3d11
+play_cpu_one_core_pct=3.97 play_cpu_pct=0.25 logical_cpus=16 surface_end=d3d11 surface_end_path=native texture_end=p010 play_s=5.898 duration=6.000000 vo_drop=0 decoder_drop=0 frames=144 hwdec_end=d3d11va
+cpu_s=0.578 peak_working_set_mib=408.2
+hevc-7680x4320 Dev39-Lean Exit=0
+zero_copy_requested=false surface=d3d11 surface_path=native texture=p010 software_threads=12 hwdec_threads=1 extra_frames=5 restart_ms=384.57 width=7680 height=4320 vo=gpu hwdec=d3d11va swapchain_depth=1 pixel_format=d3d11
+play_cpu_one_core_pct=3.44 play_cpu_pct=0.22 logical_cpus=16 surface_end=d3d11 surface_end_path=native texture_end=p010 play_s=5.899 duration=6.000000 vo_drop=0 decoder_drop=0 frames=144 hwdec_end=d3d11va
+cpu_s=0.484 peak_working_set_mib=408.6

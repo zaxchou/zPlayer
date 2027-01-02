@@ -1,0 +1,5 @@
+dev test result: ok. 256 passed; 0 failed; 31 ignored; 0 measured; 0 filtered out; finished in 0.29s
+normal test result: ok. 256 passed; 0 failed; 31 ignored; 0 measured; 0 filtered out; finished in 0.28s
+libmpv test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 285 filtered out; finished in 0.05s
+lint cargo clippy --all-targets --features dev-preview -- -D warnings OK
+fmt cargo fmt --check OK

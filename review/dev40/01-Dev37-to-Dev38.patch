@@ -1,0 +1,334 @@
+diff --git a/docs/dev38.md b/docs/dev38.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..f172ce5ce96ed3e6f6f8eb56950dce9426481034
+--- /dev/null
++++ b/docs/dev38.md
+@@ -0,0 +1,18 @@
++# zPlayer Dev38 · Windows x64 内测
++
++解压到新目录后运行 zPlayer.exe，首页右下角应显示 Dev38。本包未签名，仅供本地测试。沿用 %APPDATA%\zPlayer-Dev 的内测配置。正式版与内测版分开，各内测包共用配置，避免同时编辑同一播放列表。自动更新默认关闭，手动检查仍指向正式版。F2 改动的系统关联会影响正式版，试用时可直接拖入文件。
++
++## 这次可以试什么
++
++- 打开 4K 或 8K HEVC 视频，按 I 检查硬件解码。默认 D3D11VA 在源帧率和开播有效帧率均不超过 30 fps、像素数不低于 3840 × 2160 时使用一个硬解线程和 5 个额外缓冲表面。不会强制打开零拷贝，也不改变默认交换链深度。
++- 连续拖动有多个关键帧的高分辨率视频。解码器很快完成预览时，可提前刷新下一张预览。松手仍按精确位置定位。长间隔关键帧素材可能连续显示相同画面，精确定位仍需要从之前的关键帧解码。
++- 再切换到 1080p 或 60 fps 视频。缓冲设置随文件释放，硬解线程数在打开新文件时重新计算。切换倍速不会在播放中途强制重开解码器。
++- 默认策略仅适用于 Windows 原生 D3D11VA。--quality、--auto-hwdec、--software 保持原策略，--low-latency 和 --lean-gpu 仍可单独使用。
++
++## 常用操作
++
++F1 查看和更改键盘、鼠标操作。F4 可以关闭「退出时清空列表」。下次启动恢复到选中的项目，按空格开始播放。按 L 打开列表，Ctrl+Shift+S 导出。按住左右键快进快退，松开定位。S 保存截图，Shift+S 带字幕保存，Ctrl+C 复制。
++
++## 构建与验证
++
++使用 cargo build --locked --release --features dev-preview 构建内测版。普通构建沿用正式版配置。分别运行 cargo test --locked 和 cargo test --locked --features dev-preview。Windows 上运行真实播放测试时请将匹配的 libmpv-2.dll 放在测试程序旁。窗口交互脚本需要隔离的桌面。Wine 或软件解码结果无法证明实体显卡的性能。
+diff --git a/src/main.rs b/src/main.rs
+index 5692a9cc34f3c680f1b65319b4f2cf310fe41dac..278f4b79cbf7cabe8c2dedd33104d13642475e3e 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -2166,6 +2166,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
+                 }
+                 if matches!(event, Event::Restart) {
+                     ui.seeks.restarted(|| m.time_pos());
++                    if ui.dragging
++                        && let Some(deadline) = ui.preview_at
++                    {
++                        ui.preview_at = Some(ui.seeks.drag_after_restart(Instant::now(), deadline));
++                    }
+                 }
+                 let ended = m.controls.ended;
+                 if ended
+diff --git a/src/mpv.rs b/src/mpv.rs
+index 000021d131ca70e58647450d402b99283ba8be7a..116d5552d9d33771a20d88b70a6b1766d85565ca 100644
+--- a/src/mpv.rs
++++ b/src/mpv.rs
+@@ -76,12 +76,20 @@ const WATCHED: &[(&CStr, c_int)] = &[
+     (c"window-minimized", FLAG),
+ ];
+ 
++#[derive(Default, Clone, Copy, PartialEq, Eq)]
++pub enum VideoCodec {
++    H264,
++    Hevc,
++    #[default]
++    Other,
++}
++
+ #[derive(Default)]
+ pub struct VideoHint {
+     pub width: f64,
+     pub height: f64,
+     pub fps: f64,
+-    pub h264: bool,
++    pub codec: VideoCodec,
+ }
+ 
+ // Some containers list a proxy before their default UHD video. During
+@@ -227,7 +235,13 @@ impl Node {
+                 (b"type", STRING) => video = CStr::from_ptr(value.string) == c"video",
+                 (b"albumart", FLAG) => cover = value.flag != 0,
+                 (b"selected", FLAG) => selected = value.flag != 0,
+-                (b"codec", STRING) => hint.h264 = CStr::from_ptr(value.string) == c"h264",
++                (b"codec", STRING) => {
++                    hint.codec = match CStr::from_ptr(value.string).to_bytes() {
++                        b"h264" => VideoCodec::H264,
++                        b"hevc" => VideoCodec::Hevc,
++                        _ => VideoCodec::Other,
++                    };
++                }
+                 (b"demux-w", INT) => hint.width = value.int64 as f64,
+                 (b"demux-h", INT) => hint.height = value.int64 as f64,
+                 (b"demux-fps", DOUBLE) => hint.fps = value.double,
+diff --git a/src/platform.rs b/src/platform.rs
+index 3e79a9072b72168cea8d59dd6b9628ace57116b5..47bc8f9182bed2a89c2ae872539d486ad01ffa59 100644
+--- a/src/platform.rs
++++ b/src/platform.rs
+@@ -332,7 +332,11 @@ impl Sample {
+         let seconds = Self::ticks()?.saturating_sub(self.ticks) as f64 / 10_000_000.;
+         let elapsed = self.at.elapsed().as_secs_f64();
+         let cpus = std::thread::available_parallelism().ok()?.get();
+-        (elapsed > 0.).then(|| (seconds * 100. / elapsed, cpus))
++        if elapsed > 0. {
++            Some((seconds * 100. / elapsed, cpus))
++        } else {
++            None
++        }
+     }
+     pub fn report(&self) -> Option<(f64, f64)> {
+         let (one_core, cpus) = self.usage()?;
+diff --git a/src/playback.rs b/src/playback.rs
+index 6eea6a5515f3efa6eb085721e7017dbe561eefca..65eca52ac5b0e799e6256d680ab6d7c4735dd5db 100644
+--- a/src/playback.rs
++++ b/src/playback.rs
+@@ -176,10 +176,23 @@ fn uhd_threads(pixels: f64, cores: usize, h264: bool, lean: bool) -> &'static st
+ }
+ 
+ #[cfg(any(windows, test))]
+-fn trim_latency_pool(pixels: f64, rate: f64, lean: bool, latency: bool, quality: bool) -> bool {
+-    // A depth-one swapchain, one decode worker and no interpolation.
++fn compact_hevc(v: &crate::mpv::VideoHint, rate: f64) -> bool {
++    // Limit both source and effective rates. Slowing a 60 fps clip down
++    // must not opt it into the small pool on open.
++    v.codec == crate::mpv::VideoCodec::Hevc
++        && v.width > 0.
++        && v.height > 0.
++        && (3840. * 2160. ..=f64::MAX).contains(&(v.width * v.height))
++        && v.fps > 0.
++        && v.fps <= 30.
++        && rate > 0.
++        && rate <= 30.
++}
++
++#[cfg(any(windows, test))]
++fn trim_d3d_pool(pixels: f64, rate: f64, lean: bool, single_worker: bool, quality: bool) -> bool {
+     // Do not constrain the reference frames required by the codec itself.
+-    latency
++    single_worker
+         && !lean
+         && !quality
+         && pixels.is_finite()
+@@ -189,8 +202,8 @@ fn trim_latency_pool(pixels: f64, rate: f64, lean: bool, latency: bool, quality:
+ }
+ 
+ #[cfg(any(windows, test))]
+-fn d3d_threads(rate: f64, low_latency: bool) -> &'static str {
+-    if low_latency {
++fn d3d_threads(rate: f64, single_worker: bool) -> &'static str {
++    if single_worker {
+         "1"
+     } else if rate > 0. && rate <= 32. {
+         "2"
+@@ -259,28 +272,38 @@ pub fn tune_decoder(
+         && (!_opts.quality || _opts.low_latency)
+     {
+         let rate = video.as_ref().map_or(0., |v| v.fps * speed);
++        // Keep normal presentation depth. Older DLLs may lack hwdec-threads,
++        // so retain automatic buffering if they reject the new policy.
++        let single = _opts.low_latency || video.as_ref().is_some_and(|v| compact_hevc(v, rate));
++        let applied = m
++            .cmd(&["set", "hwdec-threads", d3d_threads(rate, single)])
++            .is_ok();
+         if let Some(v) = &video
+-            && trim_latency_pool(
++            && (applied || _opts.low_latency)
++            && trim_d3d_pool(
+                 v.width * v.height,
+                 rate,
+                 _opts.lean_gpu,
+-                _opts.low_latency,
++                single,
+                 _opts.quality,
+             )
+         {
+             // Restore auto on unload, even if an incoming track lacks metadata.
+-            // Avoid toggling global options on the active decoder.
+             let _ = m.cmd(&["set", "file-local-options/hwdec-extra-frames", "5"]);
+         }
+-        // Optional on older DLLs. Reset for each new file, including unknown rates.
+-        let _ = m.cmd(&["set", "hwdec-threads", d3d_threads(rate, _opts.low_latency)]);
+     }
+     #[cfg(windows)]
+     let lean = _opts.lean_gpu && !_opts.quality && !_opts.headless;
+     #[cfg(not(windows))]
+     let lean = false;
+     let choice = video.as_ref().map_or("0", |v| {
+-        threads(v.width * v.height, v.fps, speed, v.h264, lean)
++        threads(
++            v.width * v.height,
++            v.fps,
++            speed,
++            v.codec == crate::mpv::VideoCodec::H264,
++            lean,
++        )
+     });
+     let _ = m.cmd(&["set", "vd-lavc-threads", choice]);
+     video.map_or(0., |v| v.width * v.height)
+@@ -375,7 +398,37 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn depth_one_uhd_pool_is_opt_in_and_rate_limited() {
++    fn compact_decoder_requires_known_low_rate_uhd_hevc() {
++        use crate::mpv::{VideoCodec::*, VideoHint};
++        let eligible = |width, height, fps, speed, codec| {
++            let v = VideoHint {
++                width,
++                height,
++                fps,
++                codec,
++            };
++            compact_hevc(&v, fps * speed)
++        };
++        assert!(eligible(3840., 2160., 30., 1., Hevc));
++        assert!(eligible(7680., 4320., 24., 1.25, Hevc));
++        assert!(!eligible(1920., 1080., 24., 1., Hevc));
++        assert!(!eligible(f64::INFINITY, 2160., 24., 1., Hevc));
++        for (fps, speed, codec) in [
++            (24., 1., H264),
++            (24., 1., Other),
++            (60., 0.5, Hevc),
++            (24., 2., Hevc),
++            (0., 1., Hevc),
++            (f64::NAN, 1., Hevc),
++            (24., 0., Hevc),
++            (24., f64::NAN, Hevc),
++        ] {
++            assert!(!eligible(3840., 2160., fps, speed, codec));
++        }
++    }
++
++    #[test]
++    fn small_uhd_pool_requires_a_single_worker_and_limited_rate() {
+         let p = 3840. * 2160.;
+         for (size, rate, expect) in [
+             (p, 24., true),
+@@ -386,10 +439,10 @@ mod tests {
+             (f64::INFINITY, 24., false),
+             (p, f64::NAN, false),
+         ] {
+-            assert_eq!(trim_latency_pool(size, rate, false, true, false), expect);
+-            assert!(!trim_latency_pool(size, rate, false, false, false));
+-            assert!(!trim_latency_pool(size, rate, true, true, false));
+-            assert!(!trim_latency_pool(size, rate, false, true, true));
++            assert_eq!(trim_d3d_pool(size, rate, false, true, false), expect);
++            assert!(!trim_d3d_pool(size, rate, false, false, false));
++            assert!(!trim_d3d_pool(size, rate, true, true, false));
++            assert!(!trim_d3d_pool(size, rate, false, true, true));
+         }
+     }
+ 
+diff --git a/src/seek.rs b/src/seek.rs
+index 6b9d9a368b4388cede1c10c985994730ff192240..6c2d7cfc68ae29a54319e305b1d202f84e37eb0c 100644
+--- a/src/seek.rs
++++ b/src/seek.rs
+@@ -126,6 +126,16 @@ impl Seeks {
+         }
+     }
+ 
++    // A restart is only a readiness hint, not proof that a specific
++    // seek landed. Keep a minimum gap even on stale or duplicate events.
++    pub fn drag_after_restart(&self, now: Instant, deadline: Instant) -> Instant {
++        if self.large && !self.software_uhd {
++            deadline.min(now + Duration::from_millis(65))
++        } else {
++            deadline
++        }
++    }
++
+     pub fn clear(&mut self) {
+         *self = Self {
+             frames: Keyframes {
+@@ -523,6 +533,29 @@ mod tests {
+         assert_eq!(s.target, 16.);
+     }
+ 
++    #[test]
++    fn only_early_uhd_hardware_restarts_advance_drag_previews() {
++        let mut s = Seeks::default();
++        let t = Instant::now();
++        let due = t + PREVIEW;
++        let early = t + Duration::from_millis(12);
++        assert_eq!(s.drag_after_restart(early, due), due);
++        s.configure(7680. * 4320., || false);
++        let faster = s.drag_after_restart(early, due);
++        assert_eq!(faster, t + Duration::from_millis(77));
++        assert_eq!(s.drag_after_restart(early, faster), faster);
++        assert_eq!(
++            s.drag_after_restart(t + Duration::from_millis(80), due),
++            due
++        );
++        assert_eq!(s.drag_after_restart(t + PREVIEW, faster), faster);
++        s.configure(7680. * 4320., || true);
++        assert_eq!(
++            s.drag_after_restart(early, t + UHD_PREVIEW),
++            t + UHD_PREVIEW
++        );
++    }
++
+     #[test]
+     fn fallback_keeps_the_pending_target_and_changes_preview_cost() {
+         let mut seeks = Seeks::default();
+diff --git a/src/strings.tsv b/src/strings.tsv
+index 6d6d20aad0725028a9169340bca74f2f360e1293..b54a48ffe27eb686292429e05875c26426bb2b7e 100644
+--- a/src/strings.tsv
++++ b/src/strings.tsv
+@@ -250,6 +250,6 @@ D3D11 硬解	D3D11 硬解	D3D11 decoding	D3D11 デコード	D3D11 디코딩	Deco
+ 鼠标	滑鼠	Mouse	マウス	마우스	Ratón	Maus	Souris	Мышь	Fare	Mouse	Миша	الفأرة
+ 完整模式	完整模式	Full view	フル表示	전체 보기	Vista completa	Vollansicht	Vue complète	Полный вид	Tam görünüm	Modo completo	Повний вигляд	العرض الكامل
+ 紧凑模式	緊湊模式	Compact view	コンパクト	간단히 보기	Vista compacta	Kompaktansicht	Vue compacte	Компактный вид	Kompakt görünüm	Modo compacto	Стислий вигляд	عرض مضغوط
+-从不同目录启动时，文件会在对应窗口打开。	從不同目錄啟動時，檔案會在對應視窗開啟。	Each copy of zPlayer opens files in its own window.	別のフォルダーの zPlayer はそれぞれのウィンドウで開きます。	설치 위치별로 해당 창에서 파일을 엽니다.	Cada copia de zPlayer abre los archivos en su ventana.	Jede Kopie öffnet Dateien im eigenen Fenster.	Chaque copie ouvre les fichiers dans sa fenêtre.	Каждая копия открывает файлы в своём окне.	Her kopya dosyaları kendi penceresinde açar.	Cada cópia abre os arquivos em sua própria janela.	Кожна копія відкриває файли у своєму вікні.	تفتح كل نسخة الملفات في نافذتها الخاصة.
++低帧率 4K / 8K HEVC 硬解减少内存占用。	低影格率 4K / 8K HEVC 硬解減少記憶體用量。	Low-fps 4K / 8K HEVC uses less memory on the GPU path.	低フレームレートの 4K / 8K HEVC ハードウェア再生で省メモリ化。	저프레임 4K / 8K HEVC 하드웨어 재생 시 메모리 사용량 감소.	Menos memoria al decodificar HEVC 4K / 8K de pocos fps por GPU.	Weniger Speicher für 4K / 8K HEVC mit niedriger Bildrate per GPU.	HEVC 4K / 8K à faible cadence sur GPU utilise moins de mémoire.	Меньше памяти для HEVC 4K / 8K с низкой частотой кадров на GPU.	Düşük kare hızlı 4K / 8K HEVC, GPU ile daha az bellek kullanır.	Menos memória para HEVC 4K / 8K de baixo fps na GPU.	Менше пам’яті для HEVC 4K / 8K з низькою частотою кадрів на GPU.	ذاكرة أقل لفيديو HEVC بدقة 4K / 8K ومعدل إطارات منخفض على GPU.
+ 定位还没完成时，再次快进会从目标位置算起。	定位還沒完成時，再次快轉會從目標位置算起。	While seeking, the next skip starts at your target.	移動中に再度スキップすると、移動先から進みます。	탐색 중에 다시 건너뛰면 목표 지점부터 이동합니다.	Durante un salto, el siguiente parte del destino.	Beim Spulen zählt der nächste Sprung ab dem Ziel.	Pendant un saut, le suivant part du point visé.	Следующий переход отсчитывается от намеченной позиции.	Arama sürerken sonraki atlama hedeften başlar.	Durante o salto, o próximo começa no ponto desejado.	Наступний перехід починається з вибраної позиції.	أثناء الانتقال يبدأ التخطي التالي من الموضع المطلوب.
+ 小窗口里也能看清当前是第几项。	小視窗裡也能看清目前是第幾項。	See your playlist position even in a narrow window.	狭い画面でも再生中の番号が見やすくなりました。	좁은 창에서도 현재 순서를 확인할 수 있습니다.	La posición se ve incluso en ventanas estrechas.	Die Position bleibt auch im schmalen Fenster lesbar.	La position reste lisible dans une fenêtre étroite.	Номер в списке виден даже в узком окне.	Dar pencerede de listedeki sıranızı görebilirsiniz.	Veja a posição na lista mesmo em janelas estreitas.	Номер у списку видно навіть у вузькому вікні.	يظهر رقم المقطع حتى في النافذة الضيقة.
+diff --git a/src/ui/about.rs b/src/ui/about.rs
+index 9609c3d69db8b6d60216d2580b325fe0ec837c26..5c92222830c0dc08694c8a2d521b70d3792dfc25 100644
+--- a/src/ui/about.rs
++++ b/src/ui/about.rs
+@@ -3,15 +3,15 @@
+ use super::*;
+ 
+ #[cfg(feature = "dev-preview")]
+-pub(super) const VERSION: &str = "Dev37";
++pub(super) const VERSION: &str = "Dev38";
+ #[cfg(not(feature = "dev-preview"))]
+ pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+ 
+ #[cfg(feature = "dev-preview")]
+ const CHANGES: [(&str, &str, &str); 3] = [
+     (
+-        "打开文件",
+-        "从不同目录启动时，文件会在对应窗口打开。",
++        "4K / 8K",
++        "低帧率 4K / 8K HEVC 硬解减少内存占用。",
+         icons::VIDEO_CLIP,
+     ),
+     (
+@@ -413,7 +413,7 @@ mod tests {
+         assert_eq!(
+             VERSION,
+             if cfg!(feature = "dev-preview") {
+-                "Dev37"
++                "Dev38"
+             } else {
+                 "v1.4.4"
+             },

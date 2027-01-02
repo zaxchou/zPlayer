@@ -1,0 +1,11 @@
+{"i":0,"clip":"hevc-7680x4320","screen":472.09,"confirmed":true,"devices":1,"decodes":1,"hiddenMiB":254.6}
+{"i":1,"clip":"avc-1920x1080","screen":78.01,"confirmed":true,"devices":1,"decodes":2,"hiddenMiB":257.7}
+{"i":2,"clip":"hevc-3840x2160","screen":194.03,"confirmed":true,"devices":1,"decodes":3,"hiddenMiB":259.4}
+{"i":3,"clip":"hevc-7680x4320","screen":173.72,"confirmed":true,"devices":1,"decodes":4,"hiddenMiB":null}
+{"i":4,"clip":"avc-1920x1080","screen":94.57,"confirmed":true,"devices":1,"decodes":5,"hiddenMiB":null}
+{"i":5,"clip":"hevc-3840x2160","screen":119.56,"confirmed":true,"devices":1,"decodes":6,"hiddenMiB":null}
+{"i":6,"clip":"hevc-7680x4320","screen":318.24,"confirmed":true,"devices":1,"decodes":7,"hiddenMiB":null}
+{"i":7,"clip":"avc-1920x1080","screen":77.13,"confirmed":true,"devices":1,"decodes":8,"hiddenMiB":null}
+{"i":8,"clip":"hevc-3840x2160","screen":85.07,"confirmed":true,"devices":1,"decodes":9,"hiddenMiB":null}
+{"i":9,"clip":"hevc-7680x4320","screen":227.89,"confirmed":true,"devices":1,"decodes":10,"hiddenMiB":null}
+{"exit_after":4.113}

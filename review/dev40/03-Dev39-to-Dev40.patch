@@ -1,0 +1,290 @@
+diff --git a/docs/dev40.md b/docs/dev40.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..f5c2e7cb3c6567268ad933cd838a20c15fc70a8d
+--- /dev/null
++++ b/docs/dev40.md
+@@ -0,0 +1,30 @@
++# zPlayer Dev40 · Windows x64 内测
++
++解压到新目录后运行 zPlayer.exe，首页右下角应显示 Dev40。本包未签名，仅供本地测试。沿用 %APPDATA%\zPlayer-Dev 的内测配置。正式版与内测版分开，各内测包共用配置，避免同时编辑同一播放列表。自动更新默认关闭，手动检查仍指向正式版。F2 改动的系统关联会影响正式版，试用时可直接拖入文件。
++
++## 试用 Dev40
++
++- 暂停一段硬解的 4K 或 8K 视频，按住进度条拖动，停稳后先别松手。停留约 150 毫秒后，播放器会尝试提前定位到指针所在的画面。解码仍在进行时不会追加预览。直接松手不必等计时器，改变目标时松手位置优先。播放中的拖动和软解维持原策略。
++- 打开 24 或 30 fps 的 4K / 8K HEVC 视频。按 I 可确认实际解码方式。默认模式保留 4 个额外硬件解码缓冲，低延迟模式 3 个，省显存模式 2 个。解码器所需的参考帧单独分配。高帧率、打开时有效帧率超过 30 fps、画质优先模式不采用这组新参数。
++- 想试省显存模式，可用 --lean-gpu 单次启动。也可在内测版的「硬解队列」中选择「省显存」后重新启动。不同设备上的缓冲需求可能不同，出现卡顿时可切回默认。
++
++## 快速连开（可选）
++
++普通启动的行为保持不变，关窗即退出。连续浏览许多视频时，可把第一段视频拖到单独的「快速连开」快捷方式上，或在该目录执行以下命令。
++
++```powershell
++.\zPlayer.exe --quick-reopen "D:\视频\示例.mp4"
++```
++
++- 只需在首次启动时加参数。播放期间和关窗后 4 秒内，用同一个 zPlayer.exe 打开下一个本地文件，可复用该进程的 D3D11 设备。没有新文件时进程自动结束。按 Q 可立即退出。
++- 关窗会保存原有播放进度（如已启用），停止播放，关闭文件，释放解码器。等待期间仍保留显示设备和部分内存。此模式不注册开机启动项，不改文件关联。
++- 首次启动、超时后重开、从其他目录启动都需要重新创建设备。只适用于 Windows 默认单窗口本地硬解。全屏、迷你窗口、软解、截图任务等情况直接退出。不要与独立窗口、测量模式、指定 GPU 或其他单次播放参数混用。已在运行的普通窗口不会被改成快速连开模式。
++- 暂停高分辨率视频时，再次点击精确相同的目标，若目标仍在解码或画面已确认，播放器会合并重复请求。拖到新位置、恢复播放或切换文件后重新定位。不会用关键帧代替精确落点。
++
++## 常用操作
++
++F1 查看和更改键盘、鼠标操作。F4 可以关闭「退出时清空列表」。下次启动恢复到选中的项目，按空格开始播放。按 L 打开列表，Ctrl+Shift+S 导出。按住左右键快进快退，松开定位。S 保存截图，Shift+S 带字幕保存，Ctrl+C 复制。
++
++## 构建与验证
++
++使用 cargo build --locked --release --features dev-preview 构建内测版。普通构建沿用正式版配置。分别运行 cargo test --locked 和 cargo test --locked --features dev-preview。Windows 上运行真实播放测试时请将匹配的 libmpv-2.dll 放在测试程序旁。窗口交互脚本需要隔离的桌面。Wine 或软件解码结果无法证明实体显卡的性能。
+diff --git a/src/main.rs b/src/main.rs
+index d20a05566c221d225b7c62618a5046afacb54662..7986e2281bb9318d5a38eb3a69f2c3f32cc13602 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1382,14 +1382,25 @@ impl Ui {
+                     if let Some(percent) = self.drag_preview(now) {
+                         let _ = self.seeks.drag(m, percent);
+                     }
++                    // Even a motion suppressed by the preview throttle changes
++                    // the final subpixel target.
++                    self.seeks.schedule_scrub(
++                        now,
++                        m.controls.paused && !m.controls.ended,
++                        self.seek_percent(),
++                    );
+                     return Ok(());
+                 }
+                 "click" => {
+                     self.pointer(m);
+                     self.dragging = false;
++                    self.seeks.cancel_scrub();
+                     return self.action(m, Action::Seek(self.seek_percent()));
+                 }
+-                "leave" => return Ok(()),
++                "leave" => {
++                    self.seeks.cancel_scrub();
++                    return Ok(());
++                }
+                 _ => self.dragging = false,
+             }
+         }
+@@ -1935,6 +1946,11 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
+         if let Some(at) = ui.seeks.due {
+             wake = Some(wake.unwrap_or(at).min(at));
+         }
++        if !ui.dragging || !m.controls.paused || m.controls.ended || minimized || entering {
++            ui.seeks.cancel_scrub();
++        } else if !motion && let Some(at) = ui.seeks.scrub_deadline() {
++            wake = Some(wake.unwrap_or(at).min(at));
++        }
+         if !entering && (dirty || motion) && !opts.probe {
+             wake = Some(wake.unwrap_or(frame_due).min(frame_due))
+         }
+@@ -2419,6 +2435,25 @@ fn run(mut opts: Options, start: Instant) -> Result<(), String> {
+                     dirty = true;
+                 }
+             }
++            // Wait until queued input is drained. A late keyframe preview,
++            // resized window or changed pointer must not commit an old target.
++            Event::Idle
++                if !motion
++                    && ui.dragging
++                    && let Some(percent) = ui.seeks.take_scrub(Instant::now()) =>
++            {
++                let duration = m.controls.duration;
++                if duration.is_finite()
++                    && duration > 0.
++                    && !ui.stale_pointer_layout(&m.controls)
++                    && ui.seek_percent() == percent
++                    && !m.yes(c"seeking")
++                    && m.yes(c"seekable")
++                    && ui.seeks.release(&m, duration * percent / 100.).is_ok()
++                {
++                    ui.preview_percent = Some(percent);
++                }
++            }
+             Event::Idle if ui.seeks.due.is_some_and(|t| now >= t) => {
+                 if let Err(e) = ui.seeks.flush(&m) {
+                     toast(&m, &e);
+diff --git a/src/playback.rs b/src/playback.rs
+index 771ea3482123de69f1f0162043105b33979d7d0d..7ab329c986268284cf439645f9552cb7db71a88b 100644
+--- a/src/playback.rs
++++ b/src/playback.rs
+@@ -201,6 +201,19 @@ fn trim_d3d_pool(pixels: f64, rate: f64, lean: bool, single_worker: bool, qualit
+         && rate <= 32.
+ }
+ 
++#[cfg(any(windows, test))]
++fn hevc_spares(low_latency: bool, lean: bool) -> &'static str {
++    // mpv adds these to the decoder's own reference pool. Keep headroom
++    // for a queued presentation and for the frame after a precise seek.
++    if lean {
++        "2"
++    } else if low_latency {
++        "3"
++    } else {
++        "4"
++    }
++}
++
+ #[cfg(any(windows, test))]
+ fn d3d_threads(rate: f64, single_worker: bool) -> &'static str {
+     if single_worker {
+@@ -274,12 +287,16 @@ pub fn tune_decoder(
+         let rate = video.as_ref().map_or(0., |v| v.fps * speed);
+         // Keep normal presentation depth. Older DLLs may lack hwdec-threads,
+         // so retain automatic buffering if they reject the new policy.
+-        let single = _opts.low_latency || video.as_ref().is_some_and(|v| compact_hevc(v, rate));
++        let compact = !_opts.quality && video.as_ref().is_some_and(|v| compact_hevc(v, rate));
++        let single = _opts.low_latency || compact;
+         let applied = m
+             .cmd(&["set", "hwdec-threads", d3d_threads(rate, single)])
+             .is_ok();
+-        if let Some(v) = &video
+-            && (applied || _opts.low_latency)
++        if applied && compact {
++            let extra = hevc_spares(_opts.low_latency, _opts.lean_gpu);
++            let _ = m.cmd(&["set", "file-local-options/hwdec-extra-frames", extra]);
++        } else if let Some(v) = &video
++            && _opts.low_latency
+             && trim_d3d_pool(
+                 v.width * v.height,
+                 rate,
+@@ -399,6 +416,13 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn hevc_spares_track_presentation_depth_and_explicit_memory_mode() {
++        assert_eq!(hevc_spares(false, false), "4");
++        assert_eq!(hevc_spares(true, false), "3");
++        assert_eq!(hevc_spares(true, true), "2");
++    }
++
+     #[test]
+     fn compact_decoder_requires_known_low_rate_uhd_hevc() {
+         use crate::mpv::{VideoCodec::*, VideoHint};
+diff --git a/src/seek.rs b/src/seek.rs
+index 7e6a90ce4435b6267cab0e00a14130bb8825ebf0..020dd0e09ebd70b0e54e531f199e2486865031b9 100644
+--- a/src/seek.rs
++++ b/src/seek.rs
+@@ -96,6 +96,9 @@ pub struct Seeks {
+     last: Option<Instant>,
+     preview: Option<Instant>,
+     pub due: Option<Instant>,
++    // Only a stationary paused pointer gets an exact preview. This deadline
++    // is independent of the key repeat timer and never delays release.
++    scrub: Option<(Instant, f64)>,
+ }
+ 
+ impl Seeks {
+@@ -109,6 +112,7 @@ impl Seeks {
+             // A fallback can replace the displayed frame before an older
+             // restart arrives. Never learn a preview from that restart.
+             self.frames.invalidate();
++            self.scrub = None;
+             self.forget_landing();
+             self.preview = None;
+             // Keep pending input, but do not transfer the old decoder's
+@@ -141,6 +145,26 @@ impl Seeks {
+         }
+     }
+ 
++    pub fn schedule_scrub(&mut self, now: Instant, paused: bool, percent: f64) {
++        self.scrub = (paused && self.large && !self.software_uhd && (0. ..100.).contains(&percent))
++            .then_some((now + Duration::from_millis(150), percent));
++    }
++
++    pub fn scrub_deadline(&self) -> Option<Instant> {
++        self.scrub.map(|(at, _)| at)
++    }
++
++    pub fn take_scrub(&mut self, now: Instant) -> Option<f64> {
++        if self.scrub_deadline()? > now {
++            return None;
++        }
++        self.scrub.take().map(|(_, percent)| percent)
++    }
++
++    pub fn cancel_scrub(&mut self) {
++        self.scrub = None;
++    }
++
+     pub fn forget_landing(&mut self) {
+         self.paused_request = false;
+         self.settled = None;
+@@ -487,6 +511,34 @@ impl Seeks {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn paused_drag_only_settles_once_after_the_last_move() {
++        let mut s = Seeks::default();
++        let start = Instant::now();
++        s.schedule_scrub(start, true, 35.);
++        assert_eq!(s.scrub_deadline(), None);
++        s.configure(7680. * 4320., || false);
++        for (paused, target) in [(false, 50.), (true, f64::NAN), (true, 100.)] {
++            s.schedule_scrub(start, paused, target);
++            assert_eq!(s.scrub_deadline(), None);
++        }
++        s.schedule_scrub(start, true, 35.);
++        let first = s.scrub_deadline().unwrap();
++        s.schedule_scrub(start + PREVIEW, true, 70.);
++        assert_eq!(s.take_scrub(first), None);
++        assert_eq!(s.take_scrub(first + PREVIEW), Some(70.));
++        assert_eq!(s.take_scrub(first + PREVIEW), None);
++        s.schedule_scrub(start, true, 35.);
++        s.configure(7680. * 4320., || true);
++        assert_eq!(s.take_scrub(first), None);
++        s.schedule_scrub(start, true, 35.);
++        assert_eq!(s.scrub_deadline(), None);
++        s.configure(7680. * 4320., || false);
++        s.schedule_scrub(start, true, 35.);
++        s.cancel_scrub();
++        assert_eq!(s.take_scrub(first), None);
++    }
++
+     #[test]
+     fn paused_click_coalescing_expires_and_never_swallows_new_targets() {
+         let t = Instant::now();
+diff --git a/src/strings.tsv b/src/strings.tsv
+index 62ca4d3d9f28f008e020aaf9bf15c1709970eb33..a127bf07de93b0f93c58c3a3655365805f5d7862 100644
+--- a/src/strings.tsv
++++ b/src/strings.tsv
+@@ -250,6 +250,6 @@ D3D11 硬解	D3D11 硬解	D3D11 decoding	D3D11 デコード	D3D11 디코딩	Deco
+ 鼠标	滑鼠	Mouse	マウス	마우스	Ratón	Maus	Souris	Мышь	Fare	Mouse	Миша	الفأرة
+ 完整模式	完整模式	Full view	フル表示	전체 보기	Vista completa	Vollansicht	Vue complète	Полный вид	Tam görünüm	Modo completo	Повний вигляд	العرض الكامل
+ 紧凑模式	緊湊模式	Compact view	コンパクト	간단히 보기	Vista compacta	Kompaktansicht	Vue compacte	Компактный вид	Kompakt görünüm	Modo compacto	Стислий вигляд	عرض مضغوط
+-暂停时重复点击同一位置，可复用已定位的画面。	暫停時重按同一位置，可沿用已定位的畫面。	Paused clicks at the same point can reuse the frame.	一時停止中に同じ位置を押すと表示中のフレームを再利用できます。	일시 정지 중 같은 위치를 누르면 해당 프레임을 재사용합니다.	Al pausar, otro clic en el mismo punto reutiliza el fotograma.	Bei Pause kann derselbe Klick das Bild erneut verwenden.	En pause, recliquer au même point réutilise l’image.	На паузе повторный щелчок в той же точке сохраняет кадр.	Duraklatınca aynı noktaya tıklamak kareyi yeniden kullanır.	Em pausa, clicar no mesmo ponto reutiliza o quadro.	На паузі повторний клік у тій самій точці зберігає кадр.	أثناء الإيقاف المؤقت، يمكن إعادة استخدام الإطار عند النقر على الموضع نفسه.
++暂停拖动时，停稳片刻即可预览精确位置。	暫停拖曳時，停穩片刻即可預覽精確位置。	Pause and hold the scrubber still for a precise preview.	一時停止中にシークバーを動かして止めると正確な位置を表示します。	일시 정지 중 탐색 막대를 잠시 멈추면 정확한 위치를 표시합니다.	En pausa, detén el deslizador para ver el punto exacto.	Bei Pause zeigt der ruhende Regler die genaue Position.	En pause, immobilisez le curseur pour un aperçu précis.	На паузе задержите ползунок для точного просмотра.	Duraklatınca hassas önizleme için sürgüyü sabit tutun.	Em pausa, pare o controle para ver a posição exata.	На паузі затримайте повзунок для точного перегляду.	عند الإيقاف المؤقت، ثبّت المؤشر لمعاينة الموضع الدقيق.
+ 定位还没完成时，再次快进会从目标位置算起。	定位還沒完成時，再次快轉會從目標位置算起。	While seeking, the next skip starts at your target.	移動中に再度スキップすると、移動先から進みます。	탐색 중에 다시 건너뛰면 목표 지점부터 이동합니다.	Durante un salto, el siguiente parte del destino.	Beim Spulen zählt der nächste Sprung ab dem Ziel.	Pendant un saut, le suivant part du point visé.	Следующий переход отсчитывается от намеченной позиции.	Arama sürerken sonraki atlama hedeften başlar.	Durante o salto, o próximo começa no ponto desejado.	Наступний перехід починається з вибраної позиції.	أثناء الانتقال يبدأ التخطي التالي من الموضع المطلوب.
+ 小窗口里也能看清当前是第几项。	小視窗裡也能看清目前是第幾項。	See your playlist position even in a narrow window.	狭い画面でも再生中の番号が見やすくなりました。	좁은 창에서도 현재 순서를 확인할 수 있습니다.	La posición se ve incluso en ventanas estrechas.	Die Position bleibt auch im schmalen Fenster lesbar.	La position reste lisible dans une fenêtre étroite.	Номер в списке виден даже в узком окне.	Dar pencerede de listedeki sıranızı görebilirsiniz.	Veja a posição na lista mesmo em janelas estreitas.	Номер у списку видно навіть у вузькому вікні.	يظهر رقم المقطع حتى في النافذة الضيقة.
+diff --git a/src/ui/about.rs b/src/ui/about.rs
+index 2ab166ae9d0da4aa44e977354d862635c196dff1..de49380a5af87234295031e3b142cb9c5fc2d3e4 100644
+--- a/src/ui/about.rs
++++ b/src/ui/about.rs
+@@ -3,7 +3,7 @@
+ use super::*;
+ 
+ #[cfg(feature = "dev-preview")]
+-pub(super) const VERSION: &str = "Dev39";
++pub(super) const VERSION: &str = "Dev40";
+ #[cfg(not(feature = "dev-preview"))]
+ pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+ 
+@@ -11,7 +11,7 @@ pub(super) const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+ const CHANGES: [(&str, &str, &str); 3] = [
+     (
+         "4K / 8K",
+-        "暂停时重复点击同一位置，可复用已定位的画面。",
++        "暂停拖动时，停稳片刻即可预览精确位置。",
+         icons::VIDEO_CLIP,
+     ),
+     (
+@@ -413,7 +413,7 @@ mod tests {
+         assert_eq!(
+             VERSION,
+             if cfg!(feature = "dev-preview") {
+-                "Dev39"
++                "Dev40"
+             } else {
+                 "v1.4.4"
+             },

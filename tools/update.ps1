@@ -25,8 +25,21 @@ function Get-ArchiveDigest($file) {
 }
 
 function Read-MirrorRelease {
-    $url = 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases/latest'
-    $release = Invoke-RestMethod -Uri $url -UseBasicParsing -MaximumRedirection 0 -Headers @{ 'User-Agent' = 'zPlayer-Updater' } -TimeoutSec 10
+    $url = 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases'
+    $headers = @{ 'User-Agent' = 'zPlayer-Updater' }
+    try {
+        $release = Invoke-RestMethod -Uri "$url/latest" -UseBasicParsing -MaximumRedirection 0 -Headers $headers -TimeoutSec 10
+        if (!$release.tag_name) { throw 'Missing release metadata' }
+    } catch {
+        # Gitee can serve a 500 on latest while the same repository's list works.
+        # Only recover discovery. Never retry a bad signature against another tag.
+        $rows = Invoke-RestMethod -Uri ($url + '?per_page=20') -UseBasicParsing -MaximumRedirection 0 -Headers $headers -TimeoutSec 10
+        $release = $null
+        foreach ($row in $rows) {
+            if ($row.prerelease -isnot [bool] -or $row.prerelease -or $row.draft -or $row.tag_name -cnotmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') { continue }
+            if (!$release -or [version]$row.tag_name.Substring(1) -gt [version]$release.tag_name.Substring(1)) { $release = $row }
+        }
+    }
     if ($release.prerelease -isnot [bool] -or $release.prerelease -or $release.draft -or $release.tag_name -cnotmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') {
         throw 'Expected a public stable mirror'
     }

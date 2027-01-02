@@ -26,6 +26,9 @@ jobs:
         shell: powershell
         run: ./.github/test-local-mirror.ps1
 
+      - name: Exercise source selection and API fallback
+        shell: powershell
+        run: ./tests/mirror.ps1
       - name: Verify one-time offline key enrollment
         shell: powershell
         run: |

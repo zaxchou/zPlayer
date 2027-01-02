@@ -54,7 +54,7 @@ try {
             Write-Host "Production latest signature verified: $($raw.tag_name)"
         } catch {
             if ($_.Exception.Message -notin @('Expected a public stable mirror','No trusted mirror release','Expected one signed update record')) { throw }
-            Write-Host "Production latest rejected before download: $($_.Exception.Message)"
+            Write-Host "Production release discovery rejected before download: $($_.Exception.Message)"
         }
         for ($attempt=1; $attempt -le 3; $attempt++) {
             try {

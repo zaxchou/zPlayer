@@ -45,6 +45,22 @@ try {
     $gitee.prerelease = $true
     Blocked { Get-MirrorItem $gitee '1.5.1' }
     $gitee.prerelease = $false
+    & {
+        function Invoke-RestMethod {
+            param($Uri,[switch]$UseBasicParsing,$MaximumRedirection,$Headers,$TimeoutSec)
+            if ($Uri -ceq 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases/latest') { throw 'HTTP 500' }
+            if ($Uri -cne 'https://gitee.com/api/v5/repos/zaxchou/z-player/releases?per_page=20') { throw 'Unexpected fallback' }
+            return $list
+        }
+        $list = @(@{ tag_name='v1.5.11'; prerelease=$true }, @{tag_name='v1.5.8';draft=$true;prerelease=$false})
+        Blocked { Read-MirrorRelease }
+        $list += $gitee
+        $list += @{tag_name='v1.5.1';prerelease=$false}
+        if ((Get-MirrorItem (Read-MirrorRelease) '1.5.1').Hash -cne $x64) { throw 'List fallback missed signed version' }
+        $list += @{tag_name='v1.5.10';prerelease=$false;body='unsigned'}
+        if ((Read-MirrorRelease).tag_name -cne 'v1.5.10') { throw 'Non-numeric release order' }
+        Blocked { Get-MirrorItem (Read-MirrorRelease) '1.5.1' }
+    }
     function Get-StableRelease { $script:primaryChecks++; if ($offline) { throw 'API unavailable' }; return $github }
     function Read-MirrorRelease { $script:checks++; return $gitee }
     function Receive-Update($item, $destination) {

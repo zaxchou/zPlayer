@@ -1,0 +1,55 @@
+name: Gitee release mirror
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check GitHub files, sync latest stable or verify public Gitee downloads
+        type: choice
+        options: [check, sync, verify]
+        default: check
+  workflow_run:
+    workflows: [Publish zPlayer]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: gitee-release-mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: >-
+      github.repository == 'zaxchou/zPlayer' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'workflow_dispatch' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 .github/test_gitee_mirror.py
+      - name: Check mirror configuration
+        id: config
+        env:
+          CONFIGURED: ${{ secrets.GITEE_TOKEN != '' }}
+          MODE: ${{ inputs.mode || 'sync' }}
+        run: |
+          echo "configured=$CONFIGURED" >> "$GITHUB_OUTPUT"
+          if [[ "$CONFIGURED" != true && "$MODE" != verify ]]; then
+            echo "::warning::No GITEE_TOKEN configured. Running read-only preflight only."
+          fi
+      - name: Public preflight
+        if: inputs.mode == 'check' || (inputs.mode != 'verify' && steps.config.outputs.configured != 'true')
+        run: python3 .github/gitee_mirror.py check
+      - name: Upload and verify latest stable packages
+        if: steps.config.outputs.configured == 'true' && (github.event_name == 'workflow_run' || inputs.mode == 'sync')
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python3 .github/gitee_mirror.py sync
+      - name: Verify as a client without credentials
+        if: inputs.mode == 'verify'
+        run: python3 .github/gitee_mirror.py verify

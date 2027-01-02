@@ -23,26 +23,28 @@
 </p>
 <!-- languages:end -->
 
-**Rápido, ligero y elegante.** El vídeo de prueba empezó en **0,2 s**. Instalador x64 de unos **13 MB** y temas claro y oscuro. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**Rápido, ligero y elegante.** El vídeo de prueba empezó en **0,2 s**. Instalador x64 de unos **14 MB** y temas claro y oscuro. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Avanza o retrocede con una mano. Mantén pulsada ← o → para previsualizar y suelta para saltar con precisión. F3 oculta la barra para dejar los subtítulos a la vista.
 
-[Descargar versión estable 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historial](../CHANGELOG.md)　·　[Controles de reproducción](brand/earthrise.png)　·　[Metodología](benchmarks/1.4.3.md)　·　[Informar de un error](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Descargar versión estable 1.5.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historial](../CHANGELOG.md)　·　[Controles de reproducción](brand/earthrise.png)　·　[Metodología](benchmarks/1.4.3.md)　·　[Informar de un error](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## Elige tu descarga
 
-| 1.4.4 | Instalador | Portátil |
+**[1.5.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.0) · Windows / Linux**　Busca subtítulos en el menú de subtítulos y comprueba la edición antes de descargarlos.
+
+| Windows / Linux 1.5.0 · macOS 1.4.4 | Instalador | Portátil |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-arm64-portable.tar.xz) |
 | **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
 | **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Código y compilación para Mac](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Código y compilación para Mac](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
 
 **macOS 13+**　Abre el DMG y arrastra zPlayer a Aplicaciones. Pulsa **⌘O** para abrir un vídeo o **⌘S** para cargar subtítulos locales. Descarga las actualizaciones manualmente desde Releases.
 
@@ -55,7 +57,7 @@ En F4, desactiva la opción de borrar la lista al salir para guardar las rutas l
 Se recomienda Debian 12 o Ubuntu 24.04 o posterior. Para ARM64 cambia amd64 por arm64. El paquete portátil necesita libmpv2 y Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.4_amd64.deb
+sudo apt install ./zplayer_1.5.0_amd64.deb
 ```
 
 Al iniciar por primera vez, zPlayer usa el idioma del sistema. Pasa el ratón sobre un botón para ver su función. Pulsa **F1** para ver los atajos. Pulsa [**F12**](brand/about.png) para abrir Acerca de y actualizaciones en el reproductor, ver las novedades o informar de un problema en GitHub.
@@ -90,7 +92,8 @@ Cada columna usa una máquina virtual Windows distinta. Los reproductores abrier
 | **L · Ctrl+L · Ctrl+Shift+S** | Muestra la lista, añade archivos o exporta a M3U8. |
 | **Ctrl+Shift+L** | Añade los archivos multimedia siguientes de la carpeta en orden natural. |
 | **Ctrl+J · Ctrl+B** | Cambia el segundo subtítulo o el fondo del texto. |
-| **F1 · Tab · F8** | Abre los atajos con F1, cambia de página con Tab y activa el modo mini con F8. |
+| **F1 · F8** | Personaliza el teclado y el ratón o cambia al modo mini. |
+| **S · Shift+S · Ctrl+C** | Guarda un fotograma, guárdalo con subtítulos o cópialo. |
 | **← → · F3** | Pulsa una vez para saltar con precisión. Mantén pulsado para ver fotogramas clave y suelta para ir al punto exacto. F3 alterna la ocultación de la barra. |
 | **, · . · Home** | Retrocede o avanza un fotograma con la coma y el punto. Inicio vuelve al principio. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ cambia el tamaño de los subtítulos. Ctrl+←/→ ajusta la sincronización. Ctrl+0 restablece ambos ajustes. Solo se aplican al archivo actual. |

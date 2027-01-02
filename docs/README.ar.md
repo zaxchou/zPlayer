@@ -25,26 +25,28 @@
 </p>
 <!-- languages:end -->
 
-**سريع وخفيف وأنيق.** بدأ تشغيل مقطع الاختبار خلال **0.2 ثانية**. حجم مثبّت x64 نحو **13 ميغابايت** مع مظهرين فاتح وداكن. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**سريع وخفيف وأنيق.** بدأ تشغيل مقطع الاختبار خلال **0.2 ثانية**. حجم مثبّت x64 نحو **14 ميغابايت** مع مظهرين فاتح وداكن. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 تنقّل بيد واحدة. اضغط مطولًا على ← أو → للمعاينة ثم اترك المفتاح للانتقال بدقة. يتيح F3 إخفاء الشريط تلقائيًا لتظل الترجمة ظاهرة.
 
-[تنزيل الإصدار المستقر 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[سجل التغييرات](../CHANGELOG.md)　·　[عناصر التحكم بالتشغيل](brand/earthrise.png)　·　[منهجية القياس](benchmarks/1.4.3.md)　·　[الإبلاغ عن مشكلة](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[تنزيل الإصدار المستقر 1.5.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[سجل التغييرات](../CHANGELOG.md)　·　[عناصر التحكم بالتشغيل](brand/earthrise.png)　·　[منهجية القياس](benchmarks/1.4.3.md)　·　[الإبلاغ عن مشكلة](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## اختر الحزمة
 
-| 1.4.4 | المثبّت | النسخة المحمولة |
+**[1.5.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.0) · Windows / Linux**　ابحث عن الترجمة من قائمة الترجمات وتحقق من إصدار الفيديو قبل التنزيل.
+
+| Windows / Linux 1.5.0 · macOS 1.4.4 | المثبّت | النسخة المحمولة |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-arm64-portable.tar.xz) |
 | **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
 | **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [شفرة إصدار Mac ودليل البناء](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [شفرة إصدار Mac ودليل البناء](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
 
 **macOS 13+**　افتح ملف DMG واسحب zPlayer إلى مجلد التطبيقات. اضغط على **⌘O** لفتح فيديو أو **⌘S** لتحميل ملف ترجمة محلي. نزّل التحديثات يدويًا من صفحة الإصدارات.
 
@@ -57,7 +59,7 @@
 نوصي باستخدام Debian 12 أو Ubuntu 24.04 أو أحدث. لمعمارية ARM64 استبدل amd64 بـ arm64 في الأمر أدناه. تحتاج النسخة المحمولة إلى libmpv2 وZenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.4_amd64.deb
+sudo apt install ./zplayer_1.5.0_amd64.deb
 ```
 
 عند التشغيل الأول، يستخدم zPlayer لغة النظام. مرّر المؤشر فوق الأزرار لرؤية التلميحات. اضغط **F1** لعرض الاختصارات. اضغط على [**F12**](brand/about.png) لفتح «حول البرنامج والتحديثات» داخل المشغّل وقراءة ملاحظات الإصدار أو الإبلاغ عن مشكلة على GitHub.
@@ -92,7 +94,8 @@ sudo apt install ./zplayer_1.4.4_amd64.deb
 | **L · Ctrl+L · Ctrl+Shift+S** | اعرض القائمة أو أضف ملفات أو احفظها بصيغة M3U8. |
 | **Ctrl+Shift+L** | أضف ملفات الوسائط التالية في المجلد بالترتيب الطبيعي. |
 | **Ctrl+J · Ctrl+B** | بدّل الترجمة الثانية أو أظهر خلفية النص وأخفها. |
-| **F1 · Tab · F8** | افتح الاختصارات باستخدام F1 وتنقّل بين الصفحتين باستخدام Tab وبدّل الوضع المصغّر باستخدام F8. |
+| **F1 · F8** | تخصيص أزرار لوحة المفاتيح والماوس أو تبديل الوضع المصغّر. |
+| **S · Shift+S · Ctrl+C** | حفظ الإطار أو حفظه مع الترجمة أو نسخه. |
 | **← → · F3** | اضغط مرة للانتقال الدقيق. استمر بالضغط لمعاينة الإطارات الرئيسية ثم أفلت للوصول إلى الموضع المطلوب. يبدّل F3 إخفاء الشريط تلقائيًا. |
 | **, · . · Home** | استخدم الفاصلة والنقطة للرجوع أو التقدم إطارًا واحدًا. يعيدك Home إلى البداية. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | يغيّر Ctrl+↑/↓ حجم الترجمة ويضبط Ctrl+←/→ توقيتها. يعيد Ctrl+0 الإعدادين إلى قيمتيهما الأصليتين. تسري التغييرات على الملف الحالي فقط. |

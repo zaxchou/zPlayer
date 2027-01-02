@@ -23,26 +23,28 @@
 </p>
 <!-- languages:end -->
 
-**Быстрый, лёгкий, красивый.** Тестовый ролик запустился за **0,2 с**. Установщик x64 занимает около **13 МБ**. На выбор светлая и тёмная темы. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**Быстрый, лёгкий, красивый.** Тестовый ролик запустился за **0,2 с**. Установщик x64 занимает около **14 МБ**. На выбор светлая и тёмная темы. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Перематывайте одной рукой. Удерживайте ← или → для просмотра и отпустите для точного перехода. F3 включает автоскрытие панели, чтобы она не закрывала субтитры.
 
-[Стабильная версия 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[История версий](../CHANGELOG.md)　·　[Управление воспроизведением](brand/earthrise.png)　·　[Методика](benchmarks/1.4.3.md)　·　[Сообщить об ошибке](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Стабильная версия 1.5.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[История версий](../CHANGELOG.md)　·　[Управление воспроизведением](brand/earthrise.png)　·　[Методика](benchmarks/1.4.3.md)　·　[Сообщить об ошибке](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## Выбор пакета
 
-| 1.4.4 | Установщик | Портативная версия |
+**[1.5.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.0) · Windows / Linux**　Найдите субтитры в меню субтитров и проверьте версию видео перед загрузкой.
+
+| Windows / Linux 1.5.0 · macOS 1.4.4 | Установщик | Портативная версия |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-arm64-portable.tar.xz) |
 | **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
 | **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Исходный код и сборка для Mac](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Исходный код и сборка для Mac](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
 
 **macOS 13+**　Откройте DMG и перетащите zPlayer в папку «Программы». Нажмите **⌘O**, чтобы открыть видео, или **⌘S**, чтобы загрузить локальные субтитры. Обновления скачивайте вручную из раздела Releases.
 
@@ -55,7 +57,7 @@
 Рекомендуется Debian 12 или Ubuntu 24.04 и новее. Для ARM64 замените amd64 на arm64. Портативной версии нужны libmpv2 и Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.4_amd64.deb
+sudo apt install ./zplayer_1.5.0_amd64.deb
 ```
 
 При первом запуске zPlayer использует язык системы. Наведите указатель на кнопку, чтобы увидеть подсказку. Нажмите **F1**, чтобы открыть список горячих клавиш. Нажмите [**F12**](brand/about.png), чтобы открыть раздел «О программе и обновления» в плеере, посмотреть изменения или сообщить о проблеме на GitHub.
@@ -90,7 +92,8 @@ sudo apt install ./zplayer_1.4.4_amd64.deb
 | **L · Ctrl+L · Ctrl+Shift+S** | Показать список, добавить файлы или сохранить M3U8. |
 | **Ctrl+Shift+L** | Добавить следующие файлы из этой папки в естественном порядке. |
 | **Ctrl+J · Ctrl+B** | Сменить вторые субтитры или включить фон текста. |
-| **F1 · Tab · F8** | F1 открывает подсказки, Tab меняет страницу, F8 переключает мини-режим. |
+| **F1 · F8** | Настроить клавиатуру и мышь или переключить мини-режим. |
+| **S · Shift+S · Ctrl+C** | Сохранить кадр, сохранить его с субтитрами или скопировать. |
 | **← → · F3** | Одно нажатие для точного перехода. Удерживайте для просмотра ключевых кадров, отпустите для перехода к цели. F3 управляет скрытием панели. |
 | **, · . · Home** | Запятая и точка позволяют перейти на кадр назад или вперёд. Home возвращает к началу. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ меняет размер субтитров, Ctrl+←/→ сдвигает их по времени. Ctrl+0 сбрасывает обе настройки. Они действуют только для текущего файла. |

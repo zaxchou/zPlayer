@@ -23,26 +23,28 @@
 </p>
 <!-- languages:end -->
 
-**빠르고 가볍고 아름답게.** 테스트 영상 재생까지 약 **0.2초**가 걸렸습니다. x64 설치 파일은 약 **13 MB**이며 밝은 테마와 어두운 테마를 지원합니다. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**빠르고 가볍고 아름답게.** 테스트 영상 재생까지 약 **0.2초**가 걸렸습니다. x64 설치 파일은 약 **14 MB**이며 밝은 테마와 어두운 테마를 지원합니다. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 한 손으로 ← 또는 → 키를 길게 눌러 미리 보고 손을 떼면 정확한 위치로 이동합니다. F3으로 도구 모음을 자동으로 숨겨 자막을 가리지 않게 하세요.
 
-[안정 버전 다운로드 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[변경 기록](../CHANGELOG.md)　·　[재생 컨트롤](brand/earthrise.png)　·　[측정 방법](benchmarks/1.4.3.md)　·　[문제 신고](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[안정 버전 다운로드 1.5.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[변경 기록](../CHANGELOG.md)　·　[재생 컨트롤](brand/earthrise.png)　·　[측정 방법](benchmarks/1.4.3.md)　·　[문제 신고](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## 다운로드 선택
 
-| 1.4.4 | 설치형 | 무설치형 |
+**[1.5.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.0) · Windows / Linux**　자막 메뉴에서 온라인 자막을 검색하고 다운로드 전에 영상 버전을 확인하세요.
+
+| Windows / Linux 1.5.0 · macOS 1.4.4 | 설치형 | 무설치형 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-arm64-portable.tar.xz) |
 | **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
 | **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac 소스 코드 및 빌드 안내](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac 소스 코드 및 빌드 안내](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
 
 **macOS 13+**　DMG를 열고 zPlayer를 응용 프로그램 폴더로 드래그하세요. **⌘O**로 동영상을 열고 **⌘S**로 로컬 자막을 불러올 수 있습니다. 업데이트는 Releases에서 직접 다운로드하세요.
 
@@ -55,7 +57,7 @@ F4에서 종료 시 목록 지우기를 끄면 로컬 파일 경로가 저장되
 Debian 12 또는 Ubuntu 24.04 이상을 권장합니다. ARM64에서는 아래 amd64를 arm64로 바꾸세요. 무설치형에는 libmpv2와 Zenity가 필요합니다.
 
 ```sh
-sudo apt install ./zplayer_1.4.4_amd64.deb
+sudo apt install ./zplayer_1.5.0_amd64.deb
 ```
 
 처음 실행하면 시스템 언어를 따릅니다. 버튼에 마우스를 올리면 도움말이 표시됩니다. **F1** 키로 단축키를 확인하세요. [**F12**](brand/about.png) 키로 플레이어 안에서 정보 및 업데이트를 열어 변경 사항을 확인하거나 GitHub에 문제를 신고하세요.
@@ -90,7 +92,8 @@ F4에서 13개 언어, 글자 크기 3단계, 화면 밀도 2단계를 선택할
 | **L · Ctrl+L · Ctrl+Shift+S** | 목록 열기, 파일 추가, M3U8 저장. |
 | **Ctrl+Shift+L** | 같은 폴더의 나머지 미디어를 자연 정렬 순서로 추가합니다. |
 | **Ctrl+J · Ctrl+B** | 두 번째 자막을 바꾸거나 자막 배경을 켜고 끕니다. |
-| **F1 · Tab · F8** | F1로 단축키를 열고 Tab으로 페이지를 넘기세요. F8로 미니 모드를 전환합니다. |
+| **F1 · F8** | 키보드와 마우스 동작 설정 또는 미니 모드 전환. |
+| **S · Shift+S · Ctrl+C** | 화면 저장, 자막과 함께 저장, 화면 복사. |
 | **← → · F3** | 한 번 누르면 정확히 이동합니다. 길게 누르면 키 프레임을 미리 보고 놓으면 목표 지점으로 이동합니다. F3로 조작 막대 자동 숨김을 전환합니다. |
 | **, · . · Home** | 쉼표와 마침표로 한 프레임씩 뒤로 또는 앞으로 이동합니다. Home을 누르면 처음으로 돌아갑니다. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓로 자막 크기를, Ctrl+←/→로 표시 시간을 조절합니다. Ctrl+0으로 둘 다 초기화합니다. 현재 파일에만 적용됩니다. |

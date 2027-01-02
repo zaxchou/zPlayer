@@ -23,26 +23,28 @@
 </p>
 <!-- languages:end -->
 
-**Rapide, léger et élégant.** La vidéo de test a démarré en **0,2 s**. Environ **13 Mo** pour l’installateur x64, avec un thème clair et un thème sombre. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**Rapide, léger et élégant.** La vidéo de test a démarré en **0,2 s**. Environ **14 Mo** pour l’installateur x64, avec un thème clair et un thème sombre. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Gardez ← ou → enfoncée d’une main pour prévisualiser, puis relâchez pour viser précisément. F3 masque automatiquement la barre pour laisser les sous-titres visibles.
 
-[Version stable 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historique](../CHANGELOG.md)　·　[Commandes de lecture](brand/earthrise.png)　·　[Protocole](benchmarks/1.4.3.md)　·　[Signaler un problème](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Version stable 1.5.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Historique](../CHANGELOG.md)　·　[Commandes de lecture](brand/earthrise.png)　·　[Protocole](benchmarks/1.4.3.md)　·　[Signaler un problème](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## Choisir un téléchargement
 
-| 1.4.4 | Installation | Portable |
+**[1.5.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.0) · Windows / Linux**　Cherchez des sous-titres dans le menu dédié et vérifiez la version avant le téléchargement.
+
+| Windows / Linux 1.5.0 · macOS 1.4.4 | Installation | Portable |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-arm64-portable.tar.xz) |
 | **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
 | **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Code source et compilation sur Mac](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Code source et compilation sur Mac](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
 
 **macOS 13+**　Ouvrez le DMG et faites glisser zPlayer dans Applications. Utilisez **⌘O** pour ouvrir une vidéo et **⌘S** pour charger des sous-titres locaux. Téléchargez les mises à jour manuellement depuis Releases.
 
@@ -55,7 +57,7 @@ Dans F4, désactivez l’effacement de la liste à la fermeture pour enregistrer
 Utilisez Debian 12 ou Ubuntu 24.04 ou une version ultérieure. Pour ARM64, remplacez amd64 par arm64. La version portable nécessite libmpv2 et Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.4_amd64.deb
+sudo apt install ./zplayer_1.5.0_amd64.deb
 ```
 
 Au premier lancement, zPlayer utilise la langue du système. Survolez un bouton pour afficher une infobulle. Appuyez sur **F1** pour les raccourcis. Appuyez sur [**F12**](brand/about.png) pour ouvrir « À propos et mises à jour » dans le lecteur, consulter les nouveautés ou signaler un problème sur GitHub.
@@ -90,7 +92,8 @@ Chaque colonne correspond à une machine virtuelle Windows distincte. Après un 
 | **L · Ctrl+L · Ctrl+Shift+S** | Afficher la liste, ajouter des fichiers ou exporter en M3U8. |
 | **Ctrl+Shift+L** | Ajouter les médias suivants du dossier dans l’ordre naturel. |
 | **Ctrl+J · Ctrl+B** | Changer le deuxième sous-titre ou afficher le fond du texte. |
-| **F1 · Tab · F8** | F1 ouvre les raccourcis, Tab change de page et F8 active ou désactive le mode mini. |
+| **F1 · F8** | Personnaliser les commandes du clavier et de la souris ou activer le mode mini. |
+| **S · Shift+S · Ctrl+C** | Enregistrer une image, l’enregistrer avec les sous-titres ou la copier. |
 | **← → · F3** | Appuyer une fois pour un saut précis. Maintenir pour voir les images clés, puis relâcher pour atteindre la cible. F3 active ou désactive le masquage de la barre. |
 | **, · . · Home** | La virgule et le point permettent de reculer ou d’avancer d’une image. Début revient au début du fichier. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ règle la taille des sous-titres et Ctrl+←/→ leur décalage. Ctrl+0 réinitialise les deux réglages. Seul le fichier en cours est concerné. |

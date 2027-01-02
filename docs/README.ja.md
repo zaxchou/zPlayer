@@ -23,26 +23,28 @@
 </p>
 <!-- languages:end -->
 
-**速く、軽く、美しく。** テスト動画は約 **0.2 秒** で再生開始。x64 インストーラーは約 **13 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**速く、軽く、美しく。** テスト動画は約 **0.2 秒** で再生開始。x64 インストーラーは約 **14 MB**。ライトとダークの 2 つのテーマを選べます。 <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 片手で ← または → を長押ししてプレビューし、離すと正確に移動します。F3 で操作バーを自動的に隠せば、字幕が見えます。
 
-[安定版をダウンロード 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[再生コントロール](brand/earthrise.png)　·　[測定方法](benchmarks/1.4.3.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[安定版をダウンロード 1.5.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[変更履歴](../CHANGELOG.md)　·　[再生コントロール](brand/earthrise.png)　·　[測定方法](benchmarks/1.4.3.md)　·　[不具合の報告](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## ダウンロード
 
-| 1.4.4 | インストーラー | ポータブル版 |
+**[1.5.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.0) · Windows / Linux**　字幕メニューからオンラインで字幕を検索できます。ダウンロード前に映像のバージョンを確認してください。
+
+| Windows / Linux 1.5.0 · macOS 1.4.4 | インストーラー | ポータブル版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-arm64-portable.tar.xz) |
 | **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
 | **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac 版のソースとビルド手順](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac 版のソースとビルド手順](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
 
 **macOS 13+**　DMG を開き、zPlayer を「アプリケーション」にドラッグします。**⌘O** で動画を開き、**⌘S** で手元の字幕ファイルを読み込めます。更新版は Releases から手動でダウンロードしてください。
 
@@ -55,7 +57,7 @@ F4 で終了時のリスト消去をオフにすると、ローカルファイ�
 Debian 12 または Ubuntu 24.04 以降を推奨します。ARM64 では下の amd64 を arm64 に変更してください。ポータブル版には libmpv2 と Zenity が必要です。
 
 ```sh
-sudo apt install ./zplayer_1.4.4_amd64.deb
+sudo apt install ./zplayer_1.5.0_amd64.deb
 ```
 
 初回起動時はシステムの言語に従います。ボタンにマウスを合わせると操作のヒントが表示されます。**F1** でショートカットを確認できます。[**F12**](brand/about.png) でプレーヤー内の「概要と更新」を開き、更新履歴の確認や GitHub での不具合報告ができます。
@@ -90,7 +92,8 @@ F4 で表示言語を 13 言語から選べます。文字サイズは 3 段階�
 | **L · Ctrl+L · Ctrl+Shift+S** | リストを表示、ファイルを追加、M3U8 に保存します。 |
 | **Ctrl+Shift+L** | 同じフォルダー内の続きのファイルを自然順で追加します。 |
 | **Ctrl+J · Ctrl+B** | 第 2 字幕の切り替えと文字字幕の背景のオン・オフ。 |
-| **F1 · Tab · F8** | F1 で操作一覧を開き、Tab でページを切り替え、F8 でミニモードを切り替えます。 |
+| **F1 · F8** | キーボードとマウスの操作を変更、ミニモードを切り替え。 |
+| **S · Shift+S · Ctrl+C** | 画像を保存、字幕付きで保存、画像をコピー。 |
 | **← → · F3** | 単押しで正確に移動。長押しでキーフレームをプレビューし、離すと目的の位置に移動します。F3 でバーの自動非表示を切り替えます。 |
 | **, · . · Home** | コンマとピリオドで 1 フレーム戻る、進む操作ができます。Home で先頭に戻ります。 |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ で字幕の大きさ、Ctrl+←/→ でタイミングを調整します。Ctrl+0 で両方をリセットできます。変更は現在のファイルだけに適用されます。 |

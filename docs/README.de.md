@@ -23,26 +23,28 @@
 </p>
 <!-- languages:end -->
 
-**Schnell, schlank und schön.** Das Testvideo startete in **0,2 s**. Der x64-Installer ist rund **13 MB** klein. Helles und dunkles Design zur Wahl. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
+**Schnell, schlank und schön.** Das Testvideo startete in **0,2 s**. Der x64-Installer ist rund **14 MB** klein. Helles und dunkles Design zur Wahl. <sup>[↗ 1.4.3](benchmarks/1.4.3.md)</sup>
 
 Mit einer Hand spulen. Für die Vorschau ← oder → gedrückt halten, zum genauen Springen loslassen. F3 blendet die Leiste automatisch aus und hält Untertitel frei.
 
-[Stabile Version 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Wiedergabesteuerung](brand/earthrise.png)　·　[Messverfahren](benchmarks/1.4.3.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Stabile Version 1.5.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Änderungen](../CHANGELOG.md)　·　[Wiedergabesteuerung](brand/earthrise.png)　·　[Messverfahren](benchmarks/1.4.3.md)　·　[Fehler melden](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## Download auswählen
 
-| 1.4.4 | Installation | Portabel |
+**[1.5.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.0) · Windows / Linux**　Im Untertitelmenü nach Untertiteln suchen und vor dem Download die Fassung prüfen.
+
+| Windows / Linux 1.5.0 · macOS 1.4.4 | Installation | Portabel |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-arm64-portable.tar.xz) |
 | **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
 | **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac-Quellcode und Bauanleitung](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac-Quellcode und Bauanleitung](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
 
 **macOS 13+**　Öffne die DMG-Datei und ziehe zPlayer in den Ordner „Programme“. Mit **⌘O** öffnest du Videos, mit **⌘S** lädst du lokale Untertitel. Updates bekommst du manuell unter Releases.
 
@@ -55,7 +57,7 @@ In F4 das Leeren beim Beenden deaktivieren. Dann werden lokale Dateipfade gespei
 Empfohlen werden Debian ab 12 oder Ubuntu ab 24.04. Für ARM64 unten amd64 durch arm64 ersetzen. Die portable Ausgabe braucht libmpv2 und Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.4_amd64.deb
+sudo apt install ./zplayer_1.5.0_amd64.deb
 ```
 
 Beim ersten Start übernimmt zPlayer die Systemsprache. Halte den Mauszeiger über eine Schaltfläche, um einen Hinweis zu sehen. **F1** zeigt die Tastenkürzel. Mit [**F12**](brand/about.png) öffnest du „Info und Updates“ im Player. Dort findest du die Versionshinweise und kannst Probleme auf GitHub melden.
@@ -90,7 +92,8 @@ Jede Spalte stammt von einer eigenen Windows-VM. Nach einem Probelauf öffnete j
 | **L · Ctrl+L · Ctrl+Shift+S** | Liste anzeigen, Dateien hinzufügen oder als M3U8 speichern. |
 | **Ctrl+Shift+L** | Die übrigen Medien im Ordner in natürlicher Reihenfolge anhängen. |
 | **Ctrl+J · Ctrl+B** | Zweiten Untertitel wechseln oder Texthintergrund ein- und ausschalten. |
-| **F1 · Tab · F8** | F1 öffnet die Tastenkürzel, Tab blättert, F8 schaltet den Mini-Modus um. |
+| **F1 · F8** | Tastatur und Maus anpassen oder den Mini-Modus umschalten. |
+| **S · Shift+S · Ctrl+C** | Ein Bild speichern, mit Untertiteln speichern oder kopieren. |
 | **← → · F3** | Kurz drücken für genaue Sprünge, halten für eine Vorschau der Schlüsselbilder. Beim Loslassen wird das Ziel angesteuert. F3 schaltet das Ausblenden der Leiste um. |
 | **, · . · Home** | Mit Komma und Punkt gehst du ein Bild zurück oder vor. Pos1 springt zum Anfang. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ ändert die Untertitelgröße, Ctrl+←/→ den Zeitversatz. Ctrl+0 setzt beides zurück. Die Änderungen gelten nur für die aktuelle Datei. |

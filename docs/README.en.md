@@ -25,26 +25,28 @@
 
 **Missed a line of dialogue?** Tap ← to jump back. Hold ← or → to preview, then release to land on the exact moment. The toolbar stays out of the way of subtitles by default. Move the mouse to bring it back.
 
-The **13.1 MB** Windows x64 installer includes the decoder. Choose a [light](brand/prefs-light.png) or [dark](brand/queue-dark.png) theme, display two subtitle tracks, adjust playback speed or pick up where you left off.
+The **13.9 MB** Windows x64 installer includes the decoder. Choose a [light](brand/prefs-light.png) or [dark](brand/queue-dark.png) theme, display two subtitle tracks, adjust playback speed or pick up where you left off.
 
 <sub>On a Windows VM, zPlayer 1.4.3 showed the first frame of our 1080p clip in 184 ms without audio and 211 ms with audio. Both figures are medians of six runs after warm-up. The first launch can take longer.</sub>
 
-[Download stable 1.4.4](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Playback controls](brand/earthrise.png)　·　[Methodology](benchmarks/1.4.3.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
+[Download stable 1.5.0](https://github.com/zaxchou/zPlayer/releases/latest)　·　[Changelog](../CHANGELOG.md)　·　[Playback controls](brand/earthrise.png)　·　[Methodology](benchmarks/1.4.3.md)　·　[Report an issue](https://github.com/zaxchou/zPlayer/issues/new/choose)
 
 </div>
 
 ## Choose your download
 
-| 1.4.4 | Installer | Portable |
+**[1.5.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.0) · Windows / Linux**　Search for subtitles from the subtitle menu and check the edition before downloading.
+
+| Windows / Linux 1.5.0 · macOS 1.4.4 | Installer | Portable |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-arm64-portable.tar.xz) |
 | **macOS · Apple Silicon** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
 | **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac source and build guide](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac source and build guide](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
 
 **macOS 13+**　Open the DMG and drag zPlayer into Applications. Press **⌘O** to open a video or **⌘S** to load local subtitles. Download updates manually from Releases.
 
@@ -57,7 +59,7 @@ Turn off **Clear list on exit** in F4 to save local file paths and restore your 
 On Linux, use Debian 12 or Ubuntu 24.04 or later. For ARM64, replace amd64 with arm64 below. The portable archive needs system packages libmpv2 and Zenity.
 
 ```sh
-sudo apt install ./zplayer_1.4.4_amd64.deb
+sudo apt install ./zplayer_1.5.0_amd64.deb
 ```
 
 On first launch, zPlayer follows your system language. Hover over a button for a hint or press **F1** for shortcuts. Press [**F12**](brand/about.png) to open About & updates in the player, read release notes, visit GitHub or report a problem.
@@ -92,7 +94,8 @@ Each column used a separate Windows VM. Players took turns opening the same 1080
 | **L · Ctrl+L · Ctrl+Shift+S** | Show the queue, append files or export M3U8. |
 | **Ctrl+Shift+L** | Append the remaining media in this folder in natural order. |
 | **Ctrl+J · Ctrl+B** | Cycle the second subtitle or toggle the text backdrop. |
-| **F1 · Tab · F8** | Open shortcuts with F1, change pages with Tab and toggle mini mode with F8. |
+| **F1 · F8** | Customize keyboard and mouse controls or toggle mini mode. |
+| **S · Shift+S · Ctrl+C** | Save a frame, save it with subtitles, or copy it. |
 | **← → · F3** | Tap to seek precisely. Hold to preview keyframes, then release to land on target. F3 toggles automatic toolbar hiding on key presses. |
 | **, · . · Home** | Use comma and period to step back and forward one frame. Home returns to the start. |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | Ctrl+↑/↓ resizes subtitles. Ctrl+←/→ adjusts timing. Ctrl+0 resets both. Changes apply only to the current file. |

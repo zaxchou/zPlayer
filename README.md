@@ -23,12 +23,12 @@
 </p>
 <!-- languages:end -->
 
-**[Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip)　·　[Mac M 系列](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg)　·　[Mac Intel](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg)　·　[全部版本](#选择下载包)
+**[Windows 安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe)**　·　[Windows 免安装版](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip)　·　[Mac M 系列](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg)　·　[Mac Intel](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg)　·　[全部版本](#选择下载包)
 
 **想再听一遍刚才那句台词？** 轻按 ← 回退，按住 ← 或 → 连续预览，松手就能精确定位。<br>
 单手快进快退时，工具栏默认收起，不挡字幕。移动鼠标就能唤回[播放控件](docs/brand/earthrise.png)。
 
-Windows x64 安装包只有 **13.1 MB**，自带解码库。支持[浅色](docs/brand/prefs-light.png)和[深色](docs/brand/queue-dark.png)主题、双字幕、倍速播放和断点续播。
+Windows x64 安装包只有 **13.9 MB**，自带解码库。支持[浅色](docs/brand/prefs-light.png)和[深色](docs/brand/queue-dark.png)主题、双字幕、倍速播放和断点续播。
 
 <sub>海报数据来自 zPlayer 1.4.3 的 Windows 虚拟机测试。1080p 视频预热后各测 6 次，无音轨和带音轨的中位数分别为 184 和 211 毫秒。首次打开可能更慢。</sub>
 
@@ -38,16 +38,18 @@ Windows x64 安装包只有 **13.1 MB**，自带解码库。支持[浅色](docs/
 
 ## 选择下载包
 
-| 1.4.4 | 安装版 | 免安装版 |
+**[1.5.0](https://github.com/zaxchou/zPlayer/releases/tag/v1.5.0) · Windows / Linux**　从字幕菜单搜索在线字幕，核对版本后再下载。
+
+| Windows / Linux 1.5.0 · macOS 1.4.4 | 安装版 | 免安装版 |
 | --- | --- | --- |
-| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-x64-portable.zip) |
-| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Windows-arm64-portable.zip) |
-| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-x64-portable.tar.xz) |
-| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zplayer_1.4.4_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-Linux-arm64-portable.tar.xz) |
+| **Windows x64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-x64-portable.zip) |
+| **Windows ARM64** | [Setup](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-setup.exe) | [ZIP](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Windows-arm64-portable.zip) |
+| **Linux x64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_amd64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-x64-portable.tar.xz) |
+| **Linux ARM64** | [DEB](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zplayer_1.5.0_arm64.deb) | [TAR.XZ](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/zPlayer-1.5.0-Linux-arm64-portable.tar.xz) |
 | **macOS · Apple Silicon（M 系列）** | [DMG · ARM64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-arm64.dmg) | — |
 | **macOS · Intel** | [DMG · x64](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/zPlayer-1.4.4-macOS-x64.dmg) | — |
 
-[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac 源码与构建说明](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
+[Windows / Linux SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.5.0/SHA256SUMS.txt) · [macOS SHA-256](https://github.com/zaxchou/zPlayer/releases/download/v1.4.4/SHA256SUMS-macOS.txt) · [Mac 源码与构建说明](https://github.com/zaxchou/zPlayer/blob/b0b4d5db6a79aabf576de864e9547b540bec8248/macos/README.md)
 
 **macOS 13+**　打开 DMG，把 zPlayer 拖到「应用程序」。按 **⌘O** 打开视频，按 **⌘S** 加载本地字幕。后续更新请从发布页手动下载。
 
@@ -60,7 +62,7 @@ Windows 的安装程序仅为当前用户安装。也可以完整解压 ZIP，�
 Linux 推荐 Debian 12 或 Ubuntu 24.04 及以上。使用下方命令安装，ARM64 请将 amd64 改为 arm64。解压版需要系统提供 libmpv2 和 Zenity。
 
 ```sh
-sudo apt install ./zplayer_1.4.4_amd64.deb
+sudo apt install ./zplayer_1.5.0_amd64.deb
 ```
 
 首次使用时，界面默认跟随系统语言。悬停查看操作提示，按 **F1** 查看快捷键。按 [**F12**](docs/brand/about.png) 打开内嵌的「关于与更新」，可以查看更新日志、访问 GitHub 和反馈问题。
@@ -97,7 +99,8 @@ sudo apt install ./zplayer_1.4.4_amd64.deb
 | **L · Ctrl+L · Ctrl+Shift+S** | 显示播放列表、追加文件、导出 M3U8。 |
 | **Ctrl+Shift+L** | 按自然顺序追加同一文件夹里的后续媒体。 |
 | **Ctrl+J · Ctrl+B** | 切换第二字幕、切换文字字幕底色。 |
-| **F1 · Tab · F8** | 按 F1 查看快捷键，Tab 翻页。按 F8 切换迷你窗口。 |
+| **F1 · F8** | 自定义键盘和鼠标操作，切换迷你窗口。 |
+| **S · Shift+S · Ctrl+C** | 截图、带字幕截图、复制画面。 |
 | **← → · F3** | 单击精确跳转，连按预览关键帧，松手后精确定位。用 F3 切换键盘操作时是否隐藏底栏。 |
 | **, · . · Home** | 用英文逗号和句号后退、前进一帧，按 Home 回到开头。 |
 | **Ctrl+↑ ↓ · Ctrl+← → · Ctrl+0** | 用 Ctrl+↑/↓ 调整字幕大小，Ctrl+←/→ 校准时间，Ctrl+0 重置。调整只对当前文件生效。 |

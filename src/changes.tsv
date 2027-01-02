@@ -1,66 +1,53 @@
 1.5.2	1.5.1
-zh-CN	界面字号	原来的 5 档百分比改为 12–26 px 下拉选择，每次可调 1 px。新配置默认 16 px，保留已有字号。这里调的是界面文字，不影响字幕。
-zh-CN	紧凑导航	顶部各页签之间留出间隔，当前页和鼠标悬停的按钮更容易分辨。缩窄窗口时仍使用统一字号。
-zh-CN	设置行距	紧凑布局增加标题与选项之间的留白，舒适布局为每行留出更多空间。首页高度不够时可滚动查看。
-zh-CN	文件图标 · Windows	安装或打开首页时，尝试更新同一路径下完整的旧版关联。保留系统默认应用。若仍显示旧图标，请按 F2 添加或修复关联，再检查 Windows 默认应用。
-zh-CN	更新日志	现在按相邻版本列出变化。长内容可滚动阅读，返回和 GitHub Releases 入口保持可见。
-en	Interface text	The five percentages become a 12–26 px menu with 1 px steps. New profiles start at 16 px. Existing choices and subtitle sizes stay unchanged.
-en	Compact navigation	A gap separates the current tab from the one under the pointer. Tabs keep a consistent type size as the window narrows.
-en	Settings spacing	Compact mode gives field labels more space. Comfortable mode has taller rows. Scroll on Home when the window is short.
-en	File icons on Windows	Setup and Home can migrate intact legacy associations for this copy without changing your default app. Still seeing old icons? Use F2 to repair associations and check Windows defaults.
-en	Release notes	Changes are listed against the previous version. Scroll longer notes while Back and GitHub Releases stay visible.
-zh-TW	介面字級	原有 5 種比例改為 12–26 px 選單，每次調整 1 px。新設定預設 16 px，保留原有字級，不影響字幕。
-zh-TW	精簡導覽	頂部分頁之間保留間隔，方便區分目前分頁與滑鼠指向的分頁。視窗縮窄時字級仍一致。
-zh-TW	設定間距	精簡模式增加標籤與選項間距，舒適模式加高各列。首頁高度不足時可捲動。
-zh-TW	Windows 檔案圖示	安裝或開啟首頁時會嘗試更新相同路徑的完整舊關聯，不變更預設應用程式。若仍顯示舊圖示，請按 F2 修復關聯並檢查系統設定。
-zh-TW	更新紀錄	列出與上一版的差異。捲動閱讀時仍可返回或前往 GitHub Releases。
-ja	文字サイズ	5 段階の比率から 12～26 px のメニューに変更。1 px 刻みで選べます。初期値は 16 px。既存の設定と字幕は変わりません。
-ja	コンパクト表示	タブの間隔を広げ、選択中のタブとポインター下のタブを区別しやすくしました。狭い画面でも文字サイズは揃います。
-ja	設定の行間	コンパクト表示では項目名の下に余白を追加し、ゆったり表示では行を高くしました。ホーム画面でスクロールできます。
-ja	Windows のアイコン	同じ場所の旧版の関連付けが揃っていれば、インストール時またはホームで更新します。既定のアプリは変更しません。必要なら F2 で修復してください。
-ja	更新履歴	前のバージョンからの変更点を表示します。スクロール中も戻るボタンと GitHub Releases が表示されます。
-ko	글자 크기	기존 5단계 대신 12–26 px 사이에서 1 px씩 선택합니다. 새 설정은 16 px로 시작하며 기존 값과 자막은 유지됩니다.
-ko	간결한 탐색	탭 사이에 여백을 두어 현재 탭과 마우스를 올린 탭을 구분합니다. 좁은 창에서도 글자 크기가 일정합니다.
-ko	설정 간격	간결 모드에서는 항목 이름 아래에 여백을 더하고 여유 모드에서는 행 높이를 늘렸습니다. 홈에서 스크롤할 수 있습니다.
-ko	Windows 파일 아이콘	설치 또는 홈 진입 시 같은 경로의 온전한 이전 연결을 갱신합니다. 기본 앱은 바꾸지 않습니다. 필요하면 F2로 복구하세요.
-ko	업데이트 기록	이전 버전과의 차이를 표시합니다. 스크롤해도 뒤로 가기와 GitHub Releases가 계속 보입니다.
-es	Texto de la interfaz	El menú de 12 a 26 px sustituye los cinco porcentajes. Se ajusta de píxel en píxel. Los perfiles nuevos usan 16 px. Se conservan los ajustes y los subtítulos.
-es	Navegación compacta	El espacio entre pestañas distingue la activa de la que está bajo el puntero. Todas usan el mismo tamaño de letra.
-es	Ajustes	Más espacio bajo las etiquetas en modo compacto y filas más altas en modo cómodo. En Inicio se puede desplazar el contenido.
-es	Iconos de Windows	El instalador y la pantalla de inicio actualizan las asociaciones antiguas intactas de esta copia sin cambiar la aplicación predeterminada. Pulsa F2 para repararlas.
-es	Notas de versión	Se indican los cambios respecto a la versión anterior. Al desplazarte siguen visibles Volver y GitHub Releases.
-de	Schriftgröße	Statt fünf Prozentstufen stehen 12–26 px in Einerschritten zur Wahl. Neue Profile starten mit 16 px. Bisherige Einstellungen und Untertitel bleiben erhalten.
-de	Kompakte Navigation	Abstände trennen den aktiven Tab vom Tab unter dem Mauszeiger. Die Schriftgröße bleibt einheitlich.
-de	Einstellungen	Mehr Platz unter den Beschriftungen im kompakten Modus und höhere Zeilen im Komfortmodus. Die Startseite lässt sich scrollen.
-de	Windows-Dateisymbole	Setup und Startseite aktualisieren intakte alte Zuordnungen dieser Kopie. Die Standard-App bleibt unverändert. Bei Bedarf mit F2 reparieren.
-de	Versionshinweise	Änderungen beziehen sich auf die Vorgängerversion. Zurück und GitHub Releases bleiben beim Scrollen sichtbar.
-fr	Taille du texte	Les cinq pourcentages cèdent la place à un menu de 12 à 26 px par pas de 1 px. Les nouveaux profils utilisent 16 px. Vos réglages et les sous-titres sont conservés.
-fr	Navigation compacte	Un espace distingue l’onglet actif de celui sous le pointeur. La taille du texte reste uniforme.
-fr	Réglages	Plus d’espace sous les libellés en mode compact et des lignes plus hautes en mode confort. Le contenu défile sur l’accueil.
-fr	Icônes Windows	L’installation et l’accueil actualisent les anciennes associations intactes de cette copie sans changer l’application par défaut. F2 permet de les réparer.
-fr	Notes de version	Les changements sont comparés à la version précédente. Retour et GitHub Releases restent visibles pendant le défilement.
-ru	Размер текста	Вместо пяти значений в процентах можно выбрать от 12 до 26 px с шагом 1 px. Для новых профилей задано 16 px. Старые настройки и субтитры не меняются.
-ru	Компактная навигация	Отступы отделяют текущую вкладку от вкладки под указателем. Размер текста одинаков на всех вкладках.
-ru	Настройки	Больше места под подписями в компактном режиме и более высокие строки в просторном. На главной странице доступна прокрутка.
-ru	Значки Windows	Установщик и главная страница обновляют целые старые привязки этой копии, сохраняя приложение по умолчанию. Для исправления нажмите F2.
-ru	Список изменений	Показаны отличия от прошлой версии. При прокрутке остаются видны кнопка возврата и GitHub Releases.
-tr	Yazı boyutu	Beş yüzde seçeneğinin yerini 1 px adımlı 12–26 px menüsü aldı. Yeni profiller 16 px ile başlar. Mevcut ayarlar ve altyazılar değişmez.
-tr	Kompakt gezinme	Sekmeler arasındaki boşluk etkin sekmeyi işaretçinin altındakinden ayırır. Yazı boyutu tutarlıdır.
-tr	Ayarlar	Kompakt görünümde etiket altları daha boş, rahat görünümde satırlar daha yüksek. Ana sayfayı kaydırabilirsiniz.
-tr	Windows simgeleri	Kurulum ve ana sayfa bu kopyanın eksiksiz eski ilişkilendirmelerini günceller. Varsayılan uygulama değişmez. Onarım için F2 tuşuna basın.
-tr	Sürüm notları	Önceki sürüme göre değişiklikler listelenir. Kaydırırken Geri ve GitHub Releases görünür kalır.
-pt-BR	Texto da interface	O menu de 12 a 26 px substitui as cinco porcentagens, com passos de 1 px. Novos perfis usam 16 px. As preferências anteriores e as legendas são mantidas.
-pt-BR	Navegação compacta	O espaço entre abas separa a aba ativa daquela sob o ponteiro. O tamanho do texto é uniforme.
-pt-BR	Configurações	Mais espaço abaixo dos rótulos no modo compacto e linhas mais altas no confortável. A página inicial permite rolagem.
-pt-BR	Ícones no Windows	O instalador e a tela inicial atualizam associações antigas intactas desta cópia sem mudar o aplicativo padrão. Use F2 para repará-las.
-pt-BR	Notas da versão	As mudanças são relativas à versão anterior. Voltar e GitHub Releases continuam visíveis durante a rolagem.
-uk	Розмір тексту	Замість п’яти значень у відсотках можна вибрати 12–26 px із кроком 1 px. Нові профілі починають із 16 px. Наявні параметри й субтитри не змінюються.
-uk	Компактна навігація	Відступи відділяють активну вкладку від вкладки під вказівником. Розмір тексту однаковий.
-uk	Налаштування	Більше місця під підписами в компактному режимі та вищі рядки в просторому. На головній сторінці працює прокручування.
-uk	Піктограми Windows	Інсталятор і головна сторінка оновлюють цілі старі зв’язки цієї копії, не змінюючи стандартну програму. Для відновлення натисніть F2.
-uk	Зміни у версії	Показано відмінності від попередньої версії. Під час прокручування видно кнопку повернення та GitHub Releases.
-ar	حجم النص	بدلًا من خمس نسب مئوية، اختر من 12 إلى 26 بكسل بخطوة بكسل واحد. تبدأ الملفات الجديدة بحجم 16 بكسل. تبقى إعداداتك والترجمة كما هي.
-ar	التنقل المضغوط	تفصل مسافة بين التبويب الحالي والتبويب تحت المؤشر. يظل حجم الخط موحدًا.
-ar	الإعدادات	مساحة أكبر تحت التسميات في الوضع المضغوط وصفوف أعلى في الوضع المريح. يمكنك التمرير في الصفحة الرئيسية.
-ar	أيقونات Windows	يحدّث المثبّت والصفحة الرئيسية الارتباطات القديمة المكتملة لهذه النسخة دون تغيير التطبيق الافتراضي. اضغط F2 لإصلاحها.
-ar	سجل التغييرات	تظهر الفروق عن الإصدار السابق. يظل زر الرجوع ورابط GitHub Releases ظاهرين عند التمرير.
+zh-CN	Windows · 更新入口	设置页底部移除了重复的更新栏。按 F12 进入「关于与更新」，可管理自动下载和空闲重启。F5 仍可手动检查更新，已有设置保留。
+zh-CN	macOS · 从 1.4.4 升级	Apple Silicon 和 Intel 版现已与主线同步。可在字幕菜单主动搜索在线字幕，搜索会发送视频指纹或显示的片名。仍可用 ⌘S 打开本地字幕。
+zh-CN	macOS · 播放与界面	按 S 保存画面，Shift+S 保存带字幕画面。按 ⌘, 调整 12–26 px 界面字号和布局密度。升级时请下载对应芯片的 DMG，Mac 版仍需手动更新。
+zh-CN	三平台下载	Windows、macOS 和 Linux 的安装包共用一份 SHA256SUMS.txt 校验清单。Linux 播放策略保持不变。
+en	Windows · Updates	Removed the duplicate update row in Settings. Press F12 for automatic download and idle restart options, or F5 to check now. Existing preferences are preserved.
+en	macOS · Upgrading from 1.4.4	Apple Silicon and Intel now use the current player core. Search from the subtitle menu to send a fingerprint or the displayed title. ⌘S still opens local subtitles.
+en	macOS · Playback and layout	Press S to save a frame or Shift+S to include subtitles. Use ⌘, to adjust text from 12 to 26 px and change spacing. Updates are manual. Download the DMG for your chip.
+en	Downloads	One SHA256SUMS.txt covers Windows, macOS and Linux. Linux playback settings are unchanged.
+zh-TW	Windows · 更新入口	移除設定底部重複的更新列。按 F12 管理自動下載與閒置重啟，按 F5 手動檢查更新。保留已有設定。
+zh-TW	macOS · 從 1.4.4 升級	Apple Silicon 與 Intel 均已同步至主線。從字幕選單搜尋時會傳送影片指紋或顯示的片名。仍可按 ⌘S 載入本機字幕。
+zh-TW	macOS · 播放與介面	按 S 擷取畫面，Shift+S 包含字幕。按 ⌘, 調整 12–26 px 字級和間距。請手動下載對應晶片的 DMG 更新。
+zh-TW	下載	三個平台共用 SHA256SUMS.txt 校驗清單。Linux 播放設定維持不變。
+ja	Windows の更新	設定下部の重複した更新欄を削除しました。自動ダウンロードと待機時の再起動は F12、手動確認は F5 です。既存の設定は引き継がれます。
+ja	macOS 1.4.4 からの変更	Apple Silicon と Intel の両方で字幕メニューから検索できます。検索時に動画の指紋または表示されたタイトルが送信されます。ローカル字幕は ⌘S で開けます。
+ja	macOS の操作	S で画面を保存し、Shift+S で字幕も含めます。⌘, で文字サイズを 12～26 px に変更し、間隔を調整できます。更新はチップに合う DMG を手動で入手してください。
+ja	ダウンロード	3 つの OS で SHA256SUMS.txt を共用します。Linux の再生設定に変更はありません。
+ko	Windows 업데이트	설정 아래의 중복 업데이트 행을 제거했습니다. F12에서 자동 다운로드와 유휴 시 재시작을 관리하고 F5로 직접 확인하세요. 기존 설정은 유지됩니다.
+ko	macOS 1.4.4 이후 변경 사항	Apple Silicon 및 Intel에서 자막 메뉴로 검색하면 영상 지문 또는 표시된 제목이 전송됩니다. 로컬 자막은 ⌘S로 여세요.
+ko	macOS 재생 및 화면	S로 화면을 저장하고 Shift+S로 자막을 포함하세요. ⌘,에서 12–26 px 글자 크기와 간격을 조절합니다. 칩에 맞는 DMG를 직접 받아 업데이트하세요.
+ko	다운로드	세 플랫폼에 SHA256SUMS.txt 하나를 사용합니다. Linux 재생 설정은 그대로입니다.
+es	Windows · Actualizaciones	Quitamos la fila duplicada de Ajustes. F12 permite gestionar las descargas y el reinicio en reposo. F5 busca actualizaciones. Se conservan tus preferencias.
+es	macOS desde 1.4.4	En Apple Silicon e Intel, la búsqueda del menú de subtítulos envía una huella del vídeo o el título mostrado. ⌘S abre subtítulos locales.
+es	macOS · Controles	S guarda un fotograma y Shift+S incluye los subtítulos. ⌘, ajusta el texto de 12 a 26 px y el espaciado. Para actualizar, descarga el DMG de tu chip.
+es	Descargas	SHA256SUMS.txt cubre las tres plataformas. No cambia la reproducción en Linux.
+de	Windows · Updates	Die doppelte Update-Zeile entfällt. F12 öffnet die Optionen für Downloads und Neustart im Leerlauf. F5 sucht nach Updates. Bisherige Einstellungen bleiben erhalten.
+de	macOS seit 1.4.4	Auf Apple Silicon und Intel sendet die Suche im Untertitelmenü einen Video-Fingerabdruck oder den angezeigten Titel. ⌘S öffnet lokale Untertitel.
+de	macOS · Bedienung	S speichert ein Bild, Umschalt+S auch die Untertitel. ⌘, öffnet die Einstellungen für Schriftgröße (12–26 px) und Abstände. Für Updates die passende DMG manuell laden.
+de	Downloads	SHA256SUMS.txt gilt für alle drei Plattformen. Die Wiedergabe unter Linux bleibt unverändert.
+fr	Windows · Mises à jour	La ligne en double disparaît des réglages. F12 gère le téléchargement et le redémarrage au repos. F5 recherche les mises à jour. Vos préférences sont conservées.
+fr	macOS depuis la version 1.4.4	Sur Apple Silicon et Intel, la recherche dans le menu des sous-titres envoie une empreinte de la vidéo ou le titre affiché. ⌘S ouvre les sous-titres locaux.
+fr	macOS · Commandes	S enregistre une image, Maj+S inclut les sous-titres. ⌘, permet de régler le texte de 12 à 26 px et l’espacement. Pour mettre à jour, téléchargez le DMG adapté à votre puce.
+fr	Téléchargements	SHA256SUMS.txt couvre les trois plateformes. La lecture sous Linux reste inchangée.
+ru	Windows · Обновления	Убрали повторяющуюся строку из настроек. F12 открывает параметры загрузки и перезапуска при простое, F5 проверяет обновления. Ваши настройки сохранены.
+ru	macOS после 1.4.4	На Apple Silicon и Intel поиск в меню субтитров отправляет отпечаток видео или показанное название. ⌘S открывает локальные субтитры.
+ru	macOS · Управление	S сохраняет кадр, Shift+S добавляет субтитры. Нажмите ⌘, для настройки текста (12–26 px) и интервалов. Для обновления скачайте DMG для своего процессора.
+ru	Загрузки	Файл SHA256SUMS.txt общий для трёх платформ. Воспроизведение в Linux не изменилось.
+tr	Windows · Güncellemeler	Ayarlardaki yinelenen satır kaldırıldı. F12 ile indirmeyi ve boşta yeniden başlatmayı yönetin. F5 güncellemeleri denetler. Tercihleriniz korunur.
+tr	macOS 1.4.4 sonrası	Apple Silicon ve Intel için altyazı menüsünden yapılan arama, video parmak izini veya görünen başlığı gönderir. ⌘S yerel altyazıları açar.
+tr	macOS · Denetimler	S kareyi, Shift+S altyazılı kareyi kaydeder. ⌘, ile yazı boyutunu (12–26 px) ve aralıkları ayarlayın. Güncellemek için çipinize uygun DMG dosyasını indirin.
+tr	İndirmeler	SHA256SUMS.txt üç platformu da kapsar. Linux oynatma ayarları değişmedi.
+pt-BR	Windows · Atualizações	Removemos a linha duplicada das configurações. F12 gerencia os downloads e a reinicialização quando ocioso. F5 busca atualizações. Suas preferências foram mantidas.
+pt-BR	macOS desde a versão 1.4.4	No Apple Silicon e Intel, a busca no menu de legendas envia uma impressão do vídeo ou o título exibido. ⌘S abre legendas locais.
+pt-BR	macOS · Controles	S salva um quadro e Shift+S inclui legendas. Use ⌘, para ajustar o texto de 12 a 26 px e o espaçamento. Para atualizar, baixe o DMG do seu chip.
+pt-BR	Downloads	SHA256SUMS.txt cobre as três plataformas. A reprodução no Linux não mudou.
+uk	Windows · Оновлення	Прибрано повторний рядок із налаштувань. F12 відкриває параметри завантаження й перезапуску під час простою, F5 перевіряє оновлення. Ваші налаштування збережено.
+uk	macOS після 1.4.4	На Apple Silicon та Intel пошук у меню субтитрів надсилає відбиток відео або показану назву. ⌘S відкриває локальні субтитри.
+uk	macOS · Керування	S зберігає кадр, Shift+S додає субтитри. Натисніть ⌘, щоб змінити розмір тексту (12–26 px) та інтервали. Для оновлення завантажте DMG для свого процесора.
+uk	Завантаження	Файл SHA256SUMS.txt спільний для трьох платформ. Відтворення в Linux не змінилося.
+ar	تحديثات Windows	أزلنا صف التحديث المكرر من الإعدادات. اضغط F12 لإدارة التنزيل وإعادة التشغيل عند الخمول، وF5 للبحث عن تحديثات. تبقى تفضيلاتك محفوظة.
+ar	macOS منذ 1.4.4	على Apple Silicon وIntel يرسل البحث من قائمة الترجمة بصمة الفيديو أو العنوان المعروض. يفتح ⌘S الترجمة المحلية.
+ar	التحكم في macOS	يحفظ S صورة ويضم Shift+S الترجمة. استخدم ⌘, لضبط حجم النص من 12 إلى 26 بكسل والتباعد. نزّل ملف DMG المناسب لمعالجك للتحديث يدويًا.
+ar	التنزيلات	يشمل ملف SHA256SUMS.txt الأنظمة الثلاثة. لم تتغير إعدادات التشغيل على Linux.

@@ -1,8 +1,6 @@
 name: macOS packages
 on:
   workflow_call:
-  push:
-    branches: [ci/macos-1.5.2]
 permissions:
   contents: read
 jobs:

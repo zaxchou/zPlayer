@@ -32,7 +32,15 @@ fn main() {
         previous.split('.').count() == 3 && previous.split('.').all(|v| v.parse::<u32>().is_ok())
     );
     println!("cargo:rustc-env=ZPLAYER_PREVIOUS={previous}");
-    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+    let mac = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos");
+    // 1.5.0 and 1.5.1 shipped only on Windows and Linux.
+    let previous_platform = if mac && current == "1.5.2" {
+        "1.4.4"
+    } else {
+        previous
+    };
+    println!("cargo:rustc-env=ZPLAYER_PREVIOUS_PLATFORM={previous_platform}");
+    if mac {
         println!("cargo:rerun-if-changed=macos/App.m");
         println!("cargo:rerun-if-env-changed=MPV_PREFIX");
         let prefix =

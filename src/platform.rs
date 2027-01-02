@@ -9,7 +9,7 @@ pub(crate) fn project_page(key: &str) -> bool {
         "previous-release" => concat!(
             env!("CARGO_PKG_REPOSITORY"),
             "/releases/tag/v",
-            env!("ZPLAYER_PREVIOUS")
+            env!("ZPLAYER_PREVIOUS_PLATFORM")
         ),
         "releases" => concat!(env!("CARGO_PKG_REPOSITORY"), "/releases"),
         "issues" => concat!(env!("CARGO_PKG_REPOSITORY"), "/issues"),
@@ -379,4 +379,4 @@ impl Sample {
     }
 }
 
-pub const PREVIOUS: &str = env!("ZPLAYER_PREVIOUS");
+pub const PREVIOUS: &str = env!("ZPLAYER_PREVIOUS_PLATFORM");

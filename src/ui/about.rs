@@ -439,9 +439,15 @@ mod tests {
             format!(
                 "{}\t{}",
                 env!("CARGO_PKG_VERSION"),
-                crate::platform::PREVIOUS
+                env!("ZPLAYER_PREVIOUS")
             )
         );
+        let expected = if cfg!(target_os = "macos") && env!("CARGO_PKG_VERSION") == "1.5.2" {
+            "1.4.4"
+        } else {
+            env!("ZPLAYER_PREVIOUS")
+        };
+        assert_eq!(crate::platform::PREVIOUS, expected);
         let count = changes(Language::English).count();
         assert!(count >= 3);
         for lang in Language::ALL {

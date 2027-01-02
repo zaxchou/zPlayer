@@ -98,7 +98,15 @@ static void update(void *unused) {
     action(self.doubleClicked ? @"double":@"press");
 }
 - (void)mouseUp:(NSEvent *)e {[self point:e]; if (!self.doubleClicked) action(@"click");}
-- (void)rightMouseDown:(NSEvent *)e {[self point:e];action(@"speed");}
+- (void)rightMouseDown:(NSEvent *)e {[self point:e];action(@"right-button");}
+- (void)otherMouseDown:(NSEvent *)e {
+    [self point:e];
+    switch (e.buttonNumber) {
+        case 2: action(@"middle-button"); break;
+        case 3: action(@"side-back"); break;
+        case 4: action(@"side-forward"); break;
+    }
+}
 - (void)scrollWheel:(NSEvent *)e {
     [self point:e];
     if (e.scrollingDeltaY!=0) action(e.scrollingDeltaY>0?@"wheel-up":@"wheel-down");

@@ -4,10 +4,10 @@ The Mac app shares the Rust playback, UI and preference code. The AppKit host ha
 
 ## Install and play
 
-Use the ARM64 image on an Apple chip or the x64 image on an Intel processor. Both require macOS 13 or newer. Check the DMG against SHA256SUMS-macOS.txt, open it and drag zPlayer to Applications. The app has an ad hoc signature. It has no Developer ID signature or Apple notarization, so Gatekeeper may block the first launch. See [Apple's app security guidance](https://support.apple.com/102445).
+Use the ARM64 image on an Apple chip or the x64 image on an Intel processor. Both require macOS 13 or newer. Check the DMG against SHA256SUMS.txt, open it and drag zPlayer to Applications. The app has an ad hoc signature. It has no Developer ID signature or Apple notarization, so Gatekeeper may block the first launch. See [Apple's app security guidance](https://support.apple.com/102445).
 
 - Press **⌘O** or drop local media into the window. Space pauses playback. Hold an arrow key to scan and release to seek.
-- Press **⌘S** to add a local subtitle file. Embedded tracks and matching sidecar files are supported. Online search is available from the subtitle menu and sends a file fingerprint or the displayed title when requested.
+- Press **⌘S** to add a local subtitle file. Embedded tracks and matching sidecar files are supported. Online search is available from the subtitle menu and sends a file fingerprint or the displayed title when requested. Audio-based subtitle alignment is unavailable on macOS.
 - Use **⌘L** for the playlist, **⌘,** for settings and **⌃⌘F** for full screen.
 - Preferences live in `~/Library/Application Support/zPlayer`. Get updates manually from [Releases](https://github.com/zaxchou/zPlayer/releases).
 

@@ -59,11 +59,16 @@ jobs:
           for arch in x64 arm64; do
             files+=("zPlayer-$VERSION-Windows-$arch-setup.exe" "zPlayer-$VERSION-Windows-$arch-portable.zip" "zPlayer-$VERSION-Linux-$arch-portable.tar.xz")
           done
+          for arch in arm64 x64; do
+            dmg="zPlayer-$VERSION-macOS-$arch.dmg"
+            sha256sum -c "$dmg.sha256"
+            files+=("$dmg")
+          done
           sha256sum "${files[@]}" > SHA256SUMS.txt
           files+=(SHA256SUMS.txt)
           gh release upload "$TAG" "${files[@]}"
           gh api "repos/$GH_REPO/releases/$DRAFT" > remote.json
-          jq -e '.draft and .prerelease and (.assets|length)==9' remote.json
+          jq -e '.draft and .prerelease and (.assets|length)==11' remote.json
           for file in "${files[@]}"; do
             hash=$(sha256sum "$file" | cut -d' ' -f1)
             jq -e --arg name "$file" --arg hash "sha256:$hash" '

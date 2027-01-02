@@ -1,0 +1,4 @@
+# Preserve the bytes approved for the MSI-PC scheduled task on Windows checkout.
+.github/local-mirror.ps1 text eol=lf
+.github/gitee_mirror.py text eol=lf
+tools/update.ps1 text eol=lf

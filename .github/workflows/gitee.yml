@@ -7,10 +7,6 @@ on:
         type: choice
         options: [check, sync, verify]
         default: check
-  workflow_run:
-    workflows: [Publish zPlayer]
-    types: [completed]
-    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -18,12 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   mirror:
-    if: >-
-      github.repository == 'zaxchou/zPlayer' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'workflow_dispatch' &&
-        github.event.workflow_run.head_repository.full_name == github.repository))
+    if: github.repository == 'zaxchou/zPlayer' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -53,12 +44,11 @@ jobs:
           echo "### Read-only check passed. No packages uploaded." >> "$GITHUB_STEP_SUMMARY"
           echo "Gitee write credential configured: ${{ steps.config.outputs.configured }}" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload and verify latest stable packages
-        if: steps.config.outputs.configured == 'true' && (github.event_name == 'workflow_run' || inputs.mode == 'sync')
+        if: steps.config.outputs.configured == 'true' && inputs.mode == 'sync'
         env:
           GH_TOKEN: ${{ github.token }}
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           ZPLAYER_MIRROR_KEY: ${{ secrets.ZPLAYER_MIRROR_KEY }}
-          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: python3 .github/gitee_mirror.py sync
       - name: Verify Gitee downloads as an anonymous client
         env:

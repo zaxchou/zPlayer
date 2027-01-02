@@ -1,0 +1,22 @@
+name: Test local mirror
+on:
+  push:
+    branches: [main]
+    paths: ['.github/*mirror*', '.github/workflows/test-mirror.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python .github/test_gitee_mirror.py
+      - name: Test Windows task installation, encrypted storage and removal offline
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        shell: powershell
+        run: ./.github/test-local-mirror.ps1

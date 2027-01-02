@@ -14,7 +14,8 @@ import time
 from urllib.parse import urlencode
 
 GITHUB = "https://github.com/zaxchou/zPlayer"
-LATEST = "https://api.github.com/repos/zaxchou/zPlayer/releases/latest"
+GH_API = "https://api.github.com/repos/zaxchou/zPlayer"
+LATEST = GH_API + "/releases/latest"
 GITEE = "https://gitee.com/zaxchou/z-player"
 API = "https://gitee.com/api/v5/repos/zaxchou/z-player"
 REPO_ID = 52519402
@@ -42,7 +43,7 @@ def request(url, *, method="GET", fields=None, file=None, dest=None, limit=4*102
     data = None
     if method == "GET":
         args += ["--retry", "1" if dest else "2", "--retry-max-time", "120"]
-        if url == LATEST and github_token:
+        if url.startswith(GH_API + "/") and github_token:
             args += ["--header", "@-"]
             data = ("Authorization: Bearer " + github_token + "\n").encode()
         else:
@@ -52,14 +53,15 @@ def request(url, *, method="GET", fields=None, file=None, dest=None, limit=4*102
             raise ValueError("Missing GITEE_TOKEN or invalid write target")
         args += ["-X", method]
         if file:
-            args += ["--http1.1", "-H", "Expect:", "-F", "access_token=<-", "-F", f"file=@{file};type=application/octet-stream"]
+            args += ["--http1.1", "-H", "Expect:", "-F", "access_token=<-", "-F", f"file=@{file.name};type=application/octet-stream"]
             data = token.encode()
         else:
             args += ["--data-binary", "@-"]
             data = urlencode(dict(fields, access_token=token)).encode()
     if dest:
         args += ["--output", str(dest)]
-    result = subprocess.run([*args, url], input=data, capture_output=True, env=env)
+    result = subprocess.run([*args, url], input=data, capture_output=True, env=env,
+                            cwd=file.parent if file else None)
     code = result.stdout[-3:].decode("ascii", "replace")
     if result.returncode or not code.startswith("2"):
         raise RuntimeError(f"{method} {url} HTTP {code}, curl {result.returncode}")
@@ -103,10 +105,12 @@ def check_file(path, asset):
 
 
 def stage(folder, assets):
-    for a in assets:
+    def download(a):
         path = folder / a["name"]
         request(a["browser_download_url"], dest=path, limit=a["size"])
         check_file(path, a)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(download, assets))
     expected = [a["digest"][7:] + "  " + a["name"] for a in assets if a["name"] != SUMS]
     if sorted((folder / SUMS).read_text("ascii").splitlines()) != sorted(expected):
         raise ValueError("Checksum manifest differs from GitHub digests")
@@ -141,7 +145,8 @@ def signature(tag, assets, folder):
     pinned = re.search(r"(?m)^\$mirrorModulus = '([A-Za-z0-9+/=]*)'$", helper)
     if not pinned:
         raise ValueError("Missing updater public key declaration")
-    key = os.environ.get("ZPLAYER_MIRROR_KEY", "")
+    keyfile = os.environ.get("ZPLAYER_MIRROR_KEY_FILE")
+    key = Path(keyfile).read_text(encoding="ascii") if keyfile else os.environ.get("ZPLAYER_MIRROR_KEY", "")
     if not key and not pinned[1]:
         return ""
     if not key or not pinned[1]:
@@ -166,7 +171,10 @@ def signature(tag, assets, folder):
     message = " ".join(["zPlayer-windows-v1", tag, *parts])
     record = folder / "message"
     record.write_text(message, encoding="ascii")
-    signed = openssl("dgst", "-sha256", "-sign", "/dev/stdin", str(record), data=key.encode())
+    if os.name == "nt" and not keyfile:
+        raise ValueError("Use a protected signing key file on Windows")
+    signed = openssl("dgst", "-sha256", "-sign", keyfile or "/dev/stdin",
+                     str(record), data=b"" if keyfile else key.encode())
     return message + " " + base64.b64encode(signed).decode()
 
 
@@ -251,15 +259,52 @@ def sync(folder, tag, assets, verify_only):
     print("Public mirror verified:", GITEE + "/releases/tag/" + tag)
 
 
+def due(release, assets):
+    """The local scheduled task never runs release code or builds. Skip unchanged packages."""
+    tag = release["tag_name"]
+    branch = repository()
+    if branch:
+        rows = request(API + "/releases?per_page=100")
+        for row in rows:
+            if row["tag_name"] == tag and not row["prerelease"]:
+                files = request(API + "/releases/" + str(int(row["id"])) + "/attach_files?per_page=100")
+                if sorted((a["name"], a["size"]) for a in files) != sorted((a["name"], a["size"]) for a in assets):
+                    raise ValueError("Published mirror inventory mismatch. Run verify.")
+                print(tag, "already published. Metadata only, no packages transferred.")
+                return False
+    actions = GH_API + "/actions"
+    active = request(actions + "/workflows/gitee.yml/runs?branch=main&per_page=10")
+    if any(r["status"] != "completed" for r in active["workflow_runs"]):
+        print(tag, "GitHub mirror job is active. Deferring.")
+        return False
+    sha = release["target_commitish"]
+    if not re.fullmatch("[0-9a-f]{40}", sha):
+        raise ValueError("Release must target an exact commit")
+    runs = request(actions + "/workflows/release.yml/runs?branch=main&event=workflow_dispatch&head_sha=" + sha)
+    required = {"validate", "tested", "publish", "updater"}
+    for run in runs["workflow_runs"]:
+        if (run["head_sha"] != sha or run["conclusion"] != "success" or
+                run["head_repository"]["full_name"] != "zaxchou/zPlayer"):
+            continue
+        jobs = request(actions + "/runs/" + str(int(run["id"])) + "/jobs")["jobs"]
+        if required <= {j["name"] for j in jobs if j["conclusion"] == "success"}:
+            print(tag, "ready to mirror after verified release", run["id"])
+            return True
+    print(tag, "awaiting successful stable publication and updater verification.")
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["check", "sync", "verify"])
+    parser.add_argument("mode", choices=["check", "sync", "verify", "plan", "poll"])
     args = parser.parse_args()
     release = request(LATEST)
     tag, assets = inventory(release)
-    if os.environ.get("RELEASE_SHA") and release["target_commitish"] != os.environ["RELEASE_SHA"]:
-        print("This workflow did not publish the current stable release. Skipping.")
-        return
+    scheduled = args.mode == "poll"
+    if args.mode in ("poll", "plan"):
+        if not due(release, assets) or args.mode == "plan":
+            return
+        args.mode = "sync"
     print("GitHub:", tag, "Gitee default branch:", repository() or "(empty)", flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -269,6 +314,8 @@ def main():
             return
         if args.mode == "sync" and not os.environ.get("GITEE_TOKEN"):
             sys.exit("Missing GITEE_TOKEN in repository Actions secrets")
+        if scheduled and inventory(request(LATEST)) != (tag, assets):
+            raise ValueError("Latest release changed during download, will retry next time")
         sync(folder, tag, assets, args.mode == "verify")
 
 

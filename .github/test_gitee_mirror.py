@@ -57,7 +57,7 @@ class Mirror(unittest.TestCase):
             self.assertNotIn(file.name, self.remote)
             self.remote[file.name] = file.read_bytes()
         elif 'attach_files' in url:
-            return [dict(name=n) for n in self.remote]
+            return [dict(name=n, size=len(b)) for n,b in self.remote.items()]
         elif dest:
             name = url.split('/')[-1]
             if url.startswith(m.GITHUB):
@@ -94,6 +94,31 @@ class Mirror(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.sync(True)
         self.assertEqual(self.writes, [])
+
+    def test_poll_and_preview_guards(self):
+        self.sync()
+        self.assertFalse(m.due(self.release, self.assets))
+        self.row["prerelease"] = True
+        r = dict(self.release, target_commitish="1"*40)
+        data = {"/actions/workflows/gitee.yml": {"workflow_runs": [{"status": "in_progress"}]}}
+        req = self.request
+
+        def fetch(url):
+            for path, reply in data.items():
+                if path in url:
+                    return reply
+            return req(url)
+        with patch.object(m, "request", fetch):
+            self.assertFalse(m.due(r, self.assets))
+            data["/actions/workflows/gitee.yml"]["workflow_runs"] = []
+            data["/actions/workflows/release.yml"] = dict(workflow_runs=[dict(
+                id=87, head_sha=r["target_commitish"], conclusion="success",
+                head_repository={"full_name": "zaxchou/zPlayer"})])
+            jobs = [dict(name=name, conclusion="success") for name in ("publish", "validate", "tested")]
+            data["/actions/runs/87/jobs"] = dict(jobs=jobs)
+            self.assertFalse(m.due(r, self.assets))
+            jobs.append(dict(name="updater", conclusion="success"))
+            self.assertTrue(m.due(r, self.assets))
 
     def test_wrong_or_duplicate_source(self):
         for release in (dict(self.release, prerelease=True), dict(self.release, draft=True),

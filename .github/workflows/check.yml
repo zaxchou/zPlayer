@@ -204,7 +204,7 @@ jobs:
         run: |
           ./tests/video-memory.ps1
           ./tests/adapter.ps1
-          $rows = @(./tools/Measure-Gpu.ps1 -Player portable/zPlayer/zPlayer.exe -Video clips/avc-1920x1080.mp4 -Rounds 1 -IncludeLean -InspectPool)
+          $rows = @(./tools/Measure-Gpu.ps1 -Player portable/zPlayer/zPlayer.exe -Video clips/avc-1920x1080.mp4 -Rounds 1 -IncludeLean -InspectPool -ExpectedLeanFrames 4)
           $rows | Format-Table
           if ($rows.Count -ne 6) { throw 'Missing profiles' }
           foreach ($row in $rows) {

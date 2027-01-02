@@ -7,7 +7,8 @@ param(
     [ValidatePattern('^[^"\\\r\n]+$')][string] $Adapter,
     [switch] $IncludeLean,
     [switch] $InspectPool,
-    [switch] $RequireD3D11
+    [switch] $RequireD3D11,
+    [ValidateSet(1, 3, 4, 5)][int] $ExpectedLeanFrames
 )
 $ErrorActionPreference = 'Stop'
 $exe = (Get-Item -LiteralPath $Player -ErrorAction Stop).FullName
@@ -62,7 +63,16 @@ function Measure-Profile([string]$name, [string]$flags, [int]$round) {
     $requested = $flags.Contains('--zero-copy').ToString().ToLowerInvariant()
     if ($start -notmatch "\bzero_copy_requested=$requested\b") { throw 'Mapper setting mismatch' }
     $pool = if ($start -match '\bextra_frames=(\S+)') { $Matches[1] } else { 'unreported' }
-    if ($flags.Contains('--lean-gpu') -and $pool -ne '5') { throw 'Lean mode was not applied' }
+    # The lean limit is file-specific. Pin it for known fixtures and check
+    # presentation depth separately from hardware decoder concurrency.
+    if ($flags.Contains('--lean-gpu')) {
+        if ($pool -notin @('1','3','4','5') -or ($ExpectedLeanFrames -and $pool -ne "$ExpectedLeanFrames")) {
+            throw "Unexpected lean spare count: $pool"
+        }
+        if ($start -notmatch '\bswapchain_depth=1\b' -or $start -notmatch '\bhwdec_threads=(2|4)\b') {
+            throw 'Unexpected lean queue depth or decoder thread count'
+        }
+    }
     $native = $decoder -eq 'd3d11va' -and $start -match '\bsurface=d3d11\b'
     $latencies = @()
     $errors = @()

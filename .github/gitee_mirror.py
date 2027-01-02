@@ -38,7 +38,7 @@ def request(url, *, method="GET", fields=None, file=None, dest=None, limit=4*102
     github_token = env.pop("GH_TOKEN", "")
     args = ["curl", "-q", "-sS", "--proto", "=https", "--proto-redir", "=https",
             "--connect-timeout", "20", "--max-time", "4500" if file else "900" if dest else "90",
-            "--speed-limit", "1024", "--speed-time", "75", "--max-filesize", str(limit),
+            "--speed-limit", "1024", "--speed-time", "300" if file else "75", "--max-filesize", str(limit),
             "--user-agent", "zPlayer-release-mirror", "-w", "%{http_code}"]
     data = None
     if method == "GET":
